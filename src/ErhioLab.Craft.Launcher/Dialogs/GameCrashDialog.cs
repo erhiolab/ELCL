@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using ErhioLab.Craft.Launcher.Core.Minecraft;
 using ErhioLab.Craft.Launcher.Launching;
 using ErhioLab.Craft.Launcher.Localization;
+using ErhioLab.Craft.Launcher.Navigation;
 using ErhioLab.Craft.Launcher.Notifications;
 using ErhioLab.Craft.Launcher.Views.Tasks;
 
@@ -94,6 +95,7 @@ internal static class GameCrashDialog
         };
         window.SetResourceReference(Control.BackgroundProperty, "InkBrush");
         viewer.BackRequested += window.Close;
+        window.KeyDown += (_, args) => BackNavigation.HandleEscape(args, () => BackNavigation.TryGoBack(viewer));
         window.Closed += (_, _) => viewer.CloseFile();
         App.Logger.Information("CrashReport", $"查看错误实例日志: PID={report.ProcessId}, 日志={report.LogPath}.");
         window.ShowDialog();

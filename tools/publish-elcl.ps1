@@ -1,5 +1,5 @@
 ﻿param(
-    [ValidatePattern('^v[0-9]+\.[0-9]+\.[0-9]+$')] [string] $ReleaseTag,
+    [ValidatePattern('^v[0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?$')] [string] $ReleaseTag,
     [ValidatePattern('^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$')] [string] $Repository = 'erhiolab/ELCL',
     [string] $ArtifactsDirectory = (Join-Path (Split-Path -Parent $PSScriptRoot) 'artifacts')
 )
@@ -69,18 +69,24 @@ if (-not $dotnetPath) {
     throw '.NET 10 SDK was not found.'
 }
 
-$version = (& $dotnetPath msbuild $projectPath -getProperty:Version -nologo).Trim()
-if ($LASTEXITCODE -ne 0 -or $version -notmatch '^\d+\.\d+\.\d+$') {
-    throw "Invalid ELCL version: $version"
+$projectVersion = (& $dotnetPath msbuild $projectPath -getProperty:Version -nologo).Trim()
+if ($LASTEXITCODE -ne 0 -or $projectVersion -notmatch '^\d+\.\d+\.\d+(?:\.\d+)?$') {
+    throw "Invalid ELCL version: $projectVersion"
 }
 
+$version = $projectVersion
+$isPreview = $false
 if ($ReleaseTag) {
     $coreVersion = (& $dotnetPath msbuild $coreProjectPath -getProperty:Version -nologo).Trim()
-    if ($LASTEXITCODE -ne 0 -or $ReleaseTag -cne "v$version" -or $coreVersion -cne $version) {
-        throw "Release tag and both project versions must match. Tag: $ReleaseTag; ELCL: $version; ELCLC: $coreVersion."
+    $version = $ReleaseTag.Substring(1)
+    $parsedVersion = [Version]::Parse($version)
+    $isPreview = $parsedVersion.Revision -ge 0
+    if ($LASTEXITCODE -ne 0 -or $parsedVersion.ToString() -cne $version -or $coreVersion -cne $projectVersion `
+        -or ($version -cne $projectVersion -and (-not $isPreview -or $parsedVersion.ToString(3) -cne $projectVersion))) {
+        throw "Release tag must match both project versions (preview tags can add a fourth number). Tag: $ReleaseTag; ELCL: $projectVersion; ELCLC: $coreVersion."
     }
     $changelogPath = Join-Path $projectRoot "web/docs/changelog/$ReleaseTag.md"
-    if (-not (Test-Path -LiteralPath $changelogPath -PathType Leaf)) {
+    if (-not $isPreview -and -not (Test-Path -LiteralPath $changelogPath -PathType Leaf)) {
         throw "Missing website changelog: $changelogPath"
     }
 }
@@ -103,6 +109,7 @@ function Publish-ElclVariant {
         --property:SelfContained=$selfContainedValue `
         --property:PublishSelfContained=$selfContainedValue `
         --property:PublishSingleFile=true `
+        --property:Version=$version `
         --property:IncludeNativeLibrariesForSelfExtract=true `
         --property:DebugType=none `
         --nologo
@@ -129,6 +136,7 @@ Write-Host 'Building core DLL ...'
 & $dotnetPath build $coreProjectPath `
     --configuration Release `
     --output $coreOutputRoot `
+    --property:Version=$version `
     --property:DebugType=none `
     --nologo
 
@@ -170,8 +178,13 @@ foreach ($fileName in $releaseFiles) {
 
 if ($ReleaseTag) {
     $downloadUrl = "https://github.com/$Repository/releases/download/$ReleaseTag"
-    $notes = @(
+    $changelog = if (Test-Path -LiteralPath $changelogPath -PathType Leaf) {
         "[更新日志（中文）](https://elcl.erhio.cn/changelog/$ReleaseTag.html)"
+    } else {
+        '[查看更新日志（中文）](https://elcl.erhio.cn/changelog/)'
+    }
+    $notes = @(
+        $changelog
         ''
         '| 文件 | SHA-256 |'
         '| --- | --- |'

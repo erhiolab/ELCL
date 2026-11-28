@@ -10,6 +10,54 @@
         <StackPanel
             Margin="{StaticResource FormPageContentMargin}">
             <controls:LauncherCard
+                Header="{DynamicResource I18n.launcherUpdate.card}">
+                <StackPanel>
+                    <Grid
+                        Style="{StaticResource FormSettingRowStyle}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition
+                                Width="155" />
+                            <ColumnDefinition
+                                Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Foreground="{DynamicResource TextBrush}"
+                            Text="{DynamicResource I18n.launcherUpdate.mode}" />
+                        <ComboBox
+                            x:Name="LauncherUpdateModeBox"
+                            Grid.Column="1"
+                            SelectionChanged="LauncherUpdateMode_SelectionChanged"
+                            Style="{StaticResource FormComboBoxStyle}">
+                            <ComboBoxItem
+                                Content="{DynamicResource I18n.launcherUpdate.automatic}" />
+                            <ComboBoxItem
+                                Content="{DynamicResource I18n.launcherUpdate.notify}" />
+                            <ComboBoxItem
+                                Content="{DynamicResource I18n.launcherUpdate.disabled}" />
+                        </ComboBox>
+                    </Grid>
+                    <Grid
+                        Style="{StaticResource FormFollowingSettingRowStyle}">
+                        <WrapPanel
+                            VerticalAlignment="Center">
+                            <CheckBox
+                                x:Name="LauncherPreviewBox"
+                                Margin="0,0,18,0"
+                                VerticalAlignment="Center"
+                                Click="LauncherPreview_Click"
+                                Content="{DynamicResource I18n.launcherUpdate.receivePreviews}"
+                                Style="{StaticResource FormCheckBoxStyle}" />
+                            <Button
+                                Click="CheckLauncherUpdate_Click"
+                                Content="{DynamicResource I18n.launcherUpdate.check}"
+                                Style="{StaticResource CompactActionButtonStyle}" />
+                        </WrapPanel>
+                    </Grid>
+                </StackPanel>
+            </controls:LauncherCard>
+            <controls:LauncherCard
+                Margin="{StaticResource FormSectionSpacing}"
                 Header="{DynamicResource I18n.launcherSettings.accessibility}">
                 <Grid
                     Style="{StaticResource FormSettingRowStyle}">
@@ -39,6 +87,23 @@
                             Style="{StaticResource FormCheckBoxStyle}" />
                     </WrapPanel>
                 </Grid>
+            </controls:LauncherCard>
+            <controls:LauncherCard
+                Margin="{StaticResource FormSectionSpacing}"
+                Header="{DynamicResource I18n.privacy.title}">
+                <StackPanel>
+                    <CheckBox
+                        x:Name="AnonymousAnalyticsBox"
+                        Click="AnonymousAnalytics_Click"
+                        Content="{DynamicResource I18n.privacy.anonymousAnalytics}"
+                        Style="{StaticResource FormCheckBoxStyle}" />
+                    <TextBlock
+                        Margin="0,8,0,0"
+                        FontSize="{DynamicResource LabelFontSize}"
+                        Foreground="{DynamicResource TextMutedBrush}"
+                        Text="{DynamicResource I18n.privacy.analyticsDescription}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
             </controls:LauncherCard>
         </StackPanel>
     </ScrollViewer>

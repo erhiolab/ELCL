@@ -12,6 +12,7 @@ using System.Windows.Media.Animation;
 using ErhioLab.Craft.Launcher.Core.Minecraft;
 using ErhioLab.Craft.Launcher.Dialogs;
 using ErhioLab.Craft.Launcher.Icons;
+using ErhioLab.Craft.Launcher.Navigation;
 using ErhioLab.Craft.Launcher.Notifications;
 using ErhioLab.Craft.Launcher.Settings;
 using ErhioLab.Craft.Launcher.Tasks;
@@ -20,7 +21,7 @@ using ErhioLab.Craft.Launcher.Versions;
 namespace ErhioLab.Craft.Launcher.Views.Download;
 
 /// <summary>展示原版游戏版本的下载前设置并提交安装任务.</summary>
-public partial class VanillaVersionDetailsPage
+public partial class VanillaVersionDetailsPage : IBackNavigation
 {
     private static readonly HttpClient HttpClient = CreateHttpClient();
 
@@ -381,10 +382,14 @@ public partial class VanillaVersionDetailsPage
         content.BeginAnimation(HeightProperty, animation);
     }
 
-    private void BackButton_Click(object sender, RoutedEventArgs e)
+    private void BackButton_Click(object sender, RoutedEventArgs e) => BackNavigation.TryGoBack(this);
+
+    bool IBackNavigation.TryGoBack()
     {
+        if (BackRequested is not { } back) return false;
         StopLoading();
-        BackRequested?.Invoke();
+        back();
+        return true;
     }
 
     private void OwnerWindow_Closed(object? sender, EventArgs e) => StopLoading();

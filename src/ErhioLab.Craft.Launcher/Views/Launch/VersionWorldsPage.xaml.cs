@@ -13,6 +13,7 @@ using ErhioLab.Craft.Launcher.Dialogs;
 using ErhioLab.Craft.Launcher.Icons;
 using ErhioLab.Craft.Launcher.Localization;
 using ErhioLab.Craft.Launcher.Mods;
+using ErhioLab.Craft.Launcher.Navigation;
 using ErhioLab.Craft.Launcher.Notifications;
 using ErhioLab.Craft.Launcher.Settings;
 using ErhioLab.Craft.Launcher.SystemTools;
@@ -22,7 +23,7 @@ using Microsoft.Win32;
 
 namespace ErhioLab.Craft.Launcher.Views.Launch;
 
-public partial class VersionWorldsPage
+public partial class VersionWorldsPage : IBackNavigation
 {
     private LocalMinecraftVersion? _version;
     private CancellationTokenSource? _scan;
@@ -189,6 +190,13 @@ public partial class VersionWorldsPage
     }
 
     private void CloseDetails_Click(object sender, RoutedEventArgs e) => DetailsReveal.IsExpanded = false;
+
+    bool IBackNavigation.TryGoBack()
+    {
+        if (!BackupReveal.IsExpanded) return BackNavigation.TryCollapse(DetailsReveal);
+        CloseBackups();
+        return true;
+    }
 
     private static void CopySeed(WorldRow row)
     {

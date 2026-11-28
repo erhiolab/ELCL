@@ -13,16 +13,13 @@ using Microsoft.Win32;
 
 namespace ErhioLab.Craft.Launcher.Views.Settings;
 
-/// <summary>隐私偏好与配置导入/导出页面.</summary>
+/// <summary>管理配置备份和整合包文件关联.</summary>
 public partial class OtherSettingsPage
 {
-    private bool _initializingPrivacy = true;
     /// <summary>初始化其他设置页面.</summary>
     public OtherSettingsPage()
     {
         InitializeComponent();
-        Loaded += (_, _) => RefreshPrivacyControls();
-        RefreshPrivacyControls();
         Loaded += (_, _) => RefreshFileAssociation();
         LocalizationManager.Changed += (_, _) => RefreshFileAssociation();
         RefreshFileAssociation();
@@ -87,27 +84,6 @@ public partial class OtherSettingsPage
     {
         App.Logger.Error("FileAssociation", "文件关联操作失败.", error);
         LauncherToasts.Error(string.Format(LocalizationManager.Get("fileAssociation.failed"), error.Message));
-    }
-
-    private void RefreshPrivacyControls()
-    {
-        _initializingPrivacy = true;
-        AnonymousAnalyticsBox.IsChecked = App.AnonymousAnalyticsEnabled;
-        _initializingPrivacy = false;
-    }
-
-    private void AnonymousAnalytics_Changed(object sender, RoutedEventArgs e)
-    {
-        if (_initializingPrivacy) return;
-        var enabled = AnonymousAnalyticsBox.IsChecked == true;
-        if (enabled == App.AnonymousAnalyticsEnabled) return;
-        App.Logger.Information("Privacy", $"开始保存匿名统计偏好: enabled={enabled}.");
-        if (!App.UpdateAnalyticsConsent(enabled))
-        {
-            RefreshPrivacyControls();
-            return;
-        }
-        App.Logger.Information("Privacy", $"匿名统计偏好已保存: enabled={enabled}.");
     }
 
     private void ExportSettings_Click(object sender, RoutedEventArgs e) => ExportBackup(accounts: false);

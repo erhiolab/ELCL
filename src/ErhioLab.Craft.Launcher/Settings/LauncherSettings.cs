@@ -41,6 +41,8 @@ public sealed record LauncherSettings
 
     public bool NotifyGameReleases { get; init; } = true;
     public bool NotifyGamePreviews { get; init; } = true;
+    public LauncherUpdateMode LauncherUpdates { get; init; } = LauncherUpdateMode.Notify;
+    public bool ReceiveLauncherPreviews { get; init; }
 
     public VersionListSource CommunityDownloadSource { get; init; } = VersionListSource.OfficialFirst;
     public ModFileNameFormat ModFileNameFormat { get; init; } = ModFileNameFormat.Original;
@@ -145,6 +147,7 @@ public sealed record LauncherSettings
         return this with
         {
             Theme = Enum.IsDefined(Theme) ? Theme : LauncherTheme.Day,
+            LauncherUpdates = Enum.IsDefined(LauncherUpdates) ? LauncherUpdates : LauncherUpdateMode.Notify,
             PerformanceRefreshMilliseconds = PerformanceRefreshMilliseconds is 500 or 1000 or 2000 or 5000 or 10000 ? PerformanceRefreshMilliseconds : 1000,
             Language = LocalizationManager.IsAvailable(Language) ? Language : LocalizationManager.DefaultLanguage,
             TitleBarMode = Enum.IsDefined(TitleBarMode) ? TitleBarMode : TitleBarMode.Default,

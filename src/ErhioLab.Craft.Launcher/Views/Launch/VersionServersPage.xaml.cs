@@ -13,12 +13,13 @@ using ErhioLab.Craft.Launcher.Core.Minecraft;
 using ErhioLab.Craft.Launcher.Dialogs;
 using ErhioLab.Craft.Launcher.Localization;
 using ErhioLab.Craft.Launcher.Mods;
+using ErhioLab.Craft.Launcher.Navigation;
 using ErhioLab.Craft.Launcher.Notifications;
 using ErhioLab.Craft.Launcher.SystemTools;
 
 namespace ErhioLab.Craft.Launcher.Views.Launch;
 
-public partial class VersionServersPage
+public partial class VersionServersPage : IBackNavigation
 {
     private const int MaxConcurrentQueries = 6;
     private readonly SemaphoreSlim _pingSlots = new(MaxConcurrentQueries);
@@ -307,6 +308,13 @@ public partial class VersionServersPage
     }
 
     private void CancelAdd_Click(object sender, RoutedEventArgs e) => CloseAdd();
+
+    bool IBackNavigation.TryGoBack()
+    {
+        if (!AddForm.IsExpanded) return false;
+        CloseAdd();
+        return true;
+    }
 
     private void CloseAdd()
     {

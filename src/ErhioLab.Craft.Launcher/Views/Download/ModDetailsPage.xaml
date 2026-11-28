@@ -176,36 +176,49 @@
             <RowDefinition
                 Height="Auto" />
         </Grid.RowDefinitions>
-        <StackPanel>
-            <Button
-                x:Name="BackButton"
-                HorizontalAlignment="Left"
-                Style="{StaticResource CompactActionButtonStyle}"
-                Click="Back_Click"
-                Margin="0,0,0,12" />
-            <Border
-                Padding="18,12"
-                Style="{StaticResource PanelCardStyle}">
-                <StackPanel>
-                    <controls:ModProjectCard
-                        x:Name="ProjectCard" />
-                    <TextBlock
-                        x:Name="DescriptionText"
-                        TextWrapping="Wrap"
-                        Foreground="{DynamicResource TextMutedBrush}"
-                        Margin="0,4,0,12" />
-                    <TextBlock
-                        x:Name="EnvironmentText"
-                        TextWrapping="Wrap"
-                        Foreground="{DynamicResource TextMutedBrush}"
-                        Margin="0,0,0,12"
-                        Visibility="Collapsed" />
-                    <WrapPanel>
+        <Border
+            Padding="18,12"
+            Style="{StaticResource PanelCardStyle}">
+            <StackPanel>
+                <DockPanel
+                    Margin="0,0,0,4">
+                    <Button
+                        x:Name="BackButton"
+                        DockPanel.Dock="Left"
+                        VerticalAlignment="Top"
+                        Margin="0,0,14,6"
+                        Padding="6,0"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Style="{StaticResource CompactActionButtonStyle}"
+                        Click="Back_Click">
+                        <Button.ContentTemplate>
+                            <DataTemplate>
+                                <StackPanel
+                                    Orientation="Horizontal">
+                                    <Path
+                                        Width="14"
+                                        Height="14"
+                                        Margin="0,0,7,0"
+                                        VerticalAlignment="Center"
+                                        Data="{x:Static icons:LauncherIcons.Back}"
+                                        Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                        StrokeThickness="1.5"
+                                        Stretch="Uniform" />
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        Text="{Binding}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </Button.ContentTemplate>
+                    </Button>
+                    <WrapPanel
+                        HorizontalAlignment="Right">
                         <Button
                             Content="{DynamicResource I18n.mods.openSource}"
                             Style="{StaticResource CompactActionButtonStyle}"
                             Click="Source_Click"
-                            Margin="0,0,8,0" />
+                            Margin="0,0,8,6" />
                         <Button
                             x:Name="WikiButton"
                             Visibility="{Binding WikiVisibility}"
@@ -213,15 +226,30 @@
                             Style="{StaticResource CompactActionButtonStyle}"
                             Click="Wiki_Click"
                             ToolTip="{Binding WikiHint}"
-                            Margin="0,0,8,0" />
+                            Margin="0,0,8,6" />
                         <Button
                             Content="{DynamicResource I18n.mods.copyName}"
                             Style="{StaticResource CompactActionButtonStyle}"
-                            Click="Copy_Click" />
+                            Click="Copy_Click"
+                            Margin="0,0,0,6" />
                     </WrapPanel>
-                </StackPanel>
-            </Border>
-        </StackPanel>
+                </DockPanel>
+                <controls:ModProjectCard
+                    x:Name="ProjectCard"
+                    IsDetailHeader="True" />
+                <TextBlock
+                    x:Name="DescriptionText"
+                    TextWrapping="Wrap"
+                    Foreground="{DynamicResource TextBrush}"
+                    Margin="0,4,0,0" />
+                <TextBlock
+                    x:Name="EnvironmentText"
+                    TextWrapping="Wrap"
+                    Foreground="{DynamicResource TextMutedBrush}"
+                    Margin="0,6,0,0"
+                    Visibility="Collapsed" />
+            </StackPanel>
+        </Border>
         <Border
             Grid.Row="1"
             Margin="0,14,0,14"

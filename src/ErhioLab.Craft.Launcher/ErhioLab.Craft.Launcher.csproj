@@ -9,6 +9,11 @@
     <ApplicationIcon>Assets/Brand/ELCL.ico</ApplicationIcon>
   </PropertyGroup>
 
+  <ItemGroup Condition="'$(PublishSingleFile)' == 'true' and '$(RuntimeIdentifier)' == 'win-x64'">
+    <AssemblyMetadata Include="ElclDistribution" Value="self-contained" Condition="'$(SelfContained)' == 'true'" />
+    <AssemblyMetadata Include="ElclDistribution" Value="framework-dependent" Condition="'$(SelfContained)' == 'false'" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="../ErhioLab.Craft.Launcher.Core/ErhioLab.Craft.Launcher.Core.csproj" />
     <EmbeddedResource Include="Languages/**/*.json" />

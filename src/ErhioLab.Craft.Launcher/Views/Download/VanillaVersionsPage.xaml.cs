@@ -123,7 +123,7 @@ public partial class VanillaVersionsPage
 
     private void VersionSearchBox_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape)
+        if (e.Key == Key.Escape && VersionSearchBox.Text.Length != 0)
         {
             VersionSearchBox.Clear();
             e.Handled = true;

@@ -84,9 +84,11 @@ public partial class MainWindow
             VersionSettingsTitleText.Text = string.Format(LocalizationManager.Get("versionSettings.title"), version.Id);
     }
 
-    private void CloseVersionSettings_Click(object sender, RoutedEventArgs e)
+    private void CloseVersionSettings_Click(object sender, RoutedEventArgs e) => BackFromVersionSettings();
+
+    private void BackFromVersionSettings()
     {
-        if (!_versionSettingsPage.TryCloseLog()) CloseVersionSettings();
+        if (!_versionSettingsPage.TryGoBack()) CloseVersionSettings();
     }
 
     private void CloseVersionSettings()

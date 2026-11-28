@@ -12,6 +12,7 @@ using ErhioLab.Craft.Launcher.Icons;
 using ErhioLab.Craft.Launcher.Core.Mods;
 using ErhioLab.Craft.Launcher.Dialogs;
 using ErhioLab.Craft.Launcher.Mods;
+using ErhioLab.Craft.Launcher.Navigation;
 using ErhioLab.Craft.Launcher.Notifications;
 using ErhioLab.Craft.Launcher.Settings;
 using ErhioLab.Craft.Launcher.Tasks;
@@ -20,7 +21,7 @@ using Microsoft.Win32;
 
 namespace ErhioLab.Craft.Launcher.Views.Download;
 
-public partial class ModDetailsPage
+public partial class ModDetailsPage : IBackNavigation
 {
     private readonly ModProjectRow _row;
     private readonly ModBrowserContext _context;
@@ -45,7 +46,6 @@ public partial class ModDetailsPage
         BackButton.SetResourceReference(ContentControl.ContentProperty, "I18n." + CommunityResourceCatalog.BackToListKey(row.Project.Kind));
         ProjectCard.DataContext = row;
         WikiButton.DataContext = row;
-        ProjectCard.ShowSummary = false;
         DescriptionText.Text = row.Summary;
         if (row.Project.Kind == ModProjectKind.Mod)
         {
@@ -89,7 +89,9 @@ public partial class ModDetailsPage
         foreach (var request in _dependencyRequests.ToArray()) request.Cancel();
     }
 
-    private void Back_Click(object sender, RoutedEventArgs e) => BackRequested?.Invoke();
+    bool IBackNavigation.TryGoBack() => BackNavigation.TryInvoke(BackRequested);
+
+    private void Back_Click(object sender, RoutedEventArgs e) => BackNavigation.TryGoBack(this);
     private void Source_Click(object sender, RoutedEventArgs e) => CommunityMods.Open(_row.Project.Website.AbsoluteUri);
     private void Wiki_Click(object sender, RoutedEventArgs e) => CommunityMods.Open(_row.WikiUri.AbsoluteUri);
 

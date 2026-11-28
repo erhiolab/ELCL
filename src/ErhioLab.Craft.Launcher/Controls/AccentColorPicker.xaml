@@ -1,7 +1,8 @@
 <UserControl
     x:Class="ErhioLab.Craft.Launcher.Controls.AccentColorPicker"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    PreviewKeyDown="Picker_PreviewKeyDown">
     <UserControl.Resources>
         <!-- 色板按钮共享外观. -->
         <Style
@@ -52,8 +53,6 @@
             Width="142"
             Height="34"
             HorizontalAlignment="Left"
-            Background="{DynamicResource InkRaisedBrush}"
-            BorderBrush="{DynamicResource LineBrush}"
             BorderThickness="1"
             Cursor="Hand"
             Foreground="{DynamicResource TextBrush}">
@@ -84,10 +83,11 @@
             StaysOpen="False">
             <Border
                 Width="282"
+                PreviewKeyDown="Picker_PreviewKeyDown"
                 Margin="0,6,0,0"
                 Padding="16"
-                Background="{DynamicResource PanelBrush}"
-                BorderBrush="{DynamicResource LineBrush}"
+                Background="{DynamicResource PopupSurfaceBrush}"
+                BorderBrush="{DynamicResource ButtonBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="9"
                 UseLayoutRounding="True"
@@ -217,9 +217,6 @@
                             Height="32"
                             Padding="8,5"
                             VerticalContentAlignment="Center"
-                            Background="{DynamicResource InkRaisedBrush}"
-                            BorderBrush="{DynamicResource LineBrush}"
-                            BorderThickness="1"
                             FontFamily="{StaticResource MonoFont}"
                             FontSize="{DynamicResource LabelFontSize}"
                             Foreground="{DynamicResource TextBrush}"

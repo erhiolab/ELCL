@@ -35,8 +35,8 @@
                         TargetType="RadioButton">
                         <Border
                             x:Name="Root"
-                            Background="{DynamicResource InkRaisedBrush}"
-                            BorderBrush="{DynamicResource LineBrush}"
+                            Background="{DynamicResource ButtonSurfaceBrush}"
+                            BorderBrush="{DynamicResource ButtonBorderBrush}"
                             BorderThickness="1"
                             CornerRadius="7">
                             <Grid>

@@ -14,6 +14,7 @@ using ErhioLab.Craft.Launcher.Core.Mods;
 using ErhioLab.Craft.Launcher.Dialogs;
 using ErhioLab.Craft.Launcher.Icons;
 using ErhioLab.Craft.Launcher.Mods;
+using ErhioLab.Craft.Launcher.Navigation;
 using ErhioLab.Craft.Launcher.Notifications;
 using ErhioLab.Craft.Launcher.Settings;
 using ErhioLab.Craft.Launcher.SystemTools;
@@ -22,7 +23,7 @@ using Microsoft.Win32;
 
 namespace ErhioLab.Craft.Launcher.Views.Launch;
 
-public partial class VersionModsPage
+public partial class VersionModsPage : IBackNavigation
 {
     private string _directory = "";
     private ModBrowserContext _context = new(null, null, null);
@@ -371,6 +372,8 @@ public partial class VersionModsPage
     }
 
     private void CloseDetails_Click(object sender, RoutedEventArgs e) => DetailsReveal.IsExpanded = false;
+
+    bool IBackNavigation.TryGoBack() => BackNavigation.TryCollapse(DetailsReveal);
 
     private async void Toggle_Click(object sender, RoutedEventArgs e)
     {

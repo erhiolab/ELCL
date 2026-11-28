@@ -473,7 +473,7 @@
                                             Width="160">
                                             <Border
                                                 Height="79"
-                                                Background="{DynamicResource InkBrush}"
+                                                Background="{DynamicResource ControlSurfaceBrush}"
                                                 ClipToBounds="True"
                                                 CornerRadius="5">
                                                 <Grid

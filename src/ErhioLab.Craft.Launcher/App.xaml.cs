@@ -44,7 +44,7 @@ public partial class App
             new JsonStringEnumConverter<LauncherTheme>(), new JsonStringEnumConverter<TitleBarMode>(),
             new JsonStringEnumConverter<VersionListSource>(), new JsonStringEnumConverter<GameProcessPriority>(),
             new JsonStringEnumConverter<GameWindowMode>(), new JsonStringEnumConverter<GameGarbageCollector>(),
-            new JsonStringEnumConverter<MemoryUnitSystem>()
+            new JsonStringEnumConverter<MemoryUnitSystem>(), new JsonStringEnumConverter<LauncherUpdateMode>()
         }
     };
 
@@ -91,6 +91,12 @@ public partial class App
 
     protected override async void OnStartup(StartupEventArgs e)
     {
+        if (Updates.LauncherUpdateInstaller.IsWorkerInvocation(e.Args))
+        {
+            Shutdown(await Task.Run(() => Updates.LauncherUpdateInstaller.RunWorker(e.Args)));
+            return;
+        }
+
         // 客户端决定数据目录, Core 仅接收日志目录并管理其中的文件.
         string dataDirectory = Path.Combine(AppContext.BaseDirectory, "ELCL");
         string settingsPath = Path.Combine(dataDirectory, "config.json");
@@ -202,6 +208,7 @@ public partial class App
         MainWindow = mainWindow;
         mainWindow.Language = System.Windows.Markup.XmlLanguage.GetLanguage(CultureInfo.CurrentUICulture.IetfLanguageTag);
         mainWindow.Show();
+        StartLauncherUpdates(e.Args);
         _ = CheckGameVersionsOnStartupAsync();
         _ = JavaCatalog.InitializeIfEmptyAsync();
         Skins.RefreshAll();
@@ -414,6 +421,7 @@ public partial class App
 
     protected override void OnExit(ExitEventArgs e)
     {
+        LauncherUpdateLifetime.Cancel();
         GameCatalogLifetime.Cancel();
         GameCatalogHttp.Dispose();
         GameCatalogLifetime.Dispose();

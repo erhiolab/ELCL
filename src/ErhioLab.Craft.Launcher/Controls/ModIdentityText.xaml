@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <StackPanel>
         <TextBlock
+            x:Name="Heading"
             FontSize="{DynamicResource LabelFontSize}"
             TextTrimming="CharacterEllipsis"
             ToolTip="{Binding HeadingToolTip}">

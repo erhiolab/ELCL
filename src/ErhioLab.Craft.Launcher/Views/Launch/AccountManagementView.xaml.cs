@@ -105,13 +105,19 @@ public partial class AccountManagementView
 
     private void RefreshSelection()
     {
-        if (AccountsList.SelectedItem is not AccountRow row)
+        var row = AccountsList.SelectedItem as AccountRow;
+        bool canSwitch = row is { IsActive: false };
+        UseButton.SetResourceReference(ContentControl.ContentProperty,
+            row?.IsActive == true ? "I18n.account.inUse" : "I18n.account.useAccount");
+        UseButton.SetResourceReference(StyleProperty, canSwitch ? "AccountPrimaryActionStyle" : "AccountSmallActionStyle");
+        UseButton.IsEnabled = canSwitch;
+        if (row is null)
         {
             SetAppearanceVisible(false);
             SelectedNameText.Text = LocalizationManager.Get("account.noneSelected");
             SelectedInfoIcon.Visibility = Visibility.Collapsed;
             SelectedInfoIcon.ToolTip = null;
-            UseButton.IsEnabled = DeleteButton.IsEnabled = false;
+            DeleteButton.IsEnabled = false;
             return;
         }
 
@@ -126,7 +132,6 @@ public partial class AccountManagementView
         SelectedInfoIcon.ToolTip = row.Account.IsMicrosoft
             ? string.Format(LocalizationManager.Get("account.microsoftUuid"), row.Uuid)
             : string.Format(LocalizationManager.Get("account.offlineUuid"), row.Uuid);
-        UseButton.IsEnabled = !row.IsActive;
         DeleteButton.IsEnabled = true;
     }
 
@@ -258,7 +263,9 @@ public partial class AccountManagementView
         AnimatePanel(MicrosoftLoginPanel, 0, -6);
     }
 
-    private void CancelMicrosoftLogin_Click(object sender, RoutedEventArgs e)
+    private void CancelMicrosoftLogin_Click(object sender, RoutedEventArgs e) => CancelMicrosoftLogin();
+
+    private void CancelMicrosoftLogin()
     {
         _loginCancellation?.Cancel();
         HideMicrosoftPanel();
@@ -320,7 +327,21 @@ public partial class AccountManagementView
         UserNameBox.Focus();
     }
 
-    private void CancelAdd_Click(object sender, RoutedEventArgs e)
+    internal bool TryCancelForm()
+    {
+        if (_addFormOpen)
+        {
+            CloseAddForm();
+            return true;
+        }
+        if (!_microsoftPanelOpen) return false;
+        CancelMicrosoftLogin();
+        return true;
+    }
+
+    private void CancelAdd_Click(object sender, RoutedEventArgs e) => CloseAddForm();
+
+    private void CloseAddForm()
     {
         if (!_addFormOpen) return;
         _addFormOpen = false;
@@ -365,7 +386,11 @@ public partial class AccountManagementView
     private void UserNameBox_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter) CreateOffline_Click(sender, e);
-        else if (e.Key == Key.Escape) CancelAdd_Click(sender, e);
+        else if (e.Key == Key.Escape && _addFormOpen)
+        {
+            CloseAddForm();
+            e.Handled = true;
+        }
     }
 
     private void CreateOffline_Click(object sender, RoutedEventArgs e)
@@ -383,7 +408,7 @@ public partial class AccountManagementView
             }
 
             App.Logger.Information("Accounts", $"已添加离线账户: {name}.");
-            CancelAdd_Click(sender, e);
+            CloseAddForm();
             RefreshAccounts(App.Accounts.Accounts[^1].Uuid);
             LauncherToasts.Success(string.Format(LocalizationManager.Get("account.offlineAdded"), name));
         }

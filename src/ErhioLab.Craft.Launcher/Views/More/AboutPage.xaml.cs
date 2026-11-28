@@ -1,7 +1,6 @@
 using ErhioLab.Craft.Launcher.Localization;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -27,13 +26,13 @@ public partial class AboutPage
     private void RefreshCredits()
     {
         LicenseGroups.ItemsSource = ThirdPartyCatalog.Create();
-        string launcherVersion = typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? typeof(App).Assembly.GetName().Version?.ToString() ?? "unknown";
         ImageSource brandIcon = LoadBrandIcon();
 
         AboutEntries.ItemsSource = new[]
         {
             new CreditEntry("EL", LocalizationManager.Get("about.erhai"), LocalizationManager.Get("about.elclDeveloperDescription"), LocalizationManager.Get("about.githubRepository"), "https://github.com/ErhioLab/ELCL", LoadAvatar("erhio.png")),
-            new CreditEntry("EL", "ErhioLab Craft Launcher", string.Format(LocalizationManager.Get("about.launcherVersion"), launcherVersion), AvatarImage: brandIcon),
+            new CreditEntry("EL", "ErhioLab Craft Launcher", string.Format(LocalizationManager.Get("about.launcherVersion"), App.LauncherVersion),
+                LocalizationManager.Get("launcherUpdate.check"), AvatarImage: brandIcon, CheckForUpdate: true),
             new CreditEntry("CO", "ErhioLab Craft Launcher Core", string.Format(LocalizationManager.Get("about.coreVersion"), CoreInfo.Version), AvatarImage: brandIcon)
         };
         ThanksEntries.ItemsSource = new[]
@@ -54,8 +53,13 @@ public partial class AboutPage
 
     private static ImageSource LoadImage(string path) => new BitmapImage(new Uri($"pack://application:,,,/ErhioLab.Craft.Launcher;component/{path}", UriKind.Absolute));
 
-    private void LinkButton_Click(object sender, RoutedEventArgs e)
+    private async void LinkButton_Click(object sender, RoutedEventArgs e)
     {
+        if (sender is Button { DataContext: CreditEntry { CheckForUpdate: true } })
+        {
+            await App.CheckLauncherUpdatesAsync(manual: true);
+            return;
+        }
         if (sender is not Button { Tag: string url })
         {
             return;
@@ -79,5 +83,6 @@ public partial class AboutPage
         string Description,
         string? ActionText = null,
         string? Url = null,
-        ImageSource? AvatarImage = null);
+        ImageSource? AvatarImage = null,
+        bool CheckForUpdate = false);
 }

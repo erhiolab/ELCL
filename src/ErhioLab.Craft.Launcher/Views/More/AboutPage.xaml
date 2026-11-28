@@ -70,7 +70,7 @@
                     VerticalAlignment="Center"
                     Click="LinkButton_Click"
                     Content="{Binding ActionText}"
-                    Style="{StaticResource CreditLinkButtonStyle}"
+                    Style="{StaticResource SecondaryActionStyle}"
                     Tag="{Binding Url}" />
             </Grid>
             <DataTemplate.Triggers>
@@ -131,14 +131,14 @@
                         Width="92"
                         Height="32"
                         Margin="0,0,8,0"
-                        Style="{StaticResource CreditLinkButtonStyle}"
+                        Style="{StaticResource SecondaryActionStyle}"
                         Content="{DynamicResource I18n.about.viewSource}"
                         Tag="{Binding SourceUrl}"
                         Click="LinkButton_Click" />
                     <Button
                         Width="92"
                         Height="32"
-                        Style="{StaticResource CreditLinkButtonStyle}"
+                        Style="{StaticResource SecondaryActionStyle}"
                         Content="{DynamicResource I18n.about.viewLicense}"
                         ToolTip="{DynamicResource I18n.about.licenseLinkHint}"
                         Tag="{Binding LicenseUrl}"

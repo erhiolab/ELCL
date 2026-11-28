@@ -128,7 +128,7 @@
                     Height="36"
                     Padding="10,0"
                     VerticalAlignment="Center"
-                    Background="{DynamicResource InkRaisedBrush}"
+                    Background="{DynamicResource ControlSurfaceBrush}"
                     BorderBrush="{DynamicResource AccentBrush}"
                     BorderThickness="1"
                     CornerRadius="5">

@@ -81,12 +81,10 @@
             <Grid>
                 <ListBox
                     x:Name="ModsList"
-                    Background="Transparent"
-                    BorderThickness="0"
+                    Style="{StaticResource PixelScrollingListStyle}"
                     SelectionMode="Extended"
                     SelectionChanged="Selection_Changed"
-                    MouseDoubleClick="Mod_DoubleClick"
-                    ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    MouseDoubleClick="Mod_DoubleClick">
                     <ListBox.ItemContainerStyle>
                         <Style
                             TargetType="ListBoxItem"

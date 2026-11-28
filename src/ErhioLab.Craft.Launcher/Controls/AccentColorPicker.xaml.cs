@@ -5,6 +5,8 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 
+using ErhioLab.Craft.Launcher.Navigation;
+
 namespace ErhioLab.Craft.Launcher.Controls;
 
 /// <summary>可复用的 RGB 主题色选择器, 同步 HEX 输入与 HSV 拉条.</summary>
@@ -24,6 +26,16 @@ public partial class AccentColorPicker
         InitializeComponent();
         SetColor("#80CEFF");
         Unloaded += (_, _) => PickerPopup.IsOpen = false;
+    }
+
+    private void Picker_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (!PickerPopup.IsOpen) return;
+        BackNavigation.HandleEscape(e, () =>
+        {
+            PickerPopup.SetCurrentValue(Popup.IsOpenProperty, false);
+            return true;
+        });
     }
 
     private void PickerPopup_Opened(object? sender, EventArgs e)

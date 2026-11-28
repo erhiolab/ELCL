@@ -124,17 +124,11 @@
             <Grid>
                 <ListBox
                     x:Name="PackList"
-                    Background="Transparent"
-                    BorderThickness="0"
+                    Style="{StaticResource PixelScrollingListStyle}"
                     SelectionMode="Extended"
                     SelectionChanged="Selection_Changed"
                     MouseDoubleClick="Pack_DoubleClick"
-                    PreviewKeyDown="Pack_KeyDown"
-                    ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                    ScrollViewer.CanContentScroll="True"
-                    VirtualizingPanel.IsVirtualizing="True"
-                    VirtualizingPanel.VirtualizationMode="Recycling"
-                    VirtualizingPanel.ScrollUnit="Pixel">
+                    PreviewKeyDown="Pack_KeyDown">
                     <ListBox.ItemContainerStyle>
                         <Style
                             TargetType="ListBoxItem"

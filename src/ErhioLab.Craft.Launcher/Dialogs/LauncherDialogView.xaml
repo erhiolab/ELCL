@@ -8,10 +8,10 @@
     Foreground="{DynamicResource TextBrush}"
     PreviewKeyDown="DialogView_PreviewKeyDown">
     <UserControl.Resources>
-        <!-- 弹窗操作按钮, 使用主题颜色和缓动悬浮层. -->
         <Style
             x:Key="DialogButtonStyle"
-            TargetType="Button">
+            TargetType="Button"
+            BasedOn="{StaticResource SecondaryActionStyle}">
             <Setter
                 Property="MinWidth"
                 Value="86" />
@@ -25,61 +25,8 @@
                 Property="Margin"
                 Value="10,0,0,0" />
             <Setter
-                Property="Background"
-                Value="{DynamicResource InkRaisedBrush}" />
-            <Setter
-                Property="BorderBrush"
-                Value="{DynamicResource LineBrush}" />
-            <Setter
-                Property="BorderThickness"
-                Value="1" />
-            <Setter
-                Property="Foreground"
-                Value="{DynamicResource TextBrush}" />
-            <Setter
                 Property="FontSize"
                 Value="{DynamicResource BodyFontSize}" />
-            <Setter
-                Property="Cursor"
-                Value="Hand" />
-            <Setter
-                Property="FocusVisualStyle"
-                Value="{x:Null}" />
-            <Setter
-                Property="Template">
-                <Setter.Value>
-                    <ControlTemplate
-                        TargetType="Button">
-                        <Border
-                            x:Name="ButtonRoot"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="6">
-                            <Grid>
-                                <Border
-                                    Background="{DynamicResource AccentHoverBrush}"
-                                    CornerRadius="5"
-                                    Style="{StaticResource HoverLayerStyle}" />
-                                <ContentPresenter
-                                    Margin="{TemplateBinding Padding}"
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center" />
-                            </Grid>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger
-                                Property="IsPressed"
-                                Value="True">
-                                <Setter
-                                    TargetName="ButtonRoot"
-                                    Property="Opacity"
-                                    Value="0.75" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
     </UserControl.Resources>
 

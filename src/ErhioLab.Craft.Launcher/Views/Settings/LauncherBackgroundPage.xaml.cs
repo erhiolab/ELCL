@@ -12,13 +12,14 @@ using System.Windows.Threading;
 using ErhioLab.Craft.Launcher.Controls;
 using ErhioLab.Craft.Launcher.Dialogs;
 using ErhioLab.Craft.Launcher.Localization;
+using ErhioLab.Craft.Launcher.Navigation;
 using ErhioLab.Craft.Launcher.Notifications;
 using ErhioLab.Craft.Launcher.Settings;
 using ErhioLab.Craft.Launcher.SystemTools;
 
 namespace ErhioLab.Craft.Launcher.Views.Settings;
 
-public partial class LauncherBackgroundPage
+public partial class LauncherBackgroundPage : IBackNavigation
 {
     private const int GalleryBatchSize = 24;
     private readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMilliseconds(350) };
@@ -136,7 +137,9 @@ public partial class LauncherBackgroundPage
         UpdateFileState();
     }
 
-    private void Back_Click(object sender, RoutedEventArgs args) => BackRequested?.Invoke();
+    bool IBackNavigation.TryGoBack() => BackNavigation.TryInvoke(BackRequested);
+
+    private void Back_Click(object sender, RoutedEventArgs args) => BackNavigation.TryGoBack(this);
     private void Next_Click(object sender, RoutedEventArgs args) => _window?.AdvanceLauncherBackground();
 
     private void Previous_Click(object sender, RoutedEventArgs args) => _window?.PreviousLauncherBackground();

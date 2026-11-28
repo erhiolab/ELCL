@@ -33,10 +33,10 @@
             Value="12,9" />
         <Setter
             Property="Background"
-            Value="{DynamicResource RaisedCardSurfaceBrush}" />
+            Value="{DynamicResource ControlSurfaceBrush}" />
         <Setter
             Property="BorderBrush"
-            Value="{DynamicResource LineBrush}" />
+            Value="{DynamicResource ButtonBorderBrush}" />
         <Setter
             Property="BorderThickness"
             Value="1" />
@@ -90,8 +90,8 @@
                     TargetType="ListBoxItem">
                     <Border
                         x:Name="Root"
-                        Background="{DynamicResource InkRaisedBrush}"
-                        BorderBrush="{DynamicResource LineBrush}"
+                        Background="{DynamicResource ControlSurfaceBrush}"
+                        BorderBrush="{DynamicResource ButtonBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="6">
                         <Grid>

@@ -29,7 +29,7 @@
                         CornerRadius="6">
                         <Grid>
                             <Border
-                                Background="{DynamicResource PanelHoverBrush}"
+                                Background="{DynamicResource AccentHoverBrush}"
                                 CornerRadius="5"
                                 Style="{StaticResource HoverLayerStyle}" />
                             <ContentPresenter
@@ -92,7 +92,7 @@
                         Background="Transparent">
                         <Border
                             Margin="0,10"
-                            Background="{DynamicResource PanelHoverBrush}"
+                            Background="{DynamicResource AccentHoverBrush}"
                             CornerRadius="5"
                             Style="{StaticResource HoverLayerStyle}" />
                         <ContentPresenter

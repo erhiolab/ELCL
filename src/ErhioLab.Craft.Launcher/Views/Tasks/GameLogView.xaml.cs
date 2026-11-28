@@ -12,12 +12,13 @@ using System.Windows.Threading;
 
 using ErhioLab.Craft.Launcher.Launching;
 using ErhioLab.Craft.Launcher.Localization;
+using ErhioLab.Craft.Launcher.Navigation;
 using ErhioLab.Craft.Launcher.Notifications;
 using ErhioLab.Craft.Launcher.Tasks;
 
 namespace ErhioLab.Craft.Launcher.Views.Tasks;
 
-public partial class GameLogView
+public partial class GameLogView : IBackNavigation
 {
     public static readonly DependencyProperty WrapLinesProperty = DependencyProperty.Register(nameof(WrapLines), typeof(bool), typeof(GameLogView), new PropertyMetadata(true, LayoutChanged));
     public static readonly DependencyProperty ColorOutputProperty = DependencyProperty.Register(nameof(ColorOutput), typeof(bool), typeof(GameLogView), new PropertyMetadata(true));
@@ -265,7 +266,9 @@ public partial class GameLogView
         if (!_failed) EmptyText.SetResourceReference(TextBlock.TextProperty, _lines.Count == 0 ? "I18n.gameLogs.empty" : "I18n.gameLogs.filteredEmpty");
     }
 
-    private void Back_Click(object sender, RoutedEventArgs e) => BackRequested?.Invoke();
+    bool IBackNavigation.TryGoBack() => BackNavigation.TryInvoke(BackRequested);
+
+    private void Back_Click(object sender, RoutedEventArgs e) => BackNavigation.TryGoBack(this);
 
     private void ScrollToTail()
     {

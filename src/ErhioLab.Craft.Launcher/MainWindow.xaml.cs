@@ -213,7 +213,7 @@ public partial class MainWindow
 
     private void ShowVersionSelection(bool back = false)
     {
-        if (!back) _versionSelectionPage.PrepareForOpen();
+        _versionSelectionPage.PrepareForOpen();
         ApplyShellRoute(_versionSelectionRoute, back);
         int routeVersion = _routeVersion;
         _ = Dispatcher.InvokeAsync(() =>
@@ -375,7 +375,9 @@ public partial class MainWindow
         App.Logger.Information("Navigation", "打开任务管理.");
     }
 
-    private void CloseTaskManager_Click(object sender, RoutedEventArgs e)
+    private void CloseTaskManager_Click(object sender, RoutedEventArgs e) => BackFromTaskManager();
+
+    private void BackFromTaskManager()
     {
         if (TaskManagerPage.IsShowingGameLog) TaskManagerPage.CloseGameLog();
         else CloseTaskManager();

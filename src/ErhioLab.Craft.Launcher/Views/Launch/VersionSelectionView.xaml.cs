@@ -27,6 +27,8 @@ public partial class VersionSelectionView
     internal FrameworkElement Sidebar => FolderSidebar;
     private readonly ObservableCollection<FolderRow> _folders = [];
     private int _scanVersion;
+    private string? _displayedFolderPath;
+    private double _savedVersionOffset;
     private string _emptyVersionsKey = "versionSelector.readingVersions";
 
     /// <summary>用户选择版本后通知主窗口返回启动页.</summary>
@@ -63,42 +65,59 @@ public partial class VersionSelectionView
         };
     }
 
-    internal void CancelPendingScan() => ++_scanVersion;
+    internal void CancelPendingScan()
+    {
+        ++_scanVersion;
+        if (VersionScroll.IsLoaded && VersionScroll.ViewportHeight > 0) _savedVersionOffset = VersionScroll.VerticalOffset;
+        ResetVersionMotion();
+    }
+
+    private void ResetVersionMotion()
+    {
+        VersionList.BeginAnimation(OpacityProperty, null);
+        VersionList.RenderTransform.BeginAnimation(TranslateTransform.YProperty, null);
+        VersionList.Opacity = 1;
+    }
 
     internal void PrepareForOpen()
     {
         ++_scanVersion;
-        VersionList.BeginAnimation(OpacityProperty, null);
-        VersionList.RenderTransform.BeginAnimation(TranslateTransform.YProperty, null);
-        VersionList.Opacity = 0;
-        VersionList.ItemsSource = null;
-        SetEmptyVersionsText("versionSelector.readingVersions");
-        EmptyVersionsText.Visibility = Visibility.Visible;
+        ReloadFolders();
+        ShowFolder(_folders.FirstOrDefault(folder => folder.IsSelected));
+        UpdateCachedSelection();
     }
 
     internal async Task LoadForRouteAsync()
     {
         int version = _scanVersion;
-        ReloadFolders();
-        await Dispatcher.InvokeAsync(() => MoveSelectedFolderHighlight(false), DispatcherPriority.Loaded);
+        await Dispatcher.InvokeAsync(() =>
+        {
+            if (version != _scanVersion) return;
+            MoveSelectedFolderHighlight(false);
+            VersionScroll.ScrollToVerticalOffset(_savedVersionOffset);
+        }, DispatcherPriority.Loaded);
         if (version != _scanVersion) return;
         await RefreshVersionsAsync();
     }
 
     private void ReloadFolders()
     {
-        _folders.Clear();
-        foreach (GameFolderSetting folder in App.Settings.GameFolders)
+        var settings = App.Settings;
+        var folders = settings.GameFolders;
+        if (folders.Count != _folders.Count || !folders.Select(folder => folder.Path).SequenceEqual(_folders.Select(row => row.Path), StringComparer.OrdinalIgnoreCase))
         {
-            _folders.Add(new FolderRow(folder.Path, folder.DisplayName)
-            {
-                IsSelected = SamePath(folder.Path, App.Settings.SelectedGameFolderPath)
-            });
+            _folders.Clear();
+            foreach (var folder in folders) _folders.Add(new FolderRow(folder.Path, folder.DisplayName));
         }
 
-        if (_folders.Count > 0 && _folders.All(folder => !folder.IsSelected))
+        var selected = _folders.FirstOrDefault(folder => SamePath(folder.Path, settings.SelectedGameFolderPath)) ?? _folders.FirstOrDefault();
+        for (int index = 0; index < _folders.Count; index++)
         {
-            _folders[0].IsSelected = true;
+            var row = _folders[index];
+            var name = folders[index].DisplayName;
+            if (row.Name != name) row.Name = name;
+            bool isSelected = ReferenceEquals(row, selected);
+            if (row.IsSelected != isSelected) row.IsSelected = isSelected;
         }
     }
 
@@ -201,63 +220,31 @@ public partial class VersionSelectionView
             VersionSelectionCleared?.Invoke();
         }
 
-        FolderTitle.Text = selected?.Name ?? LocalizationManager.Get("versionSelector.versionList");
-        FolderPathText.Text = selected?.Path ?? string.Empty;
-        FolderTitle.BeginAnimation(OpacityProperty, EaseOut(0.45, 1, 180));
-        FolderPathText.BeginAnimation(OpacityProperty, EaseOut(0.45, 1, 180));
-        bool hasPreviousRows = VersionList.Items.Count > 0;
-        if (hasPreviousRows)
-        {
-            VersionList.BeginAnimation(OpacityProperty, EaseOut(VersionList.Opacity, 0, 130));
-            await Task.Delay(130);
-            if (version != _scanVersion)
-            {
-                return;
-            }
-        }
-
-        VersionList.BeginAnimation(OpacityProperty, null);
-        VersionList.Opacity = 0;
-        VersionList.ItemsSource = null;
-        SetEmptyVersionsText(selected is null ? "versionSelector.addFolderFirst" : "versionSelector.readingVersions");
-        EmptyVersionsText.Visibility = Visibility.Visible;
+        ShowFolder(selected);
         if (selected is null)
         {
             UpdateSelectedVersion(null);
-            AnimateEmptyText();
             return;
         }
 
         try
         {
             App.Logger.Information("Versions", $"开始扫描游戏目录: {selected.Path}.");
-            IReadOnlyList<LocalMinecraftVersion> found = await Task.Run(() => LocalMinecraftVersionScanner.Scan(selected.Path,
-                (path, error) => App.Logger.Error("Versions", $"版本元数据读取失败, 保留错误条目: {path}.", error), includeInvalidVersions: true));
-            if (version != _scanVersion)
+            var (found, descriptions) = await Task.Run(() =>
             {
-                return;
-            }
-
-            var descriptions = await Task.Run(() => found.ToDictionary(item => item.FolderPath, item => VersionSettingsStore.ReadDescription(item.FolderPath), StringComparer.OrdinalIgnoreCase));
+                var versions = LocalMinecraftVersionScanner.Scan(selected.Path,
+                    (path, error) => App.Logger.Error("Versions", $"版本元数据读取失败, 保留错误条目: {path}.", error), includeInvalidVersions: true);
+                return (versions, versions.Select(item => VersionSettingsStore.ReadDescription(item.FolderPath)).ToArray());
+            });
             if (version != _scanVersion) return;
             string? rememberedPath = App.Settings.GameFolders.FirstOrDefault(folder => SamePath(folder.Path, selected.Path))?.LastSelectedVersionPath;
             string? preferredPath = rememberedPath ?? App.Settings.SelectedVersionPath;
             LocalMinecraftVersion[] validVersions = found.Where(item => item.IsValid).ToArray();
             LocalMinecraftVersion? selectedVersion = validVersions.FirstOrDefault(item => SamePath(item.FolderPath, preferredPath)) ?? validVersions.FirstOrDefault();
             UpdateSelectedVersion(selectedVersion);
-            VersionList.ItemsSource = found.Select(item => new VersionRow(item, SamePath(item.FolderPath, App.Settings.SelectedVersionPath), descriptions[item.FolderPath])).ToArray();
-            SetEmptyVersionsText("versionSelector.noVersions");
-            EmptyVersionsText.Visibility = found.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            if (found.Count > 0)
-            {
-                VersionList.Opacity = 1;
-                VersionList.BeginAnimation(OpacityProperty, EaseOut(0, 1, 220));
-                VersionList.RenderTransform.BeginAnimation(TranslateTransform.YProperty, EaseOut(9, 0, 220));
-            }
-            else
-            {
-                AnimateEmptyText();
-            }
+            string? selectedPath = App.Settings.SelectedVersionPath;
+            var rows = found.Select((item, index) => new VersionRow(item, SamePath(item.FolderPath, selectedPath), descriptions[index])).ToArray();
+            ApplyVersionRows(rows, version);
 
             App.Logger.Information("Versions", $"扫描游戏目录 {selected.Path}, 找到 {validVersions.Length} 个正常版本, {found.Count - validVersions.Length} 个错误目录.");
             await LauncherProfileCompatibility.SynchronizeVersionsAsync(selected.Path, validVersions);
@@ -269,12 +256,73 @@ public partial class VersionSelectionView
                 return;
             }
 
-            SetEmptyVersionsText("versionSelector.folderReadFailed");
+            ClearVersionRows("versionSelector.folderReadFailed");
             UpdateSelectedVersion(null, clearFolderMemory: false);
             AnimateEmptyText();
             App.Logger.Error("Versions", $"扫描游戏目录失败: {selected.Path}", exception);
             LauncherToasts.Error(LocalizationManager.Get("versionSelector.readVersionsFailed"));
         }
+    }
+
+    private void ShowFolder(FolderRow? selected)
+    {
+        FolderTitle.Text = selected?.Name ?? LocalizationManager.Get("versionSelector.versionList");
+        FolderPathText.Text = selected?.Path ?? string.Empty;
+        if (SamePath(_displayedFolderPath, selected?.Path)) return;
+
+        _displayedFolderPath = selected?.Path;
+        ClearVersionRows(selected is null ? "versionSelector.addFolderFirst" : "versionSelector.readingVersions");
+    }
+
+    private void ClearVersionRows(string message)
+    {
+        ResetVersionMotion();
+        VersionList.ItemsSource = null;
+        _savedVersionOffset = 0;
+        VersionScroll.ScrollToTop();
+        SetEmptyVersionsText(message);
+        EmptyVersionsText.BeginAnimation(OpacityProperty, null);
+        EmptyVersionsText.Visibility = Visibility.Visible;
+    }
+
+    private void ApplyVersionRows(VersionRow[] rows, int version)
+    {
+        var previousRows = VersionList.ItemsSource as VersionRow[];
+        // 同一目录的数据没变时保留原来的条目和容器, 不重建列表.
+        if (previousRows is not null && previousRows.SequenceEqual(rows)) return;
+
+        bool reveal = rows.Length > 0 && (previousRows is not { Length: > 0 } || VersionList.Opacity == 0);
+        double offset = VersionScroll.VerticalOffset;
+        if (reveal) VersionList.Opacity = 0;
+        VersionList.ItemsSource = rows;
+        SetEmptyVersionsText("versionSelector.noVersions");
+        EmptyVersionsText.Visibility = rows.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (rows.Length == 0)
+        {
+            AnimateEmptyText();
+            return;
+        }
+
+        // 等新容器完成布局再启动淡入, 避免首次布局吃掉动画的前几帧.
+        _ = Dispatcher.InvokeAsync(() =>
+        {
+            if (!ReferenceEquals(VersionList.ItemsSource, rows)) return;
+            if (reveal)
+            {
+                if (VersionList.Opacity != 0) return;
+                VersionList.Opacity = 1;
+                VersionList.BeginAnimation(OpacityProperty, EaseOut(0, 1, 230));
+                VersionList.RenderTransform.BeginAnimation(TranslateTransform.YProperty, EaseOut(7, 0, 230));
+            }
+            else if (version == _scanVersion) VersionScroll.ScrollToVerticalOffset(offset);
+        }, DispatcherPriority.Loaded);
+    }
+
+    private void UpdateCachedSelection()
+    {
+        string? selectedPath = App.Settings.SelectedVersionPath;
+        if (VersionList.ItemsSource is VersionRow[] rows && rows.Any(row => row.IsSelected != SamePath(row.Version.FolderPath, selectedPath)))
+            VersionList.ItemsSource = rows.Select(row => row with { IsSelected = SamePath(row.Version.FolderPath, selectedPath) }).ToArray();
     }
 
     private bool UpdateSelectedVersion(LocalMinecraftVersion? selectedVersion, bool clearFolderMemory = true)
@@ -559,7 +607,8 @@ public partial class VersionSelectionView
 
         try
         {
-            if (await VersionManagementService.DeleteAsync(folder.Path, row.Version)) await RefreshVersionsAsync();
+            // 删除成功后由窗口的版本变更通知刷新当前列表.
+            await VersionManagementService.DeleteAsync(folder.Path, row.Version);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
         {

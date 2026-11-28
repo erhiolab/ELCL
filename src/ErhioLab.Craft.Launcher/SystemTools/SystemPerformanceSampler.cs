@@ -6,6 +6,8 @@ using Microsoft.Win32;
 
 namespace ErhioLab.Craft.Launcher.SystemTools;
 
+internal readonly record struct SystemPerformanceReading(double? Cpu, double? ProcessCpu, long WorkingSet);
+
 internal sealed class SystemPerformanceSampler : IDisposable
 {
     private long _idle, _kernel, _user, _ticks;
@@ -31,15 +33,17 @@ internal sealed class SystemPerformanceSampler : IDisposable
 
     internal static GraphicsAdapterInfo[] DisplayAdapters() => GraphicsHardware.Read();
 
-    internal (double Cpu, double ProcessCpu, long WorkingSet) Sample()
+    internal SystemPerformanceReading Sample()
     {
         if (!GetSystemTimes(out long idle, out long kernel, out long user)) throw new Win32Exception(Marshal.GetLastWin32Error());
         using var process = Process.GetCurrentProcess();
         var ticks = Stopwatch.GetTimestamp();
         double processSeconds = process.TotalProcessorTime.TotalSeconds;
+        // 第一次读取只建立计算使用率所需的基线, 内存占用无需等待下一次采样.
+        bool hasBaseline = _ticks != 0;
         long total = kernel - _kernel + user - _user;
-        double cpu = _ticks == 0 || total <= 0 ? 0 : Math.Clamp((total - (idle - _idle)) * 100d / total, 0, 100);
-        if (_utility is not null)
+        double? cpu = !hasBaseline || total <= 0 ? null : Math.Clamp((total - (idle - _idle)) * 100d / total, 0, 100);
+        if (hasBaseline && _utility is not null)
         {
             try { cpu = _utility.Sample(); }
             catch (Exception error) when (error is Win32Exception or InvalidOperationException)
@@ -49,11 +53,11 @@ internal sealed class SystemPerformanceSampler : IDisposable
                 _onUtilityUnavailable?.Invoke(error);
             }
         }
-        double processCpu = _ticks == 0
-            ? 0
+        double? processCpu = !hasBaseline
+            ? null
             : Math.Clamp((processSeconds - _processSeconds) * 100 / Stopwatch.GetElapsedTime(_ticks, ticks).TotalSeconds / Environment.ProcessorCount, 0, 100);
         (_idle, _kernel, _user, _ticks, _processSeconds) = (idle, kernel, user, ticks, processSeconds);
-        return (cpu, processCpu, process.WorkingSet64);
+        return new(cpu, processCpu, process.WorkingSet64);
     }
 
     public void Dispose()

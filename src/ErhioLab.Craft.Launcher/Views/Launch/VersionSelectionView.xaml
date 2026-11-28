@@ -99,7 +99,7 @@
                             x:Name="FolderNameEditHost"
                             Height="26"
                             Padding="7,0"
-                            Background="{DynamicResource InkRaisedBrush}"
+                            Background="{DynamicResource ControlSurfaceBrush}"
                             BorderBrush="{DynamicResource AccentBrush}"
                             BorderThickness="1"
                             CornerRadius="5"
@@ -388,6 +388,7 @@
             </StackPanel>
         </ScrollViewer>
         <ScrollViewer
+            x:Name="VersionScroll"
             VerticalScrollBarVisibility="Auto">
             <StackPanel
                 Margin="{StaticResource FormPageContentMargin}">

@@ -19,20 +19,17 @@ internal static class LauncherThemeManager
         Set("InkBrush", day ? "#FFF0F5F9" : "#FF0B0D12");
         Set("InkRaisedBrush", surface);
         Set("PanelBrush", day ? "#FFFFFFFF" : "#FF141820");
-        Set("PanelHoverBrush", day ? "#FFE8F0F7" : "#FF1B202A");
         Set("LineBrush", day ? "#FFD4E0E9" : "#FF292F39");
         Set("LineSoftBrush", day ? "#FFE2EBF2" : "#FF1D222B");
         Set("TextBrush", day ? "#FF1B2733" : "#FFF1F3F5");
         Set("TextMutedBrush", day ? "#FF647587" : "#FF7F8998");
-        ApplyBackgroundSurfaces(false, 1, 1);
         Set("DangerTextBrush", day ? "#FFBD2D37" : "#FFFF717D");
         Set("WarningTextBrush", day ? "#FF916208" : "#FFE6BD6A");
         Set("AccentBrush", accent);
         double accentBrightness = (0.2126 * accent.R + 0.7152 * accent.G + 0.0722 * accent.B) / 255;
         Set("AccentForegroundBrush", accentBrightness > 0.54 ? "#FF0B0E12" : "#FFFFFFFF");
-        Set("AccentMutedBrush", Blend(surface, accent, day ? 0.17 : 0.09));
-        Set("AccentHoverBrush", Blend(surface, accent, day ? 0.25 : 0.18));
         Set("AccentTextBrush", day ? Blend(Parse("#FF112739"), accent, 0.44) : accent);
+        ApplyBackgroundSurfaces(false, 1, 1);
 
         Color memoryAccent = accentBrightness < 0.2 ? Blend(accent, Colors.White, 0.35) : accentBrightness > 0.8 ? Blend(accent, Colors.Black, 0.2) : accent;
         byte minimum = Math.Min(memoryAccent.R, Math.Min(memoryAccent.G, memoryAccent.B));
@@ -50,12 +47,20 @@ internal static class LauncherThemeManager
     {
         UpdateSurface("PageSurfaceBrush", GetThemeColor("InkBrush"), active ? 0 : 1);
         var panel = GetThemeColor("PanelBrush");
-        UpdateSurface("CardSurfaceBrush", panel, active ? cardOpacity : 1);
-        UpdateSurface("ButtonSurfaceBrush", panel, active ? 1 : 0);
-        UpdateSurface("ButtonBorderBrush", active ? Blend(panel, GetThemeColor("TextBrush"), 0.55) : GetThemeColor("LineBrush"), 1);
+        var text = GetThemeColor("TextBrush");
+        var accent = GetThemeColor("AccentBrush");
         var raised = GetThemeColor("InkRaisedBrush");
+        UpdateSurface("CardSurfaceBrush", panel, active ? cardOpacity : 1);
         UpdateSurface("RaisedCardSurfaceBrush", raised, active ? cardOpacity : 1);
         UpdateSurface("ChromeSurfaceBrush", raised, active ? navigationOpacity : 1);
+
+        // 控件底色和状态独立于卡片透明度, 不降低文字和图标的不透明度.
+        UpdateSurface("ButtonBorderBrush", Blend(panel, text, active ? 0.55 : 0.28), 1);
+        UpdateSurface("ControlSurfaceBrush", text, active ? 0.08 : 0.045);
+        UpdateSurface("PopupSurfaceBrush", panel, 0.96);
+        UpdateSurface("PrimaryActionSurfaceBrush", accent, 0.84);
+        UpdateSurface("AccentMutedBrush", Blend(raised, accent, 0.2), active ? 0.62 : 0.85);
+        UpdateSurface("AccentHoverBrush", Blend(raised, accent, 0.34), active ? 0.72 : 0.9);
     }
 
     private static Color GetThemeColor(string key) => Application.Current.TryFindResource(key) is SolidColorBrush brush

@@ -344,7 +344,7 @@
                             Content="{DynamicResource I18n.account.useAccount}"
                             Click="UseSelected_Click"
                             IsEnabled="False"
-                            Style="{StaticResource AccountPrimaryActionStyle}" />
+                            Style="{StaticResource AccountSmallActionStyle}" />
                         <Button
                             x:Name="DeleteButton"
                             Margin="0,8,0,0"

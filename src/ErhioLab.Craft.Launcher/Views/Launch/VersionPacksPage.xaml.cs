@@ -14,6 +14,7 @@ using ErhioLab.Craft.Launcher.Core.Mods;
 using ErhioLab.Craft.Launcher.Dialogs;
 using ErhioLab.Craft.Launcher.Localization;
 using ErhioLab.Craft.Launcher.Mods;
+using ErhioLab.Craft.Launcher.Navigation;
 using ErhioLab.Craft.Launcher.Notifications;
 using ErhioLab.Craft.Launcher.SystemTools;
 using ErhioLab.Craft.Launcher.Tasks;
@@ -23,7 +24,7 @@ using Microsoft.Win32;
 
 namespace ErhioLab.Craft.Launcher.Views.Launch;
 
-public partial class VersionPacksPage
+public partial class VersionPacksPage : IBackNavigation
 {
     private readonly MinecraftPackKind _kind;
     private LocalMinecraftVersion? _version;
@@ -111,6 +112,8 @@ public partial class VersionPacksPage
     }
 
     private void WorldBack_Click(object sender, RoutedEventArgs e) => BackRequested?.Invoke();
+
+    bool IBackNavigation.TryGoBack() => BackNavigation.TryCollapse(DetailsReveal) || BackNavigation.TryInvoke(BackRequested);
 
     private void SetDirectory(string gameDirectory, LocalMinecraftVersion version, string directory)
     {

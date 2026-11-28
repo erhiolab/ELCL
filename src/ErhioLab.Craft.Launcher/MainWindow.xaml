@@ -26,6 +26,7 @@
     ResizeMode="CanResize"
     SourceInitialized="Window_SourceInitialized"
     Loaded="Window_Loaded"
+    KeyDown="Window_KeyDown"
     StateChanged="Window_StateChanged"
     WindowStartupLocation="CenterScreen"
     WindowStyle="None">

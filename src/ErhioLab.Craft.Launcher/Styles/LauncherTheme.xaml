@@ -7,7 +7,9 @@
     <sys:Double x:Key="CaptionFontSize">12</sys:Double>
     <sys:Double x:Key="SmallFontSize">11</sys:Double>
     <!-- 主窗口和页面背景色. -->
-    <SolidColorBrush x:Key="ErrorBrush" Color="#FFDA414E" />
+    <SolidColorBrush
+        x:Key="ErrorBrush"
+        Color="#FFDA414E" />
     <SolidColorBrush
         x:Key="InkBrush"
         Color="#FF0B0D12" />
@@ -31,10 +33,6 @@
     <SolidColorBrush
         x:Key="ChromeSurfaceBrush"
         Color="#FF10131A" />
-    <!-- 按钮和导航项鼠标悬停时的背景色. -->
-    <SolidColorBrush
-        x:Key="PanelHoverBrush"
-        Color="#FF1B202A" />
     <!-- 卡片/按钮的常规边框色. -->
     <SolidColorBrush
         x:Key="LineBrush"
@@ -45,6 +43,18 @@
     <SolidColorBrush
         x:Key="ButtonSurfaceBrush"
         Color="Transparent" />
+    <SolidColorBrush
+        x:Key="ControlSurfaceBrush"
+        Color="#FFF1F3F5"
+        Opacity="0.045" />
+    <SolidColorBrush
+        x:Key="PopupSurfaceBrush"
+        Color="#FF141820"
+        Opacity="0.96" />
+    <SolidColorBrush
+        x:Key="PrimaryActionSurfaceBrush"
+        Color="#FF80CEFF"
+        Opacity="0.84" />
     <!-- 主区域分隔线使用的弱边框色. -->
     <SolidColorBrush
         x:Key="LineSoftBrush"

@@ -59,12 +59,12 @@ public partial class LauncherDialogView
         SetActions(actions);
 
         bool day = App.Settings.Theme == LauncherTheme.Day;
-        Brush levelBrush = level switch
+        SolidColorBrush levelBrush = level switch
         {
             LauncherDialogLevel.Warning => new SolidColorBrush(day ? Color.FromRgb(171, 85, 27) : Color.FromRgb(255, 175, 92)),
             LauncherDialogLevel.Error => new SolidColorBrush(day ? Color.FromRgb(189, 45, 55) : Color.FromRgb(255, 113, 125)),
             LauncherDialogLevel.Danger => new SolidColorBrush(day ? Color.FromRgb(143, 24, 54) : Color.FromRgb(255, 91, 118)),
-            _ => (Brush)FindResource("AccentTextBrush")
+            _ => (SolidColorBrush)FindResource("AccentTextBrush")
         };
         BaseShade.Background = new SolidColorBrush(Color.FromArgb(level switch
         {
@@ -83,15 +83,14 @@ public partial class LauncherDialogView
         DialogTitle.Foreground = levelBrush;
         TitleRule.Background = levelBrush;
         ConfirmButton.BorderBrush = levelBrush;
+        ConfirmButton.Foreground = levelBrush;
         if (level == LauncherDialogLevel.Danger)
         {
-            ConfirmButton.Background = levelBrush;
-            ConfirmButton.Foreground = Brushes.White;
+            ConfirmButton.Background = new SolidColorBrush(levelBrush.Color) { Opacity = 0.18 };
         }
         else
         {
-            ConfirmButton.SetResourceReference(BackgroundProperty, "InkRaisedBrush");
-            ConfirmButton.Foreground = levelBrush;
+            ConfirmButton.ClearValue(BackgroundProperty);
         }
     }
 
@@ -209,7 +208,9 @@ public partial class LauncherDialogView
         ConfirmButton.IsEnabled = error is null;
     }
 
-    private void CancelButton_Click(object sender, RoutedEventArgs e) => Close(false);
+    internal void Dismiss() => Close(false);
+
+    private void CancelButton_Click(object sender, RoutedEventArgs e) => Dismiss();
 
     private void DialogView_PreviewKeyDown(object sender, KeyEventArgs e)
     {
@@ -219,6 +220,6 @@ public partial class LauncherDialogView
         }
 
         e.Handled = true;
-        Close(false);
+        if (!e.IsRepeat) Dismiss();
     }
 }

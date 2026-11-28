@@ -12,12 +12,14 @@ internal static class LauncherVersionCatalogCache
         string path = cache.Catalog;
         if (!File.Exists(path) || CacheFileTree.IsLinked(path)) return null;
         var catalog = JsonSerializer.Deserialize<MinecraftVersionCatalog>(File.ReadAllBytes(path));
+        // 反序列化不会保证数组元素非空, 不能直接信任缓存中的版本条目.
+        IReadOnlyList<MinecraftVersion?>? versions = catalog?.Versions;
         if (
-            catalog is not { Versions.Count: > 0 } ||
-            catalog.Versions.Any(version => version is null) ||
+            catalog is null || versions is not { Count: > 0 } ||
+            versions.Any(version => version is null) ||
             string.IsNullOrWhiteSpace(catalog.LatestReleaseId) || string.IsNullOrWhiteSpace(catalog.LatestPreviewId) ||
-            !catalog.Versions.Any(version => version.Id == catalog.LatestReleaseId) ||
-            !catalog.Versions.Any(version => version.Id == catalog.LatestPreviewId)
+            versions.All(version => version?.Id != catalog.LatestReleaseId) ||
+            versions.All(version => version?.Id != catalog.LatestPreviewId)
         )
             throw new JsonException("游戏版本列表缓存不完整.");
         return catalog;

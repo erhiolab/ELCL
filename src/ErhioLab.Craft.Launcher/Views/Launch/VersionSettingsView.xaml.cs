@@ -179,9 +179,13 @@ public partial class VersionSettingsView
         RefreshSummary();
     }
 
-    internal bool TryCloseLog()
+    internal bool TryGoBack()
     {
-        return CloseLoaderEdit() || CloseModPage() || _logsPage.CloseLog();
+        var page = _pageHost.CurrentPage;
+        if (ReferenceEquals(page, OverviewPage))
+            return CloseLoaderEdit() || BackNavigation.TryCollapse(RenameReveal) || BackNavigation.TryCollapse(DescriptionReveal);
+        if (ReferenceEquals(page, _logsPage)) return _logsPage.CloseLog();
+        return BackNavigation.TryGoBack(page) || CloseModPage();
     }
 
     private bool CloseModPage()
@@ -279,7 +283,7 @@ public partial class VersionSettingsView
 
     private async void DescriptionEditor_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape)
+        if (e.Key == Key.Escape && DescriptionReveal.IsExpanded)
         {
             DescriptionReveal.IsExpanded = false;
             e.Handled = true;
@@ -307,7 +311,7 @@ public partial class VersionSettingsView
 
     private async void NameEditor_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape)
+        if (e.Key == Key.Escape && RenameReveal.IsExpanded)
         {
             RenameReveal.IsExpanded = false;
             e.Handled = true;

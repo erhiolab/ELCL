@@ -24,8 +24,8 @@
                     TargetType="ListBoxItem">
                     <Border
                         x:Name="Root"
-                        Background="{DynamicResource InkRaisedBrush}"
-                        BorderBrush="{DynamicResource LineBrush}"
+                        Background="{DynamicResource ControlSurfaceBrush}"
+                        BorderBrush="{DynamicResource ButtonBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="7">
                         <Grid>
@@ -65,7 +65,7 @@
                             <Setter
                                 TargetName="Root"
                                 Property="Background"
-                                Value="{DynamicResource PanelHoverBrush}" />
+                                Value="{DynamicResource AccentMutedBrush}" />
                             <Setter
                                 TargetName="Root"
                                 Property="BorderBrush"
@@ -117,8 +117,8 @@
                     TargetType="RadioButton">
                     <Border
                         x:Name="Root"
-                        Background="{DynamicResource InkRaisedBrush}"
-                        BorderBrush="{DynamicResource LineBrush}"
+                        Background="{DynamicResource ButtonSurfaceBrush}"
+                        BorderBrush="{DynamicResource ButtonBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="6">
                         <Grid>
@@ -179,8 +179,8 @@
                     TargetType="CheckBox">
                     <Border
                         x:Name="Root"
-                        Background="{DynamicResource InkRaisedBrush}"
-                        BorderBrush="{DynamicResource LineBrush}"
+                        Background="{DynamicResource ButtonSurfaceBrush}"
+                        BorderBrush="{DynamicResource ButtonBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="14">
                         <Grid>
