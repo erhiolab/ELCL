@@ -58,7 +58,7 @@ Console.WriteLine(cached.Versions.Count);
 | 字段 | 含义 |
 | --- | --- |
 | `Source` | 本次实际返回结果的来源。 |
-| `LatestReleaseId`、`LatestPreviewId` | 官方标记的最新正式版与预览版。 |
+| `LatestReleaseId`、`LatestPreviewId` | 官方清单的最新正式版与快照标识。快照标识也可能指向正式版。 |
 | `Versions` | 按清单顺序排列的版本集合。 |
 | `MinecraftVersion.Id` | 原始游戏 ID，后续查询或下载用它。 |
 | `Kind` | `Release`、`Preview`、`Ancient` 或 `AprilFools`。 |

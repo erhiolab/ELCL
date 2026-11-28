@@ -20,7 +20,7 @@ internal sealed class LauncherFeatureVisibility
     private static LauncherHiddenFeatures ParentOf(LauncherHiddenFeatures feature) => feature switch
     {
         LauncherHiddenFeatures.LaunchSettings or LauncherHiddenFeatures.Personalization or LauncherHiddenFeatures.DownloadSettings
-            or LauncherHiddenFeatures.OtherSettings or LauncherHiddenFeatures.Debug => LauncherHiddenFeatures.Settings,
+            or LauncherHiddenFeatures.OtherSettings or LauncherHiddenFeatures.Debug or LauncherHiddenFeatures.LauncherSettings => LauncherHiddenFeatures.Settings,
         LauncherHiddenFeatures.About or LauncherHiddenFeatures.Toolbox or LauncherHiddenFeatures.Performance => LauncherHiddenFeatures.More,
         _ => LauncherHiddenFeatures.None
     };

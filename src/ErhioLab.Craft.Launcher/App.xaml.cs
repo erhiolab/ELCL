@@ -202,6 +202,7 @@ public partial class App
         MainWindow = mainWindow;
         mainWindow.Language = System.Windows.Markup.XmlLanguage.GetLanguage(CultureInfo.CurrentUICulture.IetfLanguageTag);
         mainWindow.Show();
+        _ = CheckGameVersionsOnStartupAsync();
         _ = JavaCatalog.InitializeIfEmptyAsync();
         Skins.RefreshAll();
         _ = _analytics.LauncherOpenedAsync();
@@ -413,6 +414,9 @@ public partial class App
 
     protected override void OnExit(ExitEventArgs e)
     {
+        GameCatalogLifetime.Cancel();
+        GameCatalogHttp.Dispose();
+        GameCatalogLifetime.Dispose();
         _cacheMaintenance.Cancel();
         _cacheMaintenance.Dispose();
         _fileActivation?.Dispose();

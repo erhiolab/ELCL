@@ -39,6 +39,9 @@ public sealed record LauncherSettings
     /// <summary>游戏文件下载的优先来源, 另一来源在失败时回退.</summary>
     public VersionListSource FileDownloadSource { get; init; } = VersionListSource.OfficialFirst;
 
+    public bool NotifyGameReleases { get; init; } = true;
+    public bool NotifyGamePreviews { get; init; } = true;
+
     public VersionListSource CommunityDownloadSource { get; init; } = VersionListSource.OfficialFirst;
     public ModFileNameFormat ModFileNameFormat { get; init; } = ModFileNameFormat.Original;
     public ModListPresentation ModListPresentation { get; init; } = ModListPresentation.NameFirst;

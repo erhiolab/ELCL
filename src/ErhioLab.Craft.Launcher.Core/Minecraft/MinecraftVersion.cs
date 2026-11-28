@@ -33,7 +33,7 @@ public sealed record MinecraftVersion(
 /// <summary>一次成功获取并解析的版本清单.</summary>
 /// <param name="Source">实际使用的来源.</param>
 /// <param name="LatestReleaseId">官方标记的最新正式版.</param>
-/// <param name="LatestPreviewId">官方标记的最新预览版.</param>
+/// <param name="LatestPreviewId">官方清单的最新快照标识, 也可能指向正式版.</param>
 /// <param name="Versions">按清单原有顺序排列的版本.</param>
 public sealed record MinecraftVersionCatalog(
     MinecraftManifestSource Source,

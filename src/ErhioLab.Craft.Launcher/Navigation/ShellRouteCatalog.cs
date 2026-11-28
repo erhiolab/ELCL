@@ -76,6 +76,8 @@ internal static class ShellRouteCatalog
         // 设置
         LaunchSettingsPage launchSettingsPage = new();
         SectionSidebarItem launchSettingsItem = new("sidebar.launch", LauncherIcons.Launch, CanReset: true, HiddenFeature: LauncherHiddenFeatures.LaunchSettings);
+        LauncherSettingsPage launcherSettingsPage = new();
+        SectionSidebarItem launcherSettingsItem = new("sidebar.launcher", LauncherIcons.Settings, HiddenFeature: LauncherHiddenFeatures.LauncherSettings);
         PersonalizationPage personalizationPage = new();
         SectionSidebarItem personalizationItem = new("sidebar.personalization", LauncherIcons.Personalization, CanReset: true, HiddenFeature: LauncherHiddenFeatures.Personalization);
         var backgroundPage = new LauncherBackgroundPage();
@@ -105,6 +107,7 @@ internal static class ShellRouteCatalog
         SectionSidebarItem debugItem = new("sidebar.debug", LauncherIcons.Debug, HiddenFeature: LauncherHiddenFeatures.Debug);
         SectionSidebarView settingsSidebar = new(
             launchSettingsItem,
+            launcherSettingsItem,
             personalizationItem,
             downloadSettingsItem,
             otherItem,
@@ -121,6 +124,10 @@ internal static class ShellRouteCatalog
             if (ReferenceEquals(item, launchSettingsItem))
             {
                 settingsContent.Content = launchSettingsPage;
+            }
+            else if (ReferenceEquals(item, launcherSettingsItem))
+            {
+                settingsContent.Content = launcherSettingsPage;
             }
             else if (ReferenceEquals(item, downloadSettingsItem))
             {

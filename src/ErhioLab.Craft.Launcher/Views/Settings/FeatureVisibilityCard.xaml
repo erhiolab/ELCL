@@ -92,6 +92,10 @@
                         Style="{StaticResource VisibilityOptionStyle}"
                         Tag="{x:Static settings:LauncherHiddenFeatures.LaunchSettings}" />
                     <CheckBox
+                        Content="{DynamicResource I18n.sidebar.launcher}"
+                        Style="{StaticResource VisibilityOptionStyle}"
+                        Tag="{x:Static settings:LauncherHiddenFeatures.LauncherSettings}" />
+                    <CheckBox
                         Content="{DynamicResource I18n.sidebar.personalization}"
                         Style="{StaticResource VisibilityOptionStyle}"
                         Tag="{x:Static settings:LauncherHiddenFeatures.Personalization}" />

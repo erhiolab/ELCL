@@ -3,7 +3,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Net.Http;
-using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -12,11 +11,9 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 
-using ErhioLab.Craft.Launcher.Caching;
 using ErhioLab.Craft.Launcher.Core.Minecraft;
 using ErhioLab.Craft.Launcher.Icons;
 using ErhioLab.Craft.Launcher.Notifications;
-using ErhioLab.Craft.Launcher.Settings;
 
 namespace ErhioLab.Craft.Launcher.Views.Download;
 
@@ -25,23 +22,22 @@ public partial class VanillaVersionsPage
 {
     private static readonly HttpClient HttpClient = CreateHttpClient();
 
-    private readonly MinecraftVersionCatalogClient _catalogClient = new(HttpClient);
     private readonly Dictionary<FrameworkElement, int> _groupAnimationVersions = [];
     private readonly CancellationTokenSource _pageCancellation = new();
     private MinecraftVersionCatalog? _catalog;
-    private bool _hasLoaded;
-    private bool _loading;
+    private bool _manualRefreshing;
     private bool _closeHooked;
-    private VersionListSource? _loadedPreference;
+    private MinecraftManifestSource? _loadedPreference;
 
     /// <summary>用户选择一个游戏版本时, 请求打开下载详情页.</summary>
     internal event Action<MinecraftVersion>? VersionSelected;
 
-    /// <summary>创建版本列表页面, 首次显示时先读取缓存, 再检查网络更新.</summary>
+    /// <summary>创建版本列表页面, 显示启动器共享的版本缓存和刷新结果.</summary>
     public VanillaVersionsPage()
     {
         InitializeComponent();
         LocalizationManager.Changed += (_, _) => ApplySearch();
+        Unloaded += (_, _) => App.GameVersionCatalog.Changed -= CatalogChanged;
     }
 
     private async void Page_Loaded(object sender, RoutedEventArgs e)
@@ -52,20 +48,15 @@ public partial class VanillaVersionsPage
             _closeHooked = true;
         }
 
-        if (!_hasLoaded)
-        {
-            _hasLoaded = true;
-            TryLoadCache();
-            await LoadVersionsAsync(false);
-        }
-        else if (_loadedPreference != App.Settings.VersionListSource)
-        {
-            await LoadVersionsAsync(false);
-        }
+        App.GameVersionCatalog.Changed -= CatalogChanged;
+        App.GameVersionCatalog.Changed += CatalogChanged;
+        ApplyCatalog();
+        if (_loadedPreference != App.GameCatalogPreference) await LoadVersionsAsync(manualRefresh: false);
     }
 
     private void PageWindow_Closed(object? sender, EventArgs e)
     {
+        App.GameVersionCatalog.Changed -= CatalogChanged;
         _pageCancellation.Cancel();
         _pageCancellation.Dispose();
     }
@@ -73,85 +64,49 @@ public partial class VanillaVersionsPage
     /// <summary>由下载侧栏的悬浮按钮触发重新获取.</summary>
     internal void RefreshVersions() => _ = LoadVersionsAsync(true);
 
-    private void TryLoadCache()
+    private void CatalogChanged()
     {
-        try
-        {
-            if (LauncherVersionCatalogCache.Load(LauncherCache.Shared) is not { } cached) return;
+        if (!Dispatcher.HasShutdownStarted)
+            _ = Dispatcher.InvokeAsync(() => { if (IsLoaded) ApplyCatalog(); });
+    }
 
-            _catalog = cached;
-            ApplySearch();
-            App.Logger.Information("Download", $"已从缓存加载 {cached.Versions.Count} 个游戏版本.");
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
-        {
-            App.Logger.Error("Download", "读取游戏版本缓存失败, 将尝试联网获取.", error);
-        }
+    private void ApplyCatalog()
+    {
+        if (App.GameVersionCatalog.Current is not { } catalog || ReferenceEquals(_catalog, catalog)) return;
+        _catalog = catalog;
+        ApplySearch();
     }
 
     private async Task LoadVersionsAsync(bool manualRefresh)
     {
-        if (_loading)
-        {
-            return;
-        }
-
-        _loading = true;
+        if (_manualRefreshing) return;
+        if (manualRefresh) _manualRefreshing = true;
         CancellationToken cancellationToken = _pageCancellation.Token;
-        _loadedPreference = App.Settings.VersionListSource;
-        if (manualRefresh || _catalog is null)
-        {
-            LauncherToasts.Information(LocalizationManager.Get("versionCatalog.loading"));
-        }
+        var preferred = App.GameCatalogPreference;
+        _loadedPreference = preferred;
         try
         {
-            MinecraftManifestSource preferred = App.Settings.VersionListSource == VersionListSource.MirrorFirst ? MinecraftManifestSource.Mirror : MinecraftManifestSource.Official;
-            App.Logger.Information("Download", $"开始获取版本列表, 首选来源: {preferred}.");
-            MinecraftVersionCatalog catalog = await _catalogClient.GetCatalogAsync(preferred, cancellationToken);
-            if (cancellationToken.IsCancellationRequested)
-            {
-                return;
-            }
-
-            bool changed = _catalog is null || !CatalogsEqual(_catalog, catalog);
-            if (changed)
-            {
-                _catalog = catalog;
-                ApplySearch();
-            }
-            await LauncherVersionCatalogCache.SaveAsync(LauncherCache.Shared, catalog,
-                error => App.Logger.Error("Cache", "保存游戏版本列表缓存失败.", error), cancellationToken);
-            App.Logger.Information("Download", $"版本列表获取完成, 实际来源: {catalog.Source}, 数量: {catalog.Versions.Count}.");
-            if (changed || manualRefresh)
-            {
-                LauncherToasts.Success(changed ? LocalizationManager.Get("versionCatalog.updated") : LocalizationManager.Get("versionCatalog.upToDate"));
-            }
+            await App.GameVersionCatalog.LoadCachedAsync().WaitAsync(cancellationToken);
+            if (IsLoaded) ApplyCatalog();
+            if (manualRefresh) LauncherToasts.Information(LocalizationManager.Get("versionCatalog.loading"));
+            var result = await App.RefreshGameVersionsAsync(preferred, force: manualRefresh, announce: manualRefresh, cancellationToken);
+            if (IsLoaded) ApplyCatalog();
+            if (!manualRefresh || result.NoticeClaimed) return;
+            if (result.OlderSource) LauncherToasts.Information(LocalizationManager.Get("versionCatalog.olderSourceUsingCache"));
+            else LauncherToasts.Success(LocalizationManager.Get(result.Changed ? "versionCatalog.updated" : "versionCatalog.upToDate"));
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
-            _hasLoaded = false;
-        }
-        catch (Exception error)
-        {
-            App.Logger.Error("Download", "版本列表获取失败.", error);
-            LauncherToasts.Error(_catalog is null
-                ? LocalizationManager.Get("versionCatalog.fetchFailed")
-                : LocalizationManager.Get("versionCatalog.updateFailedUsingCache"));
+            if (manualRefresh || IsLoaded && !_manualRefreshing && _catalog is null)
+                LauncherToasts.Error(LocalizationManager.Get(App.GameVersionCatalog.Current is null
+                    ? "versionCatalog.fetchFailed" : "versionCatalog.updateFailedUsingCache"));
         }
         finally
         {
-            _loading = false;
+            if (manualRefresh) _manualRefreshing = false;
         }
     }
-
-    private static bool CatalogsEqual(MinecraftVersionCatalog oldCatalog, MinecraftVersionCatalog newCatalog) =>
-        oldCatalog.LatestReleaseId == newCatalog.LatestReleaseId &&
-        oldCatalog.LatestPreviewId == newCatalog.LatestPreviewId &&
-        oldCatalog.Versions.Count == newCatalog.Versions.Count &&
-        oldCatalog.Versions.Zip(newCatalog.Versions).All(pair =>
-            pair.First.Id == pair.Second.Id &&
-            pair.First.MetadataUrl == pair.Second.MetadataUrl &&
-            pair.First.Sha1 == pair.Second.Sha1);
 
     private void VersionSearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {

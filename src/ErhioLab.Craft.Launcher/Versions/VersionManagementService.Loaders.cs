@@ -1,6 +1,5 @@
 ﻿using System.IO;
 using System.IO.Compression;
-using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -20,13 +19,11 @@ internal sealed record VersionLoaderEditContext(
 
 internal static partial class VersionManagementService
 {
-    private static readonly HttpClient VersionEditHttp = new();
-
     internal static async Task<VersionLoaderEditContext> PrepareLoaderEditAsync(string gameDirectory, LocalMinecraftVersion version,
         CancellationToken token)
     {
         RequireIdle(version);
-        var preferred = App.Settings.VersionListSource == VersionListSource.MirrorFirst ? MinecraftManifestSource.Mirror : MinecraftManifestSource.Official;
+        var preferred = App.GameCatalogPreference;
         var local = await Task.Run(async () =>
         {
             VersionLoaderEdit.ValidateTarget(gameDirectory, version);
@@ -38,9 +35,7 @@ internal static partial class VersionManagementService
                 Edit: new VersionLoaderEdit(gameDirectory, version, json, VersionLoaderMetadata.ReadManagedMod(metadata)));
         }, token);
 
-        var catalog = new MinecraftVersionCatalogClient(VersionEditHttp);
-        var baseVersion = await LauncherVersionCatalogCache.FindAsync(LauncherCache.Shared, catalog, local.GameId, preferred,
-            error => App.Logger.Warning("Versions", $"获取修改版本用的原版清单时出现问题: {error.Message}"), token);
+        var baseVersion = await App.GameVersionCatalog.FindAsync(local.GameId, preferred, token);
         if (baseVersion is null) throw new InvalidOperationException(L("versionEdit.unknownGameVersion"));
         return new(gameDirectory, version, baseVersion, local.Loaders, local.Edit);
     }

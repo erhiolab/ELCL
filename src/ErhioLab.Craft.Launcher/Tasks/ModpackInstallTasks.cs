@@ -64,8 +64,7 @@ internal static class ModpackInstallTasks
             var definition = pack ?? throw new InvalidDataException(CommunityResourceCatalog.L("invalidArchive"));
             App.Logger.Information("Modpacks", $"准备整合包: 格式={definition.Format}, 游戏={definition.GameVersion}, 名称={name}.");
             var preferred = settings.VersionListSource == VersionListSource.MirrorFirst ? MinecraftManifestSource.Mirror : MinecraftManifestSource.Official;
-            var version = await LauncherVersionCatalogCache.FindAsync(LauncherCache.Shared, new MinecraftVersionCatalogClient(Http), definition.GameVersion, preferred,
-                error => App.Logger.Warning("Cache", $"整合包安装版本列表缓存读取或刷新失败: {error.Message}"), context.CancellationToken)
+            var version = await App.GameVersionCatalog.FindAsync(definition.GameVersion, preferred, context.CancellationToken)
                 ?? throw new InvalidDataException(string.Format(LocalizationManager.Get("modpack.gameUnavailable"), definition.GameVersion));
             if (Directory.Exists(directory) || File.Exists(directory)) throw new IOException(LocalizationManager.Get("install.versionExists"));
             operation = App.Tasks.CreateMinecraftInstall(version, name, gameDirectory, source, options, definition.Loaders, context.Owner);

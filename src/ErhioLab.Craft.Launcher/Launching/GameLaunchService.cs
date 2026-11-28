@@ -23,7 +23,6 @@ namespace ErhioLab.Craft.Launcher.Launching;
 /// <summary>将账户/核心启动计划与 Windows 进程接入任务管理; 每次启动固定一份设置快照.</summary>
 internal sealed class GameLaunchService
 {
-    private static readonly HttpClient MetadataHttp = new() { Timeout = TimeSpan.FromSeconds(30) };
 
     internal Task StartAsync() => PrepareAsync(App.Settings);
 
@@ -471,8 +470,7 @@ internal sealed class GameLaunchService
     internal static async Task<string> FetchParentAsync(string id, MinecraftManifestSource source, DownloadOptions options,
         LauncherTaskContext task, CancellationToken cancellationToken)
     {
-        var version = await LauncherVersionCatalogCache.FindAsync(LauncherCache.Shared, new MinecraftVersionCatalogClient(MetadataHttp), id, source,
-            error => App.Logger.Warning("Cache", $"父版本列表缓存读取或刷新失败: {error.Message}"), cancellationToken)
+        var version = await App.GameVersionCatalog.FindAsync(id, App.GameCatalogPreference, cancellationToken)
                       ?? throw new FileNotFoundException(string.Format(L("gameLaunch.parentMissing"), id));
         string path = LauncherCache.Shared.VersionJson(version.MetadataUrl);
         LauncherCache.Shared.MarkMetadataUsed(path);
