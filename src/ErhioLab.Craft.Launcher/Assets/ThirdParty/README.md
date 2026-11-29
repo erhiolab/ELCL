@@ -1,6 +1,6 @@
 # 图片处理依赖
 
-Mods 图标使用 PhotoSauce.MagicScaler 0.15.0 和 PhotoSauce.NativeCodecs.Libwebp 1.6.0-preview1。普通图片通过 Windows WIC 处理，WebP 使用 libwebp 1.6.0。图片处理属于启动器界面功能，不引入核心库。
+Mods 图标与联网背景使用 PhotoSauce.MagicScaler 0.15.0 和 PhotoSauce.NativeCodecs.Libwebp 1.6.0-preview1 处理 WebP。普通图片通过 Windows WIC 处理，WebP 使用 libwebp 1.6.0。图片处理属于启动器界面功能，不引入核心库。
 
 - 项目：https://github.com/saucecontrol/PhotoSauce
 - `PhotoSauce-LICENSE.txt`：来自上述 NuGet 包的 MIT 许可。

@@ -6,6 +6,7 @@
     xmlns:primitives="clr-namespace:System.Windows.Controls.Primitives;assembly=PresentationFramework"
     xmlns:icons="clr-namespace:ErhioLab.Craft.Launcher.Icons"
     xmlns:local="clr-namespace:ErhioLab.Craft.Launcher.Views.Settings"
+    xmlns:settings="clr-namespace:ErhioLab.Craft.Launcher.Settings"
     Background="{DynamicResource PageSurfaceBrush}"
     Loaded="Card_Loaded"
     Unloaded="Card_Unloaded">
@@ -163,6 +164,7 @@
                     </WrapPanel>
                     <WrapPanel>
                         <Grid
+                            x:Name="ModeRow"
                             Style="{StaticResource BackgroundPickerRowStyle}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition
@@ -335,6 +337,141 @@
                             Checked="Source_Checked"
                             Content="{DynamicResource I18n.background.wallpaperSource}"
                             Style="{StaticResource GalleryTabStyle}" />
+                        <RadioButton
+                            x:Name="OnlineSource"
+                            GroupName="BackgroundGallerySource"
+                            Checked="Source_Checked"
+                            Content="{DynamicResource I18n.background.onlineSource}"
+                            Style="{StaticResource GalleryTabStyle}" />
+                    </StackPanel>
+                    <StackPanel
+                        x:Name="OnlinePanel"
+                        Margin="{StaticResource FormSectionSpacing}"
+                        Visibility="Collapsed">
+                        <Grid
+                            Style="{StaticResource FormSettingRowStyle}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="155" />
+                                <ColumnDefinition
+                                    Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{DynamicResource I18n.background.onlineSelection}" />
+                            <ComboBox
+                                x:Name="OnlineSourceBox"
+                                Grid.Column="1"
+                                AutomationProperties.Name="{DynamicResource I18n.background.onlineSelection}"
+                                SelectionChanged="OnlineSource_Changed"
+                                Style="{StaticResource FormComboBoxStyle}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate
+                                        DataType="{x:Type settings:OnlineBackgroundSource}">
+                                        <DockPanel>
+                                            <TextBlock
+                                                DockPanel.Dock="Right"
+                                                Margin="8,0,0,0"
+                                                Foreground="{DynamicResource TextMutedBrush}">
+                                                <TextBlock.Style>
+                                                    <Style
+                                                        TargetType="TextBlock">
+                                                        <Setter
+                                                            Property="Text"
+                                                            Value="{DynamicResource I18n.background.onlineFixed}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger
+                                                                Binding="{Binding Kind}"
+                                                                Value="{x:Static settings:OnlineBackgroundKind.RandomImage}">
+                                                                <Setter
+                                                                    Property="Text"
+                                                                    Value="{DynamicResource I18n.background.onlineRandom}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <TextBlock
+                                                Text="{Binding Url}"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
+                        <WrapPanel
+                            Margin="0,8,0,0">
+                            <Button
+                                x:Name="OnlineRefreshButton"
+                                Margin="0,0,8,4"
+                                Click="OnlineRefresh_Click"
+                                Style="{StaticResource CompactActionButtonStyle}" />
+                            <Button
+                                x:Name="OnlineRemoveButton"
+                                Margin="0,0,0,4"
+                                Click="OnlineRemove_Click"
+                                Content="{DynamicResource I18n.background.onlineRemove}"
+                                Style="{StaticResource CompactActionButtonStyle}" />
+                        </WrapPanel>
+                        <TextBlock
+                            x:Name="OnlineStatusText"
+                            Foreground="{DynamicResource TextMutedBrush}"
+                            TextWrapping="Wrap" />
+                        <Grid
+                            Style="{StaticResource FormFollowingSettingRowStyle}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="155" />
+                                <ColumnDefinition
+                                    Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{DynamicResource I18n.background.onlineType}" />
+                            <ComboBox
+                                x:Name="OnlineTypeBox"
+                                Grid.Column="1"
+                                SelectedIndex="0"
+                                AutomationProperties.Name="{DynamicResource I18n.background.onlineType}"
+                                Style="{StaticResource FormComboBoxStyle}">
+                                <ComboBoxItem
+                                    Content="{DynamicResource I18n.background.onlineFixed}" />
+                                <ComboBoxItem
+                                    Content="{DynamicResource I18n.background.onlineRandom}" />
+                            </ComboBox>
+                        </Grid>
+                        <Grid
+                            Style="{StaticResource FormFollowingSettingRowStyle}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="155" />
+                                <ColumnDefinition
+                                    Width="*" />
+                                <ColumnDefinition
+                                    Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{DynamicResource I18n.background.onlineAddress}" />
+                            <TextBox
+                                x:Name="OnlineAddressBox"
+                                Grid.Column="1"
+                                MaxLength="2048"
+                                AutomationProperties.Name="{DynamicResource I18n.background.onlineAddress}"
+                                KeyDown="OnlineAddress_KeyDown"
+                                Style="{StaticResource FormTextBoxStyle}" />
+                            <Button
+                                Grid.Column="2"
+                                Margin="8,0,0,0"
+                                Click="OnlineAdd_Click"
+                                Content="{DynamicResource I18n.background.onlineAdd}"
+                                Style="{StaticResource CompactActionButtonStyle}" />
+                        </Grid>
+                        <TextBlock
+                            Margin="0,8,0,0"
+                            Foreground="{DynamicResource TextMutedBrush}"
+                            Text="{DynamicResource I18n.background.onlineHint}"
+                            TextWrapping="Wrap" />
                     </StackPanel>
                     <WrapPanel
                         x:Name="Actions"
@@ -356,6 +493,7 @@
                             Visibility="Collapsed" />
                     </WrapPanel>
                     <WrapPanel
+                        x:Name="FileFilters"
                         Margin="{StaticResource FormSectionSpacing}"
                         IsEnabled="{Binding IsEnabled, ElementName=Actions}">
                         <StackPanel

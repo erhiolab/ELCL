@@ -23,13 +23,15 @@ public enum BackgroundCategory
 {
     Local,
     Favorites,
-    Wallpaper
+    Wallpaper,
+    Online
 }
 
 public sealed record LauncherBackgroundSettings
 {
     internal const int MinimumIntervalSeconds = 10;
     internal const int MaximumIntervalSeconds = 3600;
+    internal const int MaximumOnlineSources = 32;
 
     private FavoriteKeys _favoriteKeys = FavoriteKeys.Empty;
 
@@ -50,6 +52,13 @@ public sealed record LauncherBackgroundSettings
     [JsonPropertyName("SelectedFileName")] public string? SelectedRelativePath { get; init; }
     public string? SelectedWallpaperId { get; init; }
     public string? SelectedFavoriteKey { get; init; }
+    [AllowNull]
+    public OnlineBackgroundSource[] OnlineSources
+    {
+        get;
+        init => field = value ?? [];
+    } = [];
+    public string? SelectedOnlineKey { get; init; }
     public int SlideIntervalSeconds { get; init; } = 60;
     [AllowNull]
     public string[] Favorites
@@ -66,7 +75,7 @@ public sealed record LauncherBackgroundSettings
         : LocalPlaybackMode == BackgroundPlaybackMode.Fixed && HasValidWallpaperId ? BackgroundCategory.Wallpaper : BackgroundCategory.Local;
     internal BackgroundPlaybackMode PlaybackMode => ActiveCategory switch
     {
-        BackgroundCategory.Wallpaper => BackgroundPlaybackMode.Fixed,
+        BackgroundCategory.Wallpaper or BackgroundCategory.Online => BackgroundPlaybackMode.Fixed,
         BackgroundCategory.Favorites => FavoritePlaybackMode,
         _ => LocalPlaybackMode
     };
@@ -74,9 +83,12 @@ public sealed record LauncherBackgroundSettings
     {
         BackgroundCategory.Wallpaper => SelectedWallpaperId is { } id ? LauncherBackgroundFiles.WallpaperPrefix + id : null,
         BackgroundCategory.Favorites => SelectedFavoriteKey,
+        BackgroundCategory.Online => SelectedOnlineSource is { } source ? "online:" + source.Key : null,
         _ => SelectedRelativePath is { } path ? LauncherBackgroundFiles.LocalPrefix + path : null
     };
     private bool HasValidWallpaperId => SelectedWallpaperId is { Length: > 0 and <= 100 } && !string.IsNullOrWhiteSpace(SelectedWallpaperId);
+    internal OnlineBackgroundSource? SelectedOnlineSource =>
+        OnlineSources.FirstOrDefault(source => source.Key == SelectedOnlineKey) ?? OnlineSources.FirstOrDefault();
     internal bool HasLocalFavorites => Favorites.Any(key => key.StartsWith(LauncherBackgroundFiles.LocalPrefix, StringComparison.OrdinalIgnoreCase));
     internal bool HasWallpaperFavorites => Favorites.Any(key => key.StartsWith(LauncherBackgroundFiles.WallpaperPrefix, StringComparison.OrdinalIgnoreCase));
     internal bool NeedsWallpaperCatalog => ActiveCategory == BackgroundCategory.Wallpaper
@@ -93,13 +105,15 @@ public sealed record LauncherBackgroundSettings
     {
         BackgroundCategory.Local => this with { LocalPlaybackMode = BackgroundPlaybackMode.Fixed, SelectedRelativePath = file.RelativePath },
         BackgroundCategory.Favorites => this with { FavoritePlaybackMode = BackgroundPlaybackMode.Fixed, SelectedFavoriteKey = file.FavoriteKey },
-        _ => this with { SelectedWallpaperId = file.WallpaperId }
+        BackgroundCategory.Wallpaper => this with { SelectedWallpaperId = file.WallpaperId },
+        _ => this
     };
 
     internal LauncherBackgroundFile[] ResolveCategory(LauncherBackgroundFile[] local, LauncherBackgroundFile[] wallpaper) => ActiveCategory switch
     {
         BackgroundCategory.Favorites => ResolveFavorites(local, wallpaper),
         BackgroundCategory.Wallpaper => wallpaper,
+        BackgroundCategory.Online => [],
         _ => local
     };
 
@@ -119,7 +133,7 @@ public sealed record LauncherBackgroundSettings
         return source.SequenceEqual(normalized) ? source : normalized;
     }
 
-    internal LauncherBackgroundSettings Normalize() => this with
+    internal LauncherBackgroundSettings Normalize() => (this with
     {
         Fit = Enum.IsDefined(Fit) ? Fit : BackgroundFit.Cover,
         Opacity = Math.Clamp(Opacity, 0, 100),
@@ -135,7 +149,20 @@ public sealed record LauncherBackgroundSettings
         SelectedFavoriteKey = LauncherBackgroundFiles.NormalizeFavoriteKey(SelectedFavoriteKey),
         SlideIntervalSeconds = Math.Clamp(SlideIntervalSeconds, MinimumIntervalSeconds, MaximumIntervalSeconds),
         Favorites = NormalizeFavorites()
-    };
+    }).NormalizeOnline();
+
+    private LauncherBackgroundSettings NormalizeOnline()
+    {
+        // JSON 数组可能含有 null, 标注为非空的元素类型不会阻止反序列化写入它.
+        OnlineBackgroundSource?[] source = OnlineSources;
+        var list = source.Select(entry => entry is null ? null : OnlineBackgroundSource.Create(entry.Url, entry.Kind))
+            .OfType<OnlineBackgroundSource>().Distinct().Take(MaximumOnlineSources).ToArray();
+        return this with
+        {
+            OnlineSources = source.SequenceEqual(list) ? OnlineSources : list,
+            SelectedOnlineKey = (list.FirstOrDefault(entry => entry.Key == SelectedOnlineKey) ?? list.FirstOrDefault())?.Key
+        };
+    }
 
     // 配置比较按收藏内容及顺序进行, 保存格式仍是字符串数组.
     private sealed class FavoriteKeys(string[] values) : IEquatable<FavoriteKeys>

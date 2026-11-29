@@ -13,7 +13,7 @@ internal sealed class LauncherBackgroundStore(string path)
 {
     private readonly LauncherDataFile<LauncherBackgroundData> _file = new(path, LauncherDataKind.Background, new JsonSerializerOptions
     {
-        Converters = { new JsonStringEnumConverter<BackgroundFit>(), new JsonStringEnumConverter<BackgroundPlaybackMode>() }
+        Converters = { new JsonStringEnumConverter<BackgroundFit>(), new JsonStringEnumConverter<BackgroundPlaybackMode>(), new JsonStringEnumConverter<OnlineBackgroundKind>() }
     });
 
     private readonly Lock _gate = new();

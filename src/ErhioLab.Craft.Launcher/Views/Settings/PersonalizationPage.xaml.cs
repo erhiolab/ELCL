@@ -60,7 +60,12 @@ public partial class PersonalizationPage
                 TitleBarText = "ELCL",
                 HideAdministratorModeIcon = false
             })
-           && App.UpdateBackgroundSettings(new LauncherBackgroundSettings { Favorites = App.BackgroundSettings.Favorites }))
+           && App.UpdateBackgroundSettings(new LauncherBackgroundSettings
+           {
+               Favorites = App.BackgroundSettings.Favorites,
+               OnlineSources = App.BackgroundSettings.OnlineSources,
+               SelectedOnlineKey = App.BackgroundSettings.SelectedOnlineKey
+           }))
         {
             App.Logger.Information("Settings", "个性化设置已重置为默认值.");
         }

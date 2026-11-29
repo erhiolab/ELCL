@@ -12,7 +12,7 @@ using ErhioLab.Craft.Launcher.SystemTools;
 
 namespace ErhioLab.Craft.Launcher.Controls;
 
-public sealed class LauncherBackgroundPresenter : Grid
+public sealed partial class LauncherBackgroundPresenter : Grid
 {
     private readonly Grid _surface = new();
     private readonly BlurEffect _blur = new() { Radius = 0, RenderingBias = RenderingBias.Performance };
@@ -56,7 +56,7 @@ public sealed class LauncherBackgroundPresenter : Grid
     {
         _catalog = files;
         _localCatalogReady = true;
-        if (_options.ActiveCategory != BackgroundCategory.Wallpaper)
+        if (_options.ActiveCategory is BackgroundCategory.Local or BackgroundCategory.Favorites)
             SelectMedia(keepCurrent: true);
     }
 
@@ -166,6 +166,7 @@ public sealed class LauncherBackgroundPresenter : Grid
             && !string.Equals(options.FixedKey, _options.FixedKey, StringComparison.OrdinalIgnoreCase);
         var poolChanged = options.ActiveCategory == BackgroundCategory.Favorites
             && !options.Favorites.SequenceEqual(_options.Favorites, StringComparer.OrdinalIgnoreCase);
+        var onlineSourceChanged = options.ActiveCategory == BackgroundCategory.Online && options.SelectedOnlineSource != _options.SelectedOnlineSource;
         var intervalChanged = options.SlideIntervalSeconds != _options.SlideIntervalSeconds;
         _options = options;
         _surface.Opacity = options.Opacity / 100.0;
@@ -176,6 +177,16 @@ public sealed class LauncherBackgroundPresenter : Grid
         {
             _video.Stretch = MediaStretch;
             _video.Volume = IsDisplayingBackground ? options.Volume / 100.0 : 0;
+        }
+
+        if (options.ActiveCategory == BackgroundCategory.Online)
+        {
+            if (categoryChanged || enabledChanged || onlineSourceChanged)
+            {
+                Stop();
+                if (CanRefreshOnline) _ = LoadOnlineAsync(forceRefresh: false);
+            }
+            return;
         }
 
         if (categoryChanged || modeChanged || fixedFileChanged || poolChanged)
@@ -196,6 +207,9 @@ public sealed class LauncherBackgroundPresenter : Grid
 
     internal void Stop()
     {
+        _onlineRequest?.Cancel();
+        _onlineRequest = null;
+        OnlineStatus = OnlineBackgroundStatus.Idle;
         _generation++;
         _slideshow.Stop();
         RemoveVideo();
@@ -349,9 +363,17 @@ public sealed class LauncherBackgroundPresenter : Grid
     internal static BitmapSource ReadImage(string path, int maxEdge)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-        var header = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0];
+        return ReadImage(stream, maxEdge);
+    }
+
+    internal static BitmapSource ReadImage(Stream stream, int maxEdge, bool limitPixels = false)
+    {
+        var frames = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames;
+        if (frames.Count == 0) throw new InvalidDataException("图片没有可读取的画面.");
+        var header = frames[0];
         var width = header.PixelWidth;
         var height = header.PixelHeight;
+        if (limitPixels) OnlineBackgroundImages.ValidateDimensions(width, height);
         stream.Position = 0;
         var image = new BitmapImage();
         image.BeginInit();

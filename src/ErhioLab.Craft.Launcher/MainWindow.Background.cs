@@ -30,6 +30,8 @@ public partial class MainWindow
     internal event Action? BackgroundDisplayChanged;
     internal LauncherBackgroundFile? DisplayedBackground => BackgroundPresenter.DisplayedFile;
     internal bool CanAdvanceLauncherBackground => BackgroundPresenter.CanAdvance;
+    internal Controls.OnlineBackgroundStatus OnlineBackgroundState => BackgroundPresenter.OnlineStatus;
+    internal Task<bool> RefreshOnlineBackgroundAsync() => BackgroundPresenter.RefreshOnlineAsync();
     internal void AdvanceLauncherBackground() => BackgroundPresenter.Advance();
     internal void PreviousLauncherBackground() => BackgroundPresenter.GoBack();
 

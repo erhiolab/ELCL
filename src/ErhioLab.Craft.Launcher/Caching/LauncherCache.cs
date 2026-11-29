@@ -22,6 +22,11 @@ internal sealed class LauncherCache(string dataDirectory)
     internal string Skins => Path.Combine(Root, "skins");
     internal string Capes => Path.Combine(Skins, "capes");
     internal string Community(string kind, string key, string extension) => Path.Combine(Root, "community", kind, Key(key).ToLowerInvariant() + extension);
+    internal string OnlineBackground(string key)
+    {
+        VerifySegment(key);
+        return Path.Combine(Root, "backgrounds", key + ".img");
+    }
     internal string VersionJson(Uri uri) => Path.Combine(Root, "version-json", Key(uri.AbsoluteUri) + ".json");
     internal static string Key(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 

@@ -32,7 +32,8 @@ public partial class LauncherBackgroundPage : IBackNavigation
     private int _openVersion;
     private bool ShowWallpaper => WallpaperSource?.IsChecked == true;
     private bool ShowFavorites => FavoriteSource?.IsChecked == true;
-    private bool ShowLocal => !ShowWallpaper && !ShowFavorites;
+    private bool ShowOnline => OnlineSource?.IsChecked == true;
+    private bool ShowLocal => !ShowWallpaper && !ShowFavorites && !ShowOnline;
     private LauncherBackgroundTile[] _sourceTiles = [];
     private LauncherBackgroundTile[] _tiles = [];
     private CancellationTokenSource? _thumbnailCancellation;
@@ -64,14 +65,16 @@ public partial class LauncherBackgroundPage : IBackNavigation
         {
             BackgroundCategory.Favorites => FavoriteSource,
             BackgroundCategory.Wallpaper => WallpaperSource,
+            BackgroundCategory.Online => OnlineSource,
             _ => LocalSource
         };
         source.IsChecked = true;
-        bool fixedOnly = options.ActiveCategory == BackgroundCategory.Wallpaper;
+        bool fixedOnly = options.ActiveCategory is BackgroundCategory.Wallpaper or BackgroundCategory.Online;
         RandomModeItem.Visibility = SlideModeItem.Visibility = fixedOnly ? Visibility.Collapsed : Visibility.Visible;
         ModeBox.IsEnabled = !fixedOnly;
+        ModeRow.Visibility = ShowOnline ? Visibility.Collapsed : Visibility.Visible;
         ModeBox.SelectedIndex = (int)options.PlaybackMode;
-        AgeFilterReveal.IsExpanded = fixedOnly;
+        AgeFilterReveal.IsExpanded = ShowWallpaper;
         if (!IntervalBox.IsKeyboardFocused) IntervalBox.Text = FormatInterval(options.SlideIntervalSeconds);
         IntervalReveal.IsExpanded = options.PlaybackMode == BackgroundPlaybackMode.Slideshow;
         BackgroundOpacitySlider.Value = options.Opacity;
@@ -79,6 +82,7 @@ public partial class LauncherBackgroundPage : IBackNavigation
         NavigationOpacitySlider.Value = options.NavigationOpacity;
         BlurSlider.Value = options.BlurRadius;
         VolumeSlider.Value = options.Volume;
+        RefreshOnlineSelection(options);
         _binding = false;
     }
 
@@ -146,13 +150,13 @@ public partial class LauncherBackgroundPage : IBackNavigation
 
     private void LocalFilesChanged()
     {
-        if (_galleryReady && !ShowWallpaper) RebuildGallery();
+        if (_galleryReady && !ShowWallpaper && !ShowOnline) RebuildGallery();
         else UpdateFileState();
     }
 
     private void WallpaperFilesChanged()
     {
-        if (_galleryReady && !ShowLocal) RebuildGallery();
+        if (_galleryReady && !ShowLocal && !ShowOnline) RebuildGallery();
         else UpdateFileState();
     }
 
@@ -160,7 +164,8 @@ public partial class LauncherBackgroundPage : IBackNavigation
     {
         if (_binding || _window is null) return;
         var category = ReferenceEquals(sender, FavoriteSource) ? BackgroundCategory.Favorites
-            : ReferenceEquals(sender, WallpaperSource) ? BackgroundCategory.Wallpaper : BackgroundCategory.Local;
+            : ReferenceEquals(sender, WallpaperSource) ? BackgroundCategory.Wallpaper
+            : ReferenceEquals(sender, OnlineSource) ? BackgroundCategory.Online : BackgroundCategory.Local;
         CommitOptions(ReadOptions() with { Category = category });
         if (_galleryReady) LoadCurrentSource(animate: true);
         else UpdateFileState();
@@ -291,10 +296,13 @@ public partial class LauncherBackgroundPage : IBackNavigation
         GalleryCard.Header = count == 0 ? L("gallery") : string.Format(L("galleryCount"), count);
         var options = App.BackgroundSettings;
         var current = options.Enabled ? _window?.DisplayedBackground : null;
-        OptionsReveal.IsExpanded = local.Length + wallpapers.Length > 0;
+        OptionsReveal.IsExpanded = ShowOnline || local.Length + wallpapers.Length > 0;
+        OnlinePanel.Visibility = ShowOnline ? Visibility.Visible : Visibility.Collapsed;
+        Actions.Visibility = FileFilters.Visibility = Gallery.Visibility = ShowOnline ? Visibility.Collapsed : Visibility.Visible;
+        UpdateOnlineState(options, current);
         OpenFolderButton.Visibility = ShowWallpaper ? Visibility.Collapsed : Visibility.Visible;
         ClearButton.Visibility = ShowLocal && local.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        EmptyText.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        EmptyText.Visibility = !ShowOnline && count == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Text = L(_sourceTiles.Length != 0 ? "noFilterMatches" : ShowLocal ? "emptyLibrary"
             : _refreshingWallpaper || ShowWallpaper && !_galleryReady ? "wallpaperLoading"
             : ShowFavorites ? "emptyFavorites" : "wallpaperEmpty");
@@ -395,7 +403,7 @@ public partial class LauncherBackgroundPage : IBackNavigation
 
     private void Mode_Changed(object sender, SelectionChangedEventArgs args)
     {
-        if (_binding || _window is not { } window || ShowWallpaper || ModeBox.SelectedIndex < 0) return;
+        if (_binding || _window is not { } window || ShowWallpaper || ShowOnline || ModeBox.SelectedIndex < 0) return;
         var options = ReadOptions().WithMode((BackgroundPlaybackMode)ModeBox.SelectedIndex);
         if (options.PlaybackMode == BackgroundPlaybackMode.Fixed)
         {

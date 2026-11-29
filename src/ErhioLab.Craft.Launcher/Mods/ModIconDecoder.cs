@@ -2,24 +2,19 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Media.Imaging;
 
+using ErhioLab.Craft.Launcher.SystemTools;
+
 using PhotoSauce.MagicScaler;
-using PhotoSauce.NativeCodecs.Libwebp;
 
 namespace ErhioLab.Craft.Launcher.Mods;
 
 /// <summary>在后台 MTA 线程通过系统编解码器及专用 WebP 编解码器生成可跨线程使用的 Mods 缩略图.</summary>
 internal static class ModIconDecoder
 {
-    private static readonly Lazy<bool> Codecs = new(() =>
-    {
-        CodecManager.Configure(codecs => codecs.UseLibwebp());
-        return true;
-    });
-
     internal static BitmapSource? Decode(byte[]? bytes)
     {
         if (bytes is not { Length: > 0 and <= 4 * 1024 * 1024 }) return null;
-        _ = Codecs.Value;
+        LauncherImageCodecs.EnsureConfigured();
         try
         {
             using var input = new MemoryStream(bytes, writable: false);

@@ -38,7 +38,7 @@ ELCL 是 Minecraft Java 版启动器。第一次使用，按下面三步就能�
 | [高级启动选项](advanced-options.md) | 编辑 JVM 参数、游戏参数、启动前命令和替换标记，调整兼容选项。 |
 | [个性化与配置](settings.md) | 设置主题、语言、背景和 Mods 显示；在「配置与文件」中备份启动器配置或账户，管理 MRPACK 文件关联。 |
 | [功能隐藏](settings.md#功能隐藏) | 把不常用的页面和功能从界面隐藏，按 F12 临时恢复。 |
-| [背景管理](backgrounds.md) | 浏览本地和 Wallpaper Engine 素材，固定背景，或把两种素材加入收藏夹后一起随机播放与定时轮播。 |
+| [背景管理](backgrounds.md) | 浏览本地和 Wallpaper Engine 素材、用收藏夹随机或定时轮播，也可以使用联网图片链接与随机图片 API。 |
 
 ## 其他工具
 
