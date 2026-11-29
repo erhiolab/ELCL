@@ -32,6 +32,7 @@ export default defineConfig({
                 {
                     text: "更新日志", items: [
                         { text: "版本列表", link: "/changelog/" },
+                        { text: "v0.0.2.1 · 测试版：区块编辑与联网背景", link: "/changelog/v0.0.2.1" },
                         { text: "v0.0.2 · 启动器自更新与版本管理", link: "/changelog/v0.0.2" },
                         { text: "v0.0.1 · 首个公开版本", link: "/changelog/v0.0.1" },
                         { text: "发布流程", link: "/changelog/release-process" }
