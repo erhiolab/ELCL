@@ -49,6 +49,12 @@ public static partial class LocalMinecraftWorldManager
     {
         var (world, backups) = Resolve(savesDirectory, backupsDirectory, worldDirectoryName);
         using var worldLock = CheckWorldStopped(world);
+        return await BackupStoppedWorldAsync(world, backups, cancellationToken).ConfigureAwait(false);
+    }, cancellationToken);
+
+    private static async Task<MinecraftWorldBackup> BackupStoppedWorldAsync(string world, string backups, CancellationToken cancellationToken,
+        IReadOnlySet<string>? excludedFiles = null)
+    {
         Directory.CreateDirectory(backups);
         EnsureNoLinks(backups);
         string stamp = DateTimeOffset.UtcNow.ToString("yyyyMMdd'T'HHmmssfff'Z'", CultureInfo.InvariantCulture);
@@ -62,7 +68,7 @@ public static partial class LocalMinecraftWorldManager
                 int count = 0;
                 foreach (var item in EnumerateTree(world, cancellationToken, skipLinks: false))
                 {
-                    if (string.Equals(item.Path, Path.Combine(world, "session.lock"), PathComparison)) continue;
+                    if (string.Equals(item.Path, Path.Combine(world, "session.lock"), PathComparison) || excludedFiles?.Contains(item.Path) == true) continue;
                     if (++count > EntryLimit) throw new InvalidDataException("世界包含的文件和目录过多.");
                     string relative = Path.GetRelativePath(world, item.Path).Replace(Path.DirectorySeparatorChar, '/');
                     if (item.Directory)
@@ -87,7 +93,7 @@ public static partial class LocalMinecraftWorldManager
             EnsureNoLinks(temporary);
             File.Delete(temporary);
         }
-    }, cancellationToken);
+    }
 
     public static Task DeleteBackupAsync(string backupsDirectory, string worldDirectoryName, string backupFileName,
         CancellationToken cancellationToken = default) => Task.Run(() =>
@@ -379,15 +385,15 @@ public static partial class LocalMinecraftWorldManager
         }
     }
 
-    private static FileStream? CheckWorldStopped(string world)
+    private static FileStream? CheckWorldStopped(string world, bool reserve = false)
     {
         string path = Path.Combine(world, "session.lock");
         EnsureNoLinks(path);
-        if (!File.Exists(path)) return null;
+        if (!reserve && !File.Exists(path)) return null;
         FileStream? stream = null;
         try
         {
-            stream = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            stream = File.Open(path, reserve ? FileMode.OpenOrCreate : FileMode.Open, FileAccess.ReadWrite, FileShare.None);
             if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux()) stream.Lock(0, long.MaxValue);
             return stream;
         }

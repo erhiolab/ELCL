@@ -33,6 +33,7 @@ public partial class VersionWorldsPage : IBackNavigation
     private WorldRow? _backupWorld;
 
     internal event Action<LocalMinecraftWorld>? DataPacksRequested;
+    internal event Action<LocalMinecraftWorld>? ChunkEditorRequested;
     internal event Func<LocalMinecraftWorld, Task>? QuickPlayRequested;
 
     public VersionWorldsPage()
@@ -44,6 +45,7 @@ public partial class VersionWorldsPage : IBackNavigation
         SelectionBar.AddAction("worlds.quickPlay", () => WithSelectedWorld(row => _ = EnterWorldAsync(row)));
         SelectionBar.AddAction("worlds.rename", () => WithSelectedWorld(row => _ = RenameAsync(row)));
         SelectionBar.AddAction("community.dataPacks", () => WithSelectedWorld(row => DataPacksRequested?.Invoke(row.World)));
+        SelectionBar.AddAction("worlds.editChunks", () => WithSelectedWorld(row => ChunkEditorRequested?.Invoke(row.World)));
         SelectionBar.AddAction("worlds.copySeed", () => WithSelectedWorld(CopySeed), enabled: () => WorldList.SelectedItem is WorldRow { World.Seed: not null });
         SelectionBar.AddAction("worlds.backup", () => WithSelectedWorld(row => _ = BackupAsync(row)));
         SelectionBar.AddAction("worlds.restore", () => WithSelectedWorld(row => _ = ShowBackupsAsync(row)));
@@ -477,6 +479,16 @@ public partial class VersionWorldsPage : IBackNavigation
     }
 
     private Task<bool> RunOperationAsync(LocalMinecraftVersion version, WorldRow row, string operation, Func<CancellationToken, Task> execute) => RunOperationAsync(version, row.World.Name, operation, execute);
+
+    internal Task<bool> RemoveChunksAsync(LocalMinecraftVersion version, LocalMinecraftWorld world, MinecraftWorldDimension dimension,
+        MinecraftChunkPosition[] chunks) => RunTaskAsync(version, world.Name, "removeChunks", async context =>
+    {
+        string folderName = Path.GetFileName(world.DirectoryPath);
+        App.Logger.Information("Worlds", $"开始备份并移除区块: {world.DirectoryPath}, 维度={dimension}, 数量={chunks.Length}.");
+        var result = await LocalMinecraftWorldManager.RemoveChunksAsync(Saves(version), Backups(version), folderName, dimension, chunks, context.CancellationToken);
+        App.Logger.Information("Worlds", $"区块已移除: {world.DirectoryPath}, 维度={dimension}, 数量={result.RemovedChunks}, 备份={result.Backup.FileName}.");
+        LauncherToasts.Success(string.Format(LocalizationManager.Get("chunks.removed"), result.RemovedChunks));
+    });
 
     private Task<bool> RunOperationAsync(LocalMinecraftVersion version, string subject, string operation, Func<CancellationToken, Task> execute) =>
         RunTaskAsync(version, subject, operation, context => execute(context.CancellationToken));

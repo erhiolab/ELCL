@@ -33,6 +33,7 @@ internal static class ThirdPartyCatalog
                 Item("pcl", "PCL", "https://github.com/Meloong-Git/PCL", "https://github.com/Meloong-Git/PCL/blob/main/LICENCE"),
                 Item("prism", "Prism Launcher", "https://github.com/PrismLauncher/PrismLauncher", "https://github.com/PrismLauncher/PrismLauncher/blob/develop/COPYING.md"),
                 Item("hmcl", "HMCL", "https://github.com/HMCL-dev/HMCL", "https://github.com/HMCL-dev/HMCL/blob/main/LICENSE"),
+                Item("mcaSelector", "MCA Selector", "https://github.com/Querz/mcaselector", "https://github.com/Querz/mcaselector/blob/master/LICENSE"),
                 Item("prismLogo", L("prismLogoName"), "https://github.com/PrismLauncher/PrismLauncher", "https://github.com/PrismLauncher/PrismLauncher/blob/develop/COPYING.md"),
                 Item("creditImages", L("creditImagesName"), "https://github.com/ErhioLab/ELCL/tree/main/src/ErhioLab.Craft.Launcher/Assets/Credits", "https://github.com/ErhioLab/ELCL/blob/main/src/ErhioLab.Craft.Launcher/Assets/Credits/README.md")
             ]),

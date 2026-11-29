@@ -43,7 +43,7 @@ public static class ComboBoxAssist
         if (Window.GetWindow(comboBox) is MainWindow owner)
         {
             comboBox.SetValue(PlaybackOwnerProperty, owner);
-            owner.SetBackgroundDropDownOpen(comboBox, true);
+            owner.SetBackgroundPlaybackPaused(comboBox, true);
         }
 
         if (SystemParameters.ClientAreaAnimation && GetPopup(comboBox)?.Child is FrameworkElement surface)
@@ -70,7 +70,7 @@ public static class ComboBoxAssist
     {
         if (comboBox.GetValue(PlaybackOwnerProperty) is not MainWindow owner) return;
         comboBox.ClearValue(PlaybackOwnerProperty);
-        owner.SetBackgroundDropDownOpen(comboBox, false);
+        owner.SetBackgroundPlaybackPaused(comboBox, false);
     }
 
     private static Popup? GetPopup(ComboBox comboBox) => comboBox.Template?.FindName("PART_Popup", comboBox) as Popup;

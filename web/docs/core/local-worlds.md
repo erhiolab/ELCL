@@ -4,6 +4,52 @@
 
 `LocalMinecraftWorldManager` 管理 Java 版的本地存档。不需要联网，也不依赖任何启动器配置。调用方指定 `saves` 和独立的备份根目录，并负责在操作前确认游戏已退出。每个方法都接受可选的 `CancellationToken`。
 
+区块扫描、渲染和移除都识别旧版维度目录，以及 26.1 起的 `dimensions/minecraft/` 布局。检测到新布局时，仅使用新布局下的地形、实体和兴趣点，不会读取升级后残留在旧目录里的区块。
+
+## LocalMinecraftWorldManager.ScanChunksAsync {#localminecraftworldmanager-scanchunksasync}
+
+扫描指定世界和维度的 Anvil 区域头，只列出已经生成的区块，不解压、不修改文件。`dimension` 可选 `Overworld`、`Nether` 或 `End`，其他维度不支持。每个返回的 `MinecraftChunkRegion` 给出区域 `X`、`Z` 和其中存在的全局区块坐标；每个区域最多 32 × 32 个区块。尚未生成的维度返回空列表。路径无效、指向链接或遇到损坏的区域索引时会抛出异常。
+
+```csharp
+using ErhioLab.Craft.Launcher.Core.Minecraft;
+
+string saves = Path.Combine(Environment.CurrentDirectory, "saves");
+var regions = await LocalMinecraftWorldManager.ScanChunksAsync(
+    saves, "My World", MinecraftWorldDimension.Overworld);
+Console.WriteLine(regions.Sum(region => region.Chunks.Count));
+```
+
+## LocalMinecraftWorldManager.RenderChunkRegionAsync {#localminecraftworldmanager-renderchunkregionasync}
+
+传入世界名、维度和区域坐标 `regionX`、`regionZ`。`ceiling` 是包含在内的最高方块 Y 坐标，`null` 表示从顶部开始。每列从该高度向下找到第一个非空气方块。返回 `MinecraftChunkMapTile`，`Argb` 是按 Z 行、X 列排列的 512 × 512 个 ARGB 像素；无数据为透明。支持 26.3 存档使用的字符串和混合方块调色板。无法解析的单个区块以紫色标记并计入 `UnreadableChunks`。索引损坏、路径不安全或请求取消时抛出异常。不修改存档，也不需要开启游戏。
+
+```csharp
+using ErhioLab.Craft.Launcher.Core.Minecraft;
+
+string saves = Path.Combine(Environment.CurrentDirectory, "saves");
+var tile = await LocalMinecraftWorldManager.RenderChunkRegionAsync(
+    saves, "My World", MinecraftWorldDimension.Nether, 0, 0, ceiling: 120);
+Console.WriteLine($"{tile.Argb.Length} 像素，{tile.UnreadableChunks} 个区块不可读");
+```
+
+## LocalMinecraftWorldManager.RemoveChunksAsync {#localminecraftworldmanager-removechunksasync}
+
+传入世界、独立的备份根目录、维度和非空的全局区块坐标集合。请先关闭游戏并向使用者确认：调用会取得世界会话锁、校验选区、创建完整备份，再移除该维度中的地形、实体、兴趣点和关联的外部区块文件。`MinecraftChunkRemoval` 返回去重后的 `RemovedChunks` 和可用于还原的 `Backup`。
+
+开始替换前可以取消。备份失败、世界被占用、选区过时、检测到不受支持的数据或不安全的路径时不会应用移除。写入失败时会尝试回滚；如果返回包含回滚失败的 `AggregateException`，请用本次世界备份恢复。不要在操作时从其他程序修改同一世界。
+
+```csharp
+using ErhioLab.Craft.Launcher.Core.Minecraft;
+
+// 仅在已关闭游戏、且用户确认移除测试世界的指定区块后运行.
+string saves = Path.Combine(Environment.CurrentDirectory, "saves");
+string backups = Path.Combine(Environment.CurrentDirectory, "world-backups");
+var result = await LocalMinecraftWorldManager.RemoveChunksAsync(
+    saves, backups, "Test World", MinecraftWorldDimension.Overworld,
+    new[] { new MinecraftChunkPosition(-1, 0) });
+Console.WriteLine(result.Backup.FileName);
+```
+
 ## LocalMinecraftWorldManager.ScanAsync
 
 传入存档根目录。返回可识别的直接子目录，按上次游玩时间倒序排列；不存在的根目录返回空列表。扫描不会创建或修改存档。一个世界的 `level.dat` 读不了时会尝试 `level.dat_old`；两份都无法读取时，仍会返回能识别出的存档目录及 `MetadataError`。

@@ -71,6 +71,15 @@ public partial class VersionSettingsView
             _modHistory.Push(_worldsPage);
             _pageHost.Navigate(_dataPacksPage);
         };
+        _worldsPage.ChunkEditorRequested += world =>
+        {
+            if (Version is not { } version) return;
+            var editor = new WorldChunkEditorPage(Path.Combine(version.FolderPath, "saves"), world,
+                (dimension, chunks) => _worldsPage.RemoveChunksAsync(version, world, dimension, chunks));
+            editor.BackRequested += () => CloseModPage();
+            _modHistory.Push(_worldsPage);
+            _pageHost.Navigate(editor);
+        };
         _worldsPage.QuickPlayRequested += world => Version is { } version
             ? App.GameLauncher.StartWorldAsync(_gameDirectory, version, world) : Task.CompletedTask;
         _serversPage.JoinRequested += address => Version is { } version
@@ -122,8 +131,12 @@ public partial class VersionSettingsView
             Add("mods.manage", LauncherIcons.ModsAndResources, _modsPage, _modsPage.RefreshAsync);
         Add("community.resourcePacks", LauncherIcons.Image, _resourcePacksPage, _resourcePacksPage.RefreshAsync);
         Add("community.shaderPacks", LauncherIcons.DayTheme, _shaderPacksPage, _shaderPacksPage.RefreshAsync);
-        Add("worlds.title", LauncherIcons.Globe, _worldsPage, () => ReferenceEquals(_pageHost.CurrentPage, _dataPacksPage)
-            ? _dataPacksPage.RefreshAsync() : _worldsPage.RefreshAsync());
+        Add("worlds.title", LauncherIcons.Globe, _worldsPage, () => _pageHost.CurrentPage switch
+        {
+            WorldChunkEditorPage editor => editor.RefreshAsync(),
+            _ when ReferenceEquals(_pageHost.CurrentPage, _dataPacksPage) => _dataPacksPage.RefreshAsync(),
+            _ => _worldsPage.RefreshAsync()
+        });
         Add("servers.title", LauncherIcons.Server, _serversPage, _serversPage.RefreshAsync);
         Add("versionLogs.title", LauncherIcons.Document, _logsPage, () => _logsPage.RefreshAsync(notify: true));
         Add("packExport.title", LauncherIcons.Toolbox, _exportPage, _exportPage.RefreshAsync, "packExport.rescan");

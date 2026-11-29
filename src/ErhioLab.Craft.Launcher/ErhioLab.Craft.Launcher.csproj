@@ -5,7 +5,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>ErhioLab.Craft.Launcher</AssemblyName>
     <RootNamespace>ErhioLab.Craft.Launcher</RootNamespace>
-    <Version>0.0.2</Version>
+    <Version>0.0.2.1</Version>
     <ApplicationIcon>Assets/Brand/ELCL.ico</ApplicationIcon>
   </PropertyGroup>
 
@@ -28,6 +28,7 @@
     <Resource Include="Assets/Credits/Pcl.png" />
     <Resource Include="Assets/Credits/PrismLauncher.png" />
     <Resource Include="Assets/Credits/Hmcl.png" />
+    <Resource Include="Assets/Credits/McaSelector.png" />
     <Resource Include="Assets/Credits/Mcmod.png" />
     <Resource Include="Assets/Credits/00ll00.png" />
     <Resource Include="Assets/Credits/Bmclapi.jpg" />

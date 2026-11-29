@@ -225,6 +225,9 @@
 - [`LocalMinecraftWorldManager.ReadDataPackSelectionAsync`](local-worlds.md#localminecraftworldmanager-readdatapackselectionasync)
 - [`LocalMinecraftWorldManager.SetDataPackSelectionAsync`](local-worlds.md#localminecraftworldmanager-setdatapackselectionasync)
 - [`LocalMinecraftWorldManager.ResetIconAsync`](local-worlds.md#localminecraftworldmanager-reseticonasync)
+- [`LocalMinecraftWorldManager.ScanChunksAsync`](local-worlds.md#localminecraftworldmanager-scanchunksasync)
+- [`LocalMinecraftWorldManager.RenderChunkRegionAsync`](local-worlds.md#localminecraftworldmanager-renderchunkregionasync)
+- [`LocalMinecraftWorldManager.RemoveChunksAsync`](local-worlds.md#localminecraftworldmanager-removechunksasync)
 
 ## 服务器列表与状态
 

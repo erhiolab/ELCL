@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
-using System.Windows.Controls;
 
 using ErhioLab.Craft.Launcher.Localization;
 using ErhioLab.Craft.Launcher.Notifications;
@@ -17,7 +16,7 @@ public partial class MainWindow
     private bool _backgroundInitialized;
     private bool _backgroundClosed;
     private bool _windowMoveSizeActive;
-    private readonly HashSet<ComboBox> _backgroundDropDowns = [];
+    private readonly HashSet<FrameworkElement> _backgroundPlaybackPauses = [];
     private int _backgroundScanVersion;
     private Task? _wallpaperRefresh;
     private BackgroundSlideshowPosition _queuedSlideshowPosition = new();
@@ -83,7 +82,7 @@ public partial class MainWindow
         Closed += (_, _) =>
         {
             _backgroundClosed = true;
-            _backgroundDropDowns.Clear();
+            _backgroundPlaybackPauses.Clear();
             _backgroundScanVersion++;
             BackgroundPresenter.Stop();
             _slideshowWrite.GetAwaiter().GetResult();
@@ -157,14 +156,14 @@ public partial class MainWindow
         UpdateBackgroundPlayback();
     }
 
-    internal void SetBackgroundDropDownOpen(ComboBox comboBox, bool open)
+    internal void SetBackgroundPlaybackPaused(FrameworkElement source, bool paused)
     {
         if (_backgroundClosed) return;
-        if (open ? _backgroundDropDowns.Add(comboBox) : _backgroundDropDowns.Remove(comboBox)) UpdateBackgroundPlayback();
+        if (paused ? _backgroundPlaybackPauses.Add(source) : _backgroundPlaybackPauses.Remove(source)) UpdateBackgroundPlayback();
     }
 
     private void UpdateBackgroundPlayback() => BackgroundPresenter.SetPlaybackActive(
-        !_windowMoveSizeActive && _backgroundDropDowns.Count == 0
+        !_windowMoveSizeActive && _backgroundPlaybackPauses.Count == 0
         && (_backgroundPreview.PlayInBackground || (IsActive && WindowState != WindowState.Minimized)));
 
     private async Task LoadInitialBackgroundAsync()
