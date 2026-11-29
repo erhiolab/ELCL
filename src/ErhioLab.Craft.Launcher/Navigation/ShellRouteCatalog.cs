@@ -87,8 +87,8 @@ internal static class ShellRouteCatalog
         backgroundPage.BackRequested += () => personalizationHost.Navigate(personalizationPage, back: true);
         DownloadSettingsPage downloadSettingsPage = new();
         SectionSidebarItem downloadSettingsItem = new("sidebar.download", LauncherIcons.Download, CanReset: true, HiddenFeature: LauncherHiddenFeatures.DownloadSettings);
-        OtherSettingsPage otherSettingsPage = new();
-        SectionSidebarItem otherItem = new("sidebar.other", LauncherIcons.More, HiddenFeature: LauncherHiddenFeatures.OtherSettings);
+        OtherSettingsPage configurationPage = new();
+        SectionSidebarItem configurationItem = new("sidebar.other", LauncherIcons.Folder, HiddenFeature: LauncherHiddenFeatures.OtherSettings);
         DebugSettingsPage debugSettingsPage = new();
         var debugHost = new AnimatedPageHost(debugSettingsPage, resetOnUnload: true);
         GameLogView? launcherLogView = null;
@@ -107,10 +107,10 @@ internal static class ShellRouteCatalog
         SectionSidebarItem debugItem = new("sidebar.debug", LauncherIcons.Debug, HiddenFeature: LauncherHiddenFeatures.Debug);
         SectionSidebarView settingsSidebar = new(
             launchSettingsItem,
-            launcherSettingsItem,
-            personalizationItem,
             downloadSettingsItem,
-            otherItem,
+            personalizationItem,
+            launcherSettingsItem,
+            configurationItem,
             debugItem
         );
         ContentControl settingsContent = new()
@@ -133,9 +133,9 @@ internal static class ShellRouteCatalog
             {
                 settingsContent.Content = downloadSettingsPage;
             }
-            else if (ReferenceEquals(item, otherItem))
+            else if (ReferenceEquals(item, configurationItem))
             {
-                settingsContent.Content = otherSettingsPage;
+                settingsContent.Content = configurationPage;
             }
             else if (ReferenceEquals(item, debugItem))
             {

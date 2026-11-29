@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:ErhioLab.Craft.Launcher.Controls"
+    xmlns:local="clr-namespace:ErhioLab.Craft.Launcher.Views.Settings"
     Background="{DynamicResource PageSurfaceBrush}"
     Loaded="Page_Loaded">
     <ScrollViewer
@@ -39,7 +40,14 @@
                     </Grid>
                     <Grid
                         Style="{StaticResource FormFollowingSettingRowStyle}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition
+                                Width="155" />
+                            <ColumnDefinition
+                                Width="*" />
+                        </Grid.ColumnDefinitions>
                         <WrapPanel
+                            Grid.Column="1"
                             VerticalAlignment="Center">
                             <CheckBox
                                 x:Name="LauncherPreviewBox"
@@ -54,40 +62,38 @@
                                 Style="{StaticResource CompactActionButtonStyle}" />
                         </WrapPanel>
                     </Grid>
+                    <Grid
+                        Style="{StaticResource FormFollowingSettingRowStyle}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition
+                                Width="155" />
+                            <ColumnDefinition
+                                Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Foreground="{DynamicResource TextBrush}"
+                            Text="{DynamicResource I18n.launcherSettings.gameUpdateNotices}" />
+                        <WrapPanel
+                            Grid.Column="1"
+                            VerticalAlignment="Center">
+                            <CheckBox
+                                x:Name="ReleaseNoticeBox"
+                                Margin="0,0,18,0"
+                                Click="UpdateNotice_Click"
+                                Content="{DynamicResource I18n.launcherSettings.releaseNotices}"
+                                Style="{StaticResource FormCheckBoxStyle}" />
+                            <CheckBox
+                                x:Name="PreviewNoticeBox"
+                                Click="UpdateNotice_Click"
+                                Content="{DynamicResource I18n.launcherSettings.previewNotices}"
+                                Style="{StaticResource FormCheckBoxStyle}" />
+                        </WrapPanel>
+                    </Grid>
                 </StackPanel>
             </controls:LauncherCard>
-            <controls:LauncherCard
-                Margin="{StaticResource FormSectionSpacing}"
-                Header="{DynamicResource I18n.launcherSettings.accessibility}">
-                <Grid
-                    Style="{StaticResource FormSettingRowStyle}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition
-                            Width="155" />
-                        <ColumnDefinition
-                            Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock
-                        VerticalAlignment="Center"
-                        Foreground="{DynamicResource TextBrush}"
-                        Text="{DynamicResource I18n.launcherSettings.gameUpdateNotices}" />
-                    <WrapPanel
-                        Grid.Column="1"
-                        VerticalAlignment="Center">
-                        <CheckBox
-                            x:Name="ReleaseNoticeBox"
-                            Margin="0,0,18,0"
-                            Click="UpdateNotice_Click"
-                            Content="{DynamicResource I18n.launcherSettings.releaseNotices}"
-                            Style="{StaticResource FormCheckBoxStyle}" />
-                        <CheckBox
-                            x:Name="PreviewNoticeBox"
-                            Click="UpdateNotice_Click"
-                            Content="{DynamicResource I18n.launcherSettings.previewNotices}"
-                            Style="{StaticResource FormCheckBoxStyle}" />
-                    </WrapPanel>
-                </Grid>
-            </controls:LauncherCard>
+            <local:FeatureVisibilityCard
+                Margin="{StaticResource FormSectionSpacing}" />
             <controls:LauncherCard
                 Margin="{StaticResource FormSectionSpacing}"
                 Header="{DynamicResource I18n.privacy.title}">

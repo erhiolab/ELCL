@@ -238,7 +238,7 @@
             </controls:LauncherCard>
             <controls:LauncherCard
                 Margin="{StaticResource FormSectionSpacing}"
-                Header="{DynamicResource I18n.mods.communitySettings}">
+                Header="{DynamicResource I18n.mods.fileNameSettings}">
                 <StackPanel>
                     <Grid
                         Style="{StaticResource FormSettingRowStyle}">

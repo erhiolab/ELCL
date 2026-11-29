@@ -43,12 +43,18 @@
             </controls:LauncherCard>
             <controls:LauncherCard
                 Margin="{StaticResource FormSectionSpacing}"
-                Header="{DynamicResource I18n.debug.dialogs}">
+                Header="{DynamicResource I18n.debug.interfaceTests}">
                 <StackPanel>
                     <TextBlock
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource TextBrush}"
+                        Text="{DynamicResource I18n.debug.dialogs}" />
+                    <TextBlock
+                        Margin="0,4,0,0"
                         FontSize="{DynamicResource LabelFontSize}"
                         Foreground="{DynamicResource TextMutedBrush}"
-                        Text="{DynamicResource I18n.debug.dialogPreviewDescription}" />
+                        Text="{DynamicResource I18n.debug.dialogPreviewDescription}"
+                        TextWrapping="Wrap" />
                     <WrapPanel
                         Margin="0,16,0,0">
                         <Button
@@ -76,16 +82,17 @@
                             Content="{DynamicResource I18n.debug.confirmation}"
                             Style="{StaticResource SecondaryActionStyle}" />
                     </WrapPanel>
-                </StackPanel>
-            </controls:LauncherCard>
-            <controls:LauncherCard
-                Margin="{StaticResource FormSectionSpacing}"
-                Header="{DynamicResource I18n.debug.notifications}">
-                <StackPanel>
                     <TextBlock
+                        Margin="0,4,0,0"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource TextBrush}"
+                        Text="{DynamicResource I18n.debug.notifications}" />
+                    <TextBlock
+                        Margin="0,4,0,0"
                         FontSize="{DynamicResource LabelFontSize}"
                         Foreground="{DynamicResource TextMutedBrush}"
-                        Text="{DynamicResource I18n.debug.notificationDescription}" />
+                        Text="{DynamicResource I18n.debug.notificationDescription}"
+                        TextWrapping="Wrap" />
                     <WrapPanel
                         Margin="0,16,0,0">
                         <Button

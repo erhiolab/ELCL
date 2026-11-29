@@ -92,17 +92,17 @@
                         Style="{StaticResource VisibilityOptionStyle}"
                         Tag="{x:Static settings:LauncherHiddenFeatures.LaunchSettings}" />
                     <CheckBox
-                        Content="{DynamicResource I18n.sidebar.launcher}"
+                        Content="{DynamicResource I18n.sidebar.download}"
                         Style="{StaticResource VisibilityOptionStyle}"
-                        Tag="{x:Static settings:LauncherHiddenFeatures.LauncherSettings}" />
+                        Tag="{x:Static settings:LauncherHiddenFeatures.DownloadSettings}" />
                     <CheckBox
                         Content="{DynamicResource I18n.sidebar.personalization}"
                         Style="{StaticResource VisibilityOptionStyle}"
                         Tag="{x:Static settings:LauncherHiddenFeatures.Personalization}" />
                     <CheckBox
-                        Content="{DynamicResource I18n.sidebar.download}"
+                        Content="{DynamicResource I18n.sidebar.launcher}"
                         Style="{StaticResource VisibilityOptionStyle}"
-                        Tag="{x:Static settings:LauncherHiddenFeatures.DownloadSettings}" />
+                        Tag="{x:Static settings:LauncherHiddenFeatures.LauncherSettings}" />
                     <CheckBox
                         Content="{DynamicResource I18n.sidebar.other}"
                         Style="{StaticResource VisibilityOptionStyle}"

@@ -27,8 +27,13 @@
                             Content="{DynamicResource I18n.settings.import}"
                             Style="{StaticResource PageActionButtonStyle}" />
                     </WrapPanel>
+                </StackPanel>
+            </controls:LauncherCard>
+            <controls:LauncherCard
+                Margin="{StaticResource FormSectionSpacing}"
+                Header="{DynamicResource I18n.settings.accountsBackup}">
+                <StackPanel>
                     <TextBlock
-                        Margin="{StaticResource FormSectionSpacing}"
                         FontSize="{DynamicResource LabelFontSize}"
                         Foreground="{DynamicResource TextMutedBrush}"
                         Text="{DynamicResource I18n.settings.accountsBackupDescription}"
