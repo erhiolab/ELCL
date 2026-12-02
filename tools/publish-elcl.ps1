@@ -78,12 +78,17 @@ $version = $projectVersion
 $isPreview = $false
 if ($ReleaseTag) {
     $coreVersion = (& $dotnetPath msbuild $coreProjectPath -getProperty:Version -nologo).Trim()
+    if ($LASTEXITCODE -ne 0 -or $coreVersion -notmatch '^\d+\.\d+\.\d+(?:\.\d+)?$') {
+        throw "Invalid ELCLC version: $coreVersion"
+    }
     $version = $ReleaseTag.Substring(1)
     $parsedVersion = [Version]::Parse($version)
     $isPreview = $parsedVersion.Revision -ge 0
-    if ($LASTEXITCODE -ne 0 -or $parsedVersion.ToString() -cne $version -or $coreVersion -cne $projectVersion `
-        -or ($version -cne $projectVersion -and (-not $isPreview -or $parsedVersion.ToString(3) -cne $projectVersion))) {
-        throw "Release tag must match both project versions (preview tags can add a fourth number). Tag: $ReleaseTag; ELCL: $projectVersion; ELCLC: $coreVersion."
+    # 一个组件更新即可发布. 测试标签也可以在任一组件的三段基准版本后追加序号.
+    $projectVersions = @($projectVersion, $coreVersion)
+    if ($parsedVersion.ToString() -cne $version -or ($version -cnotin $projectVersions `
+        -and (-not $isPreview -or $parsedVersion.ToString(3) -cnotin $projectVersions))) {
+        throw "Release tag must match ELCL or ELCLC (preview tags can add a fourth number). Tag: $ReleaseTag; ELCL: $projectVersion; ELCLC: $coreVersion."
     }
     $changelogPath = Join-Path $projectRoot "web/docs/changelog/$ReleaseTag.md"
     if (-not $isPreview -and -not (Test-Path -LiteralPath $changelogPath -PathType Leaf)) {
@@ -109,7 +114,7 @@ function Publish-ElclVariant {
         --property:SelfContained=$selfContainedValue `
         --property:PublishSelfContained=$selfContainedValue `
         --property:PublishSingleFile=true `
-        --property:Version=$version `
+        --property:ElclReleaseVersion=$version `
         --property:IncludeNativeLibrariesForSelfExtract=true `
         --property:DebugType=none `
         --nologo
@@ -136,7 +141,6 @@ Write-Host 'Building core DLL ...'
 & $dotnetPath build $coreProjectPath `
     --configuration Release `
     --output $coreOutputRoot `
-    --property:Version=$version `
     --property:DebugType=none `
     --nologo
 
