@@ -61,6 +61,10 @@
                 <WrapPanel
                     Grid.Column="1">
                     <CheckBox
+                        Content="{DynamicResource I18n.mainWindow.online}"
+                        Style="{StaticResource VisibilityOptionStyle}"
+                        Tag="{x:Static settings:LauncherHiddenFeatures.Online}" />
+                    <CheckBox
                         Content="{DynamicResource I18n.mainWindow.download}"
                         Style="{StaticResource VisibilityOptionStyle}"
                         Tag="{x:Static settings:LauncherHiddenFeatures.Download}" />

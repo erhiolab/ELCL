@@ -1,0 +1,181 @@
+<UserControl
+    x:Class="ErhioLab.Craft.Launcher.Views.Online.TerracottaNodesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:ErhioLab.Craft.Launcher.Controls"
+    Background="{DynamicResource PageSurfaceBrush}"
+    Foreground="{DynamicResource TextBrush}"
+    Loaded="Page_Loaded"
+    Unloaded="Page_Unloaded">
+    <UserControl.Resources>
+        <DataTemplate
+            x:Key="NodeContents">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition
+                        Width="*" />
+                    <ColumnDefinition
+                        Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel
+                    VerticalAlignment="Center">
+                    <TextBlock
+                        FontWeight="SemiBold"
+                        Text="{Binding Protocol}" />
+                    <TextBlock
+                        Margin="0,3,8,0"
+                        Foreground="{DynamicResource TextMutedBrush}"
+                        Text="{Binding Address}"
+                        TextTrimming="CharacterEllipsis"
+                        ToolTip="{Binding Address}" />
+                </StackPanel>
+                <StackPanel
+                    Grid.Column="1"
+                    VerticalAlignment="Center">
+                    <TextBlock
+                        HorizontalAlignment="Right"
+                        FontWeight="SemiBold"
+                        Text="{Binding Milliseconds, StringFormat={}{0} ms, TargetNullValue=—}" />
+                    <TextBlock
+                        Margin="0,3,0,0"
+                        HorizontalAlignment="Right">
+                        <TextBlock.Style>
+                            <Style
+                                TargetType="TextBlock">
+                                <Setter
+                                    Property="Text"
+                                    Value="{DynamicResource I18n.online.nodeUnchecked}" />
+                                <Setter
+                                    Property="Foreground"
+                                    Value="{DynamicResource TextMutedBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger
+                                        Binding="{Binding Status}"
+                                        Value="Checking">
+                                        <Setter
+                                            Property="Text"
+                                            Value="{DynamicResource I18n.online.nodeChecking}" />
+                                    </DataTrigger>
+                                    <DataTrigger
+                                        Binding="{Binding Status}"
+                                        Value="Reachable">
+                                        <Setter
+                                            Property="Text"
+                                            Value="{DynamicResource I18n.online.nodeReachable}" />
+                                        <Setter
+                                            Property="Foreground"
+                                            Value="{DynamicResource AccentTextBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger
+                                        Binding="{Binding Status}"
+                                        Value="Unreachable">
+                                        <Setter
+                                            Property="Text"
+                                            Value="{DynamicResource I18n.online.nodeUnreachable}" />
+                                        <Setter
+                                            Property="Foreground"
+                                            Value="{DynamicResource DangerTextBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger
+                                        Binding="{Binding Status}"
+                                        Value="SourceOnly">
+                                        <Setter
+                                            Property="Text"
+                                            Value="{DynamicResource I18n.online.nodeSourceOnly}" />
+                                        <Setter
+                                            Property="Foreground"
+                                            Value="{DynamicResource WarningTextBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger
+                                        Binding="{Binding Status}"
+                                        Value="Unsupported">
+                                        <Setter
+                                            Property="Text"
+                                            Value="{DynamicResource I18n.online.nodeUnsupported}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+    <ScrollViewer
+        VerticalScrollBarVisibility="Auto">
+        <StackPanel
+            Margin="{StaticResource FormPageContentMargin}">
+            <controls:LauncherCard
+                Header="{DynamicResource I18n.online.publicNodes}">
+                <StackPanel>
+                    <TextBlock
+                        Foreground="{DynamicResource TextMutedBrush}"
+                        Text="{DynamicResource I18n.online.publicNodesHint}"
+                        TextWrapping="Wrap" />
+                    <Button
+                        x:Name="RefreshButton"
+                        Margin="{StaticResource FormSectionSpacing}"
+                        HorizontalAlignment="Left"
+                        Click="Refresh_Click"
+                        Content="{DynamicResource I18n.online.refreshNodes}"
+                        Style="{StaticResource CompactActionButtonStyle}" />
+                    <ItemsControl
+                        x:Name="BuiltinList"
+                        Margin="{StaticResource FormSectionSpacing}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border
+                                    Style="{StaticResource InsetListRowStyle}">
+                                    <ContentPresenter
+                                        Content="{Binding}"
+                                        ContentTemplate="{StaticResource NodeContents}" />
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </controls:LauncherCard>
+            <controls:LauncherCard
+                Margin="{StaticResource FormSectionSpacing}"
+                Header="{DynamicResource I18n.online.customNodes}">
+                <StackPanel>
+                    <TextBlock
+                        Foreground="{DynamicResource TextMutedBrush}"
+                        Text="{DynamicResource I18n.online.customNodesHint}"
+                        TextWrapping="Wrap" />
+                    <ListBox
+                        x:Name="NodesList"
+                        Margin="{StaticResource FormSectionSpacing}"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                        ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                        ItemContainerStyle="{StaticResource SelectableListRowStyle}"
+                        ItemTemplate="{StaticResource NodeContents}"
+                        SelectionChanged="NodesList_SelectionChanged" />
+                    <WrapPanel
+                        Margin="{StaticResource FormSectionSpacing}">
+                        <Button
+                            x:Name="AddButton"
+                            Margin="0,0,8,6"
+                            Click="Add_Click"
+                            Content="{DynamicResource I18n.online.addNode}"
+                            Style="{StaticResource CompactActionButtonStyle}" />
+                        <Button
+                            x:Name="EditButton"
+                            Margin="0,0,8,6"
+                            Click="Edit_Click"
+                            Content="{DynamicResource I18n.online.editNode}"
+                            Style="{StaticResource CompactActionButtonStyle}" />
+                        <Button
+                            x:Name="RemoveButton"
+                            Margin="0,0,8,6"
+                            Click="Remove_Click"
+                            Content="{DynamicResource I18n.online.removeNode}"
+                            Style="{StaticResource CompactActionButtonStyle}" />
+                    </WrapPanel>
+                </StackPanel>
+            </controls:LauncherCard>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

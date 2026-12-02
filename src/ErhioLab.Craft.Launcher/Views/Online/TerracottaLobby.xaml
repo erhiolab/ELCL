@@ -1,0 +1,170 @@
+<UserControl
+    x:Class="ErhioLab.Craft.Launcher.Views.Online.TerracottaLobby"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:ErhioLab.Craft.Launcher.Controls"
+    Background="{DynamicResource PageSurfaceBrush}"
+    Foreground="{DynamicResource TextBrush}"
+    Loaded="Page_Loaded"
+    Unloaded="Page_Unloaded">
+    <ScrollViewer
+        VerticalScrollBarVisibility="Auto">
+        <StackPanel
+            Margin="{StaticResource FormPageContentMargin}">
+            <controls:LauncherCard
+                Header="{DynamicResource I18n.online.lobby}">
+                <StackPanel>
+                    <TextBlock
+                        Foreground="{DynamicResource TextMutedBrush}"
+                        Text="{DynamicResource I18n.online.intro}"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        Margin="{StaticResource FormSectionSpacing}"
+                        Foreground="{DynamicResource TextMutedBrush}"
+                        Text="{DynamicResource I18n.online.regionalHint}"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        x:Name="StatusText"
+                        Margin="{StaticResource FormSectionSpacing}"
+                        AutomationProperties.LiveSetting="Polite"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource AccentTextBrush}"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        x:Name="VersionText"
+                        Foreground="{DynamicResource TextMutedBrush}"
+                        TextWrapping="Wrap" />
+                    <ProgressBar
+                        x:Name="CoreProgressBar"
+                        Margin="0,9,0,0"
+                        Height="5"
+                        AutomationProperties.Name="{DynamicResource I18n.online.coreProgress}"
+                        Maximum="100"
+                        Visibility="Collapsed" />
+                    <TextBlock
+                        x:Name="CoreProgressText"
+                        Margin="0,5,0,0"
+                        Foreground="{DynamicResource TextMutedBrush}"
+                        Visibility="Collapsed" />
+                    <WrapPanel
+                        Margin="{StaticResource FormSectionSpacing}">
+                        <Button
+                            x:Name="StartButton"
+                            Margin="0,0,8,6"
+                            Click="Start_Click"
+                            Content="{DynamicResource I18n.online.startCore}"
+                            Style="{StaticResource CompactActionButtonStyle}" />
+                        <Button
+                            x:Name="WebButton"
+                            Margin="0,0,8,6"
+                            Click="Web_Click"
+                            Content="{DynamicResource I18n.online.web}"
+                            Style="{StaticResource CompactActionButtonStyle}" />
+                        <Button
+                            x:Name="LogButton"
+                            Margin="0,0,8,6"
+                            Click="Log_Click"
+                            Content="{DynamicResource I18n.online.logs}"
+                            Style="{StaticResource CompactActionButtonStyle}" />
+                        <Button
+                            x:Name="StopButton"
+                            Margin="0,0,8,6"
+                            Click="Stop_Click"
+                            Content="{DynamicResource I18n.online.stopCore}"
+                            Style="{StaticResource CompactActionButtonStyle}" />
+                    </WrapPanel>
+                </StackPanel>
+            </controls:LauncherCard>
+            <controls:LauncherCard
+                Margin="{StaticResource FormSectionSpacing}"
+                Header="{DynamicResource I18n.online.room}">
+                <StackPanel>
+                    <TextBlock
+                        Text="{DynamicResource I18n.online.player}" />
+                    <TextBox
+                        x:Name="PlayerBox"
+                        Margin="0,6,0,0"
+                        AutomationProperties.Name="{DynamicResource I18n.online.player}"
+                        MaxLength="64"
+                        Style="{StaticResource FormTextBoxStyle}" />
+                    <TextBlock
+                        Margin="{StaticResource FormSectionSpacing}"
+                        Text="{DynamicResource I18n.online.inviteInput}"
+                        TextWrapping="Wrap" />
+                    <TextBox
+                        x:Name="RoomBox"
+                        Margin="0,6,0,0"
+                        AutomationProperties.Name="{DynamicResource I18n.online.inviteCode}"
+                        MaxLength="512"
+                        Style="{StaticResource FormTextBoxStyle}" />
+                    <WrapPanel
+                        Margin="{StaticResource FormSectionSpacing}">
+                        <Button
+                            x:Name="HostButton"
+                            Margin="0,0,8,6"
+                            Click="Host_Click"
+                            Content="{DynamicResource I18n.online.host}"
+                            Style="{StaticResource CompactActionButtonStyle}" />
+                        <Button
+                            x:Name="JoinButton"
+                            Margin="0,0,8,6"
+                            Click="Join_Click"
+                            Content="{DynamicResource I18n.online.join}"
+                            Style="{StaticResource CompactActionButtonStyle}" />
+                        <Button
+                            x:Name="LeaveButton"
+                            Margin="0,0,8,6"
+                            Click="Leave_Click"
+                            Content="{DynamicResource I18n.online.leave}"
+                            Style="{StaticResource CompactActionButtonStyle}" />
+                    </WrapPanel>
+                </StackPanel>
+            </controls:LauncherCard>
+            <controls:LauncherCard
+                x:Name="SessionCard"
+                Margin="{StaticResource FormSectionSpacing}"
+                Header="{DynamicResource I18n.online.session}"
+                Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock
+                        x:Name="RoomStatusText"
+                        TextWrapping="Wrap" />
+                    <ItemsControl
+                        x:Name="PlayerList"
+                        Margin="0,6,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock
+                                    Margin="0,3,0,3"
+                                    Foreground="{DynamicResource TextMutedBrush}"
+                                    Text="{Binding}"
+                                    TextWrapping="Wrap" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <WrapPanel
+                        Margin="{StaticResource FormSectionSpacing}">
+                        <Button
+                            x:Name="CopyInviteButton"
+                            Margin="0,0,8,6"
+                            Click="CopyInvite_Click"
+                            Content="{DynamicResource I18n.online.copyInvite}"
+                            Style="{StaticResource CompactActionButtonStyle}" />
+                        <Button
+                            x:Name="CopyAddressButton"
+                            Margin="0,0,8,6"
+                            Click="CopyAddress_Click"
+                            Content="{DynamicResource I18n.online.copyAddress}"
+                            Style="{StaticResource CompactActionButtonStyle}" />
+                        <Button
+                            x:Name="QuickJoinButton"
+                            Margin="0,0,8,6"
+                            Click="QuickJoin_Click"
+                            Content="{DynamicResource I18n.online.quickJoin}"
+                            Style="{StaticResource CompactActionButtonStyle}" />
+                    </WrapPanel>
+                </StackPanel>
+            </controls:LauncherCard>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

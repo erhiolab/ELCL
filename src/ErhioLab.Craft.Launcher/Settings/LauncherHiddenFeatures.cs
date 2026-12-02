@@ -19,7 +19,8 @@ public enum LauncherHiddenFeatures
     VersionManagement = 1 << 11,
     FeatureVisibility = 1 << 12,
     LauncherSettings = 1 << 13,
+    Online = 1 << 14,
 
     All = Download | Settings | More | LaunchSettings | Personalization | DownloadSettings | OtherSettings | Debug
-          | About | Toolbox | Performance | VersionManagement | FeatureVisibility | LauncherSettings
+          | About | Toolbox | Performance | VersionManagement | FeatureVisibility | LauncherSettings | Online
 }

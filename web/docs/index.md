@@ -94,6 +94,7 @@ import { withBase } from 'vitepress'
         <a href="./launcher/download"><span>01</span><div><strong>安装 Minecraft 和 Java</strong><p>安装原版或选配 Forge、NeoForge、Fabric、Quilt、LiteLoader、OptiFine；缺少 Java 时可直接下载安装。</p></div><span aria-hidden="true">↗</span></a>
         <a href="./launcher/accounts"><span>02</span><div><strong>选一个账户</strong><p>添加离线账户或登录 Microsoft 账户，双击切换。Microsoft 账户还能预览皮肤和更换披风。</p></div><span aria-hidden="true">↗</span></a>
         <a href="./launcher/tasks"><span>03</span><div><strong>启动并查看任务</strong><p>多个游戏实例分别管理，实时日志按进程查看。遇到崩溃，可以查看本地分析与导出报告。</p></div><span aria-hidden="true">↗</span></a>
+        <a href="./launcher/online"><span>04</span><div><strong>叫上好友一起玩</strong><p>打开陶瓦联机，分享局域网世界，或用好友的邀请码加入。也可以管理常玩的 Minecraft 服务器。</p></div><span aria-hidden="true">↗</span></a>
       </div>
       <figure class="essentials-preview">
         <img :src="withBase('/showcase/settings.webp')" alt="游戏启动设置，包括窗口尺寸、进程优先级、内存分配和 Java 列表" width="1120" height="720" loading="lazy" decoding="async">

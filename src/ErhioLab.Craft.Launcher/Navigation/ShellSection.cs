@@ -6,6 +6,9 @@ internal enum ShellSection
     /// <summary>启动页.</summary>
     Launch,
 
+    /// <summary>联机页.</summary>
+    Online,
+
     /// <summary>下载页.</summary>
     Download,
 

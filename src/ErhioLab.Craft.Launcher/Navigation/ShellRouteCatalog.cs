@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using ErhioLab.Craft.Launcher.Views.Download;
 using ErhioLab.Craft.Launcher.Views.Launch;
 using ErhioLab.Craft.Launcher.Views.More;
+using ErhioLab.Craft.Launcher.Views.Online;
 using ErhioLab.Craft.Launcher.Views.Settings;
 using ErhioLab.Craft.Launcher.Views.Shared;
 using ErhioLab.Craft.Launcher.Views.Tasks;
@@ -180,9 +181,22 @@ internal static class ShellRouteCatalog
         moreSidebar.SelectionChanged += item => moreContent.Content = ReferenceEquals(item, toolboxItem) ? toolboxPage
             : ReferenceEquals(item, performanceItem) ? performancePage : aboutPage;
 
+        SectionSidebarItem lobbyItem = new("online.lobby", LauncherIcons.Globe);
+        SectionSidebarItem nodesItem = new("online.nodes", LauncherIcons.Server);
+        SectionSidebarItem serversItem = new("online.gameServers", LauncherIcons.VersionRelease, CanRefresh: true, ActionToolTipKey: "servers.refreshAll");
+        SectionSidebarView onlineSidebar = new(lobbyItem, nodesItem, serversItem);
+        var lobby = new TerracottaLobby();
+        var nodes = new Lazy<TerracottaNodesPage>(() => new TerracottaNodesPage());
+        var gameServers = new Lazy<TerracottaGameServers>(() => new TerracottaGameServers());
+        var onlineContent = new AnimatedPageHost(lobby);
+        onlineSidebar.SelectionChanged += item => onlineContent.Navigate(ReferenceEquals(item, nodesItem) ? nodes.Value
+            : ReferenceEquals(item, serversItem) ? gameServers.Value : lobby, back: ReferenceEquals(item, lobbyItem));
+        onlineSidebar.ActionRequested += item => { if (ReferenceEquals(item, serversItem) && gameServers.IsValueCreated) _ = gameServers.Value.RefreshAsync(); };
+
         return new Dictionary<ShellSection, ShellRoute>
         {
             [ShellSection.Launch] = new(310, new LaunchSidebarView(), new LaunchPage()),
+            [ShellSection.Online] = new(0, onlineSidebar, onlineContent),
             [ShellSection.Download] = new(0, downloadSidebar, downloadContent),
             [ShellSection.Settings] = new(0, settingsSidebar, settingsContent),
             [ShellSection.More] = new(0, moreSidebar, moreContent)

@@ -42,6 +42,7 @@ public partial class MainWindow
         bool downloadVisible = !features.IsHidden(LauncherHiddenFeatures.Download);
         bool versionManagementVisible = !features.IsHidden(LauncherHiddenFeatures.VersionManagement);
 
+        OnlineNavigation.Visibility = ToVisibility(!features.IsHidden(LauncherHiddenFeatures.Online));
         DownloadNavigation.Visibility = ToVisibility(downloadVisible);
         SettingsNavigation.Visibility = ToVisibility(settingsAvailable && !features.IsHidden(LauncherHiddenFeatures.Settings));
         MoreNavigation.Visibility = ToVisibility(moreAvailable && !features.IsHidden(LauncherHiddenFeatures.More));
@@ -59,7 +60,8 @@ public partial class MainWindow
             }, DispatcherPriority.Loaded);
     }
 
-    private bool HasExtraPrimaryPages => DownloadNavigation.Visibility == Visibility.Visible || SettingsNavigation.Visibility == Visibility.Visible || MoreNavigation.Visibility == Visibility.Visible;
+    private bool HasExtraPrimaryPages => OnlineNavigation.Visibility == Visibility.Visible || DownloadNavigation.Visibility == Visibility.Visible
+        || SettingsNavigation.Visibility == Visibility.Visible || MoreNavigation.Visibility == Visibility.Visible;
 
     private static Visibility ToVisibility(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
 }

@@ -284,6 +284,33 @@
                             </StackPanel>
                         </RadioButton>
                         <RadioButton
+                            x:Name="OnlineNavigation"
+                            GroupName="TopNavigation"
+                            Tag="Online"
+                            Checked="PrimaryNavigation_Checked"
+                            Style="{StaticResource TopNavigationStyle}">
+                            <StackPanel
+                                Orientation="Horizontal"
+                                VerticalAlignment="Center">
+                                <Path
+                                    Width="14"
+                                    Height="14"
+                                    VerticalAlignment="Center"
+                                    Data="{x:Static icons:LauncherIcons.Globe}"
+                                    Fill="Transparent"
+                                    Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                    StrokeThickness="1.2"
+                                    StrokeLineJoin="Round"
+                                    StrokeStartLineCap="Round"
+                                    StrokeEndLineCap="Round"
+                                    Stretch="Uniform" />
+                                <TextBlock
+                                    Margin="7,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Text="{DynamicResource I18n.mainWindow.online}" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton
                             x:Name="DownloadNavigation"
                             GroupName="TopNavigation"
                             Tag="Download"

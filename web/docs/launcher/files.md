@@ -19,6 +19,7 @@
 | `ELCL/cache/work/` | 安装、整合包及压缩日志查看的临时工作目录。正常结束后清理。 |
 | `ELCL/logs/Log1.txt` 至 `Log5.txt` | `Log1.txt` 是本次启动器日志，`Log2.txt` 至 `Log5.txt` 是历史日志。按 **F12** 显示默认隐藏的 **设置 → 调试** 后可查看。 |
 | `ELCL/logs/game/` | 每次游戏进程的独立输出日志。 |
+| `ELCL/terracotta/` | 按需安装的陶瓦核心、自定义联机节点和陶瓦运行日志。不是缓存，不随启动器配置导出。 |
 | `ELCL/installation-id` | 匿名统计使用的随机安装 ID。 |
 | `ELCL/consent.json` | 本机上一次同意的协议修订及 ELCL 版本、匿名统计选择和「今日人品」免责声明确认，不随配置导入或导出。 |
 

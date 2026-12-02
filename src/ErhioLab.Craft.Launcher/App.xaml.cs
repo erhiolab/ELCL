@@ -429,6 +429,7 @@ public partial class App
         _cacheMaintenance.Dispose();
         _fileActivation?.Dispose();
         _analytics?.Dispose();
+        Online.TerracottaSession.Shared.StopOnExit();
         try
         {
             DownloadEngine.DisposeAsync().AsTask().GetAwaiter().GetResult();
