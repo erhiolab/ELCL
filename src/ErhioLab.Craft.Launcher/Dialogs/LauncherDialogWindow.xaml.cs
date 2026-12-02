@@ -18,15 +18,15 @@ public partial class LauncherDialogWindow
         Loaded += (_, _) => DialogView.Open();
     }
 
-    internal void ConfigureDecision(string declineText, bool longForm)
+    internal void ConfigureDecision(string declineText, bool requireReading = false)
     {
         ShowInTaskbar = true;
-        if (longForm)
+        if (requireReading)
         {
             Width = Math.Min(650, SystemParameters.WorkArea.Width - 24);
             Height = Math.Min(520, SystemParameters.WorkArea.Height - 24);
         }
-        DialogView.ConfigureDecision(declineText, longForm);
+        DialogView.ConfigureDecision(declineText, requireReading);
     }
 
     internal void SetActions(IReadOnlyList<LauncherDialogAction> actions) => DialogView.SetActions(actions);

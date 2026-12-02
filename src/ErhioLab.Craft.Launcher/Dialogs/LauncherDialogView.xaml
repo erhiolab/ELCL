@@ -82,6 +82,8 @@
                         Height="*" />
                     <RowDefinition
                         Height="Auto" />
+                    <RowDefinition
+                        Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <TextBlock
@@ -100,6 +102,7 @@
                     x:Name="DialogScroll"
                     Grid.Row="2"
                     MaxHeight="260"
+                    ScrollChanged="DialogScroll_ScrollChanged"
                     VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <TextBlock
@@ -125,8 +128,25 @@
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
-                <WrapPanel
+                <StackPanel
+                    x:Name="AgreementReadingPanel"
                     Grid.Row="3"
+                    Margin="0,12,0,0"
+                    Visibility="Collapsed">
+                    <ProgressBar
+                        x:Name="AgreementProgress"
+                        Height="3"
+                        AutomationProperties.Name="{DynamicResource I18n.legal.agreementReadingProgress}"
+                        Maximum="100" />
+                    <TextBlock
+                        x:Name="AgreementReadingHint"
+                        Margin="0,7,0,0"
+                        AutomationProperties.LiveSetting="Polite"
+                        Foreground="{DynamicResource TextMutedBrush}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+                <WrapPanel
+                    Grid.Row="4"
                     Margin="0,24,0,0"
                     HorizontalAlignment="Right"
                     Orientation="Horizontal">
@@ -140,7 +160,17 @@
                         x:Name="ConfirmButton"
                         Click="ConfirmButton_Click"
                         Content="{DynamicResource I18n.common.gotIt}"
-                        Style="{StaticResource DialogButtonStyle}" />
+                        RenderTransformOrigin="0.5,0.5"
+                        Style="{StaticResource DialogButtonStyle}">
+                        <Button.RenderTransform>
+                            <TransformGroup>
+                                <ScaleTransform
+                                    x:Name="AgreementButtonScale" />
+                                <TranslateTransform
+                                    x:Name="AgreementButtonOffset" />
+                            </TransformGroup>
+                        </Button.RenderTransform>
+                    </Button>
                     <ItemsControl
                         x:Name="ExtraActions"
                         Visibility="Collapsed">

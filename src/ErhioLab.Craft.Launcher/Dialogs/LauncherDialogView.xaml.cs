@@ -27,10 +27,10 @@ public partial class LauncherDialogView
     /// <summary>主窗口尚未创建时隐藏周围的遮罩.</summary>
     internal void UseStandalonePresentation() => Backdrop.Visibility = Visibility.Collapsed;
 
-    internal void ConfigureDecision(string declineText, bool longForm)
+    internal void ConfigureDecision(string declineText, bool requireReading)
     {
         CancelButton.Content = declineText;
-        if (!longForm) return;
+        if (!requireReading) return;
         DialogCard.Width = double.NaN;
         DialogCard.MaxHeight = double.PositiveInfinity;
         DialogCard.Margin = new Thickness(10);
@@ -38,6 +38,7 @@ public partial class LauncherDialogView
         DialogCard.VerticalAlignment = VerticalAlignment.Stretch;
         DialogScroll.MaxHeight = double.PositiveInfinity;
         DialogMessage.SetResourceReference(ForegroundProperty, "TextBrush");
+        RequireAgreementReading();
     }
 
     /// <summary>填充本次提示的文字/按钮和等级颜色.</summary>
@@ -46,6 +47,7 @@ public partial class LauncherDialogView
         IReadOnlyList<LauncherDialogAction>? actions = null)
     {
         _closing = false;
+        ResetAgreementReading();
         _requiresConfirmation = requiresConfirmation;
         _inputValidator = inputValidator;
         InputPanel.Visibility = inputText is null ? Visibility.Collapsed : Visibility.Visible;
@@ -121,6 +123,11 @@ public partial class LauncherDialogView
                 InputBox.Focus();
                 InputBox.SelectAll();
             }
+            else if (_requiresAgreementReading)
+            {
+                DialogScroll.Focus();
+                UpdateAgreementReading();
+            }
             else if (_requiresConfirmation)
             {
                 CancelButton.Focus();
@@ -139,7 +146,10 @@ public partial class LauncherDialogView
             return;
         }
 
+        if (confirmed && !CanConfirmAgreement()) return;
+
         _closing = true;
+        StopAgreementWarnings();
         double backdropOpacity = Backdrop.Opacity;
         double cardOpacity = DialogCard.Opacity;
         Backdrop.BeginAnimation(OpacityProperty, null);

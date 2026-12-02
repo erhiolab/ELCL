@@ -50,7 +50,7 @@ public partial class App
         var dialog = new LauncherDialogWindow(LocalizationManager.Get("settings.startupConfigUnversioned"),
             string.Format(LocalizationManager.Get("settings.startupConfigResetPrompt"), path),
             LauncherDialogLevel.Warning, true, LocalizationManager.Get("settings.startupConfigReset"));
-        dialog.ConfigureDecision(LocalizationManager.Get("settings.exitLauncher"), longForm: false);
+        dialog.ConfigureDecision(LocalizationManager.Get("settings.exitLauncher"));
         return dialog.ShowDialog() == true;
     }
 

@@ -341,6 +341,12 @@
         x:Key="SecondaryActionStyle"
         TargetType="Button">
         <Setter
+            Property="controls:ButtonChrome.HoverBackground"
+            Value="{DynamicResource AccentHoverBrush}" />
+        <Setter
+            Property="controls:ButtonChrome.HoverBorderBrush"
+            Value="{DynamicResource AccentBrush}" />
+        <Setter
             Property="Height"
             Value="42" />
         <Setter
@@ -380,7 +386,8 @@
                         CornerRadius="6">
                         <Grid>
                             <Border
-                                Background="{DynamicResource AccentHoverBrush}"
+                                x:Name="HoverLayer"
+                                Background="{TemplateBinding controls:ButtonChrome.HoverBackground}"
                                 CornerRadius="5"
                                 Style="{StaticResource HoverLayerStyle}" />
                             <ContentPresenter
@@ -396,7 +403,7 @@
                             <Setter
                                 TargetName="Root"
                                 Property="BorderBrush"
-                                Value="{DynamicResource AccentBrush}" />
+                                Value="{Binding Path=(controls:ButtonChrome.HoverBorderBrush), RelativeSource={RelativeSource TemplatedParent}}" />
                         </Trigger>
                         <Trigger
                             Property="IsPressed"

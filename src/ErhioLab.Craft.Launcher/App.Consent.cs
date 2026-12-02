@@ -40,7 +40,8 @@ public partial class App
         try
         {
             LauncherConsent? consent = saved.Resolve(
-                () => AskConsent("legal.agreementTitle", ReadBundledAgreement(), "legal.acceptAgreement", "legal.declineAgreement", longForm: true),
+                LauncherVersion,
+                AskAgreement,
                 () => AskConsent("legal.analyticsTitle", LocalizationManager.Get("legal.analyticsQuestion"), "legal.acceptAnalytics", "legal.declineAnalytics"));
             if (consent is null)
             {
@@ -51,7 +52,7 @@ public partial class App
             if (consent != saved)
             {
                 store.Save(consent);
-                Logger.Information("Privacy", $"已保存用户选择: 协议版本={consent.AgreementRevision}, 匿名统计={consent.AnalyticsAllowed}.");
+                Logger.Information("Privacy", $"已保存用户选择: 协议修订={consent.AgreementRevision}, 启动器版本={consent.AcceptedLauncherVersion}, 匿名统计={consent.AnalyticsAllowed}.");
             }
 
             _consentStore = store;
@@ -70,10 +71,16 @@ public partial class App
         }
     }
 
-    private static bool AskConsent(string title, string body, string accept, string decline, bool longForm = false)
+    private static bool AskAgreement()
+    {
+        Logger.Information("Privacy", $"等待用户阅读并确认协议: 启动器版本={LauncherVersion}.");
+        return AskConsent("legal.agreementTitle", ReadBundledAgreement(), "legal.acceptAgreement", "legal.declineAgreement", requireReading: true);
+    }
+
+    private static bool AskConsent(string title, string body, string accept, string decline, bool requireReading = false)
     {
         var dialog = new LauncherDialogWindow(LocalizationManager.Get(title), body, LauncherDialogLevel.Information, true, LocalizationManager.Get(accept));
-        dialog.ConfigureDecision(LocalizationManager.Get(decline), longForm);
+        dialog.ConfigureDecision(LocalizationManager.Get(decline), requireReading);
         return dialog.ShowDialog() == true;
     }
 
