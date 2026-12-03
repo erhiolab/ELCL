@@ -3,37 +3,350 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:ErhioLab.Craft.Launcher.Controls"
+    xmlns:icons="clr-namespace:ErhioLab.Craft.Launcher.Icons"
+    xmlns:online="clr-namespace:ErhioLab.Craft.Launcher.Views.Online"
     Background="{DynamicResource PageSurfaceBrush}"
     Foreground="{DynamicResource TextBrush}"
     Loaded="Page_Loaded"
     Unloaded="Page_Unloaded">
+    <UserControl.Resources>
+        <Style
+            x:Key="LobbyPanelStyle"
+            TargetType="Border">
+            <Setter
+                Property="Background"
+                Value="{DynamicResource ControlSurfaceBrush}" />
+            <Setter
+                Property="CornerRadius"
+                Value="8" />
+            <Setter
+                Property="Padding"
+                Value="12" />
+        </Style>
+        <Style
+            x:Key="LobbyPrimaryButtonStyle"
+            TargetType="Button"
+            BasedOn="{StaticResource CompactActionButtonStyle}">
+            <Setter
+                Property="Background"
+                Value="{DynamicResource PrimaryActionSurfaceBrush}" />
+            <Setter
+                Property="BorderBrush"
+                Value="{DynamicResource AccentBrush}" />
+            <Setter
+                Property="Foreground"
+                Value="{DynamicResource AccentForegroundBrush}" />
+        </Style>
+        <Style
+            x:Key="LobbyHintStyle"
+            TargetType="TextBlock">
+            <Setter
+                Property="Foreground"
+                Value="{DynamicResource TextMutedBrush}" />
+            <Setter
+                Property="TextWrapping"
+                Value="Wrap" />
+        </Style>
+    </UserControl.Resources>
     <ScrollViewer
         VerticalScrollBarVisibility="Auto">
         <StackPanel
             Margin="{StaticResource FormPageContentMargin}">
             <controls:LauncherCard
-                Header="{DynamicResource I18n.online.lobby}">
+                x:Name="EntryCard"
+                Header="{DynamicResource I18n.online.room}">
+                <StackPanel>
+                    <WrapPanel>
+                        <TextBlock
+                            Text="{DynamicResource I18n.online.player}" />
+                        <TextBlock
+                            Margin="8,0,0,0"
+                            Style="{StaticResource LobbyHintStyle}"
+                            Text="{DynamicResource I18n.online.playerHint}" />
+                    </WrapPanel>
+                    <TextBox
+                        x:Name="PlayerBox"
+                        Margin="0,6,0,0"
+                        AutomationProperties.Name="{DynamicResource I18n.online.player}"
+                        AutomationProperties.HelpText="{DynamicResource I18n.online.playerHint}"
+                        MaxLength="64"
+                        Style="{StaticResource FormTextBoxStyle}" />
+                    <Grid
+                        Margin="{StaticResource FormSectionSpacing}"
+                        Grid.IsSharedSizeScope="True">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition
+                                Width="*" />
+                            <ColumnDefinition
+                                Width="12" />
+                            <ColumnDefinition
+                                Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border
+                            Style="{StaticResource LobbyPanelStyle}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition
+                                        Height="Auto"
+                                        SharedSizeGroup="LobbyActionIntro" />
+                                    <RowDefinition
+                                        Height="Auto" />
+                                    <RowDefinition
+                                        Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <StackPanel>
+                                    <TextBlock
+                                        FontWeight="SemiBold"
+                                        Text="{DynamicResource I18n.online.hostTitle}" />
+                                    <TextBlock
+                                        Margin="0,4,0,12"
+                                        Style="{StaticResource LobbyHintStyle}"
+                                        Text="{DynamicResource I18n.online.hostHint}" />
+                                </StackPanel>
+                                <StackPanel
+                                    Grid.Row="1">
+                                    <TextBlock
+                                        Text="{DynamicResource I18n.online.hostCode}" />
+                                    <TextBox
+                                        x:Name="HostRoomBox"
+                                        Margin="0,6,0,0"
+                                        AutomationProperties.Name="{DynamicResource I18n.online.hostCode}"
+                                        MaxLength="512"
+                                        Style="{StaticResource FormTextBoxStyle}" />
+                                </StackPanel>
+                                <Button
+                                    x:Name="HostButton"
+                                    Grid.Row="2"
+                                    Margin="0,12,0,0"
+                                    HorizontalAlignment="Left"
+                                    Click="Host_Click"
+                                    Content="{DynamicResource I18n.online.host}"
+                                    Style="{StaticResource LobbyPrimaryButtonStyle}" />
+                            </Grid>
+                        </Border>
+                        <Border
+                            Grid.Column="2"
+                            Style="{StaticResource LobbyPanelStyle}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition
+                                        Height="Auto"
+                                        SharedSizeGroup="LobbyActionIntro" />
+                                    <RowDefinition
+                                        Height="Auto" />
+                                    <RowDefinition
+                                        Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <StackPanel>
+                                    <TextBlock
+                                        FontWeight="SemiBold"
+                                        Text="{DynamicResource I18n.online.joinTitle}" />
+                                    <TextBlock
+                                        Margin="0,4,0,12"
+                                        Style="{StaticResource LobbyHintStyle}"
+                                        Text="{DynamicResource I18n.online.joinHint}" />
+                                </StackPanel>
+                                <StackPanel
+                                    Grid.Row="1">
+                                    <TextBlock
+                                        Text="{DynamicResource I18n.online.inviteCode}" />
+                                    <TextBox
+                                        x:Name="JoinRoomBox"
+                                        Margin="0,6,0,0"
+                                        AutomationProperties.Name="{DynamicResource I18n.online.inviteCode}"
+                                        MaxLength="512"
+                                        PreviewKeyDown="JoinRoomBox_PreviewKeyDown"
+                                        TextChanged="JoinRoomBox_TextChanged"
+                                        Style="{StaticResource FormTextBoxStyle}" />
+                                </StackPanel>
+                                <Button
+                                    x:Name="JoinButton"
+                                    Grid.Row="2"
+                                    Margin="0,12,0,0"
+                                    HorizontalAlignment="Left"
+                                    Click="Join_Click"
+                                    Content="{DynamicResource I18n.online.join}"
+                                    Style="{StaticResource LobbyPrimaryButtonStyle}" />
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </controls:LauncherCard>
+            <controls:LauncherCard
+                x:Name="SessionCard"
+                Header="{DynamicResource I18n.online.session}"
+                Visibility="Collapsed">
                 <StackPanel>
                     <TextBlock
-                        Foreground="{DynamicResource TextMutedBrush}"
-                        Text="{DynamicResource I18n.online.intro}"
+                        x:Name="RoomStatusText"
+                        AutomationProperties.LiveSetting="Polite"
+                        FontWeight="SemiBold"
                         TextWrapping="Wrap" />
-                    <TextBlock
+                    <Border
+                        x:Name="InvitePanel"
                         Margin="{StaticResource FormSectionSpacing}"
-                        Foreground="{DynamicResource TextMutedBrush}"
-                        Text="{DynamicResource I18n.online.regionalHint}"
-                        TextWrapping="Wrap" />
+                        Style="{StaticResource LobbyPanelStyle}">
+                        <DockPanel
+                            LastChildFill="True">
+                            <Button
+                                Margin="12,0,0,0"
+                                VerticalAlignment="Center"
+                                DockPanel.Dock="Right"
+                                Click="CopyInvite_Click"
+                                Content="{DynamicResource I18n.online.copyInvite}"
+                                Style="{StaticResource CompactActionButtonStyle}" />
+                            <StackPanel>
+                                <TextBlock
+                                    Style="{StaticResource LobbyHintStyle}"
+                                    Text="{DynamicResource I18n.online.inviteCode}" />
+                                <TextBlock
+                                    x:Name="InviteText"
+                                    FontWeight="SemiBold"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border
+                        x:Name="AddressPanel"
+                        Margin="{StaticResource FormSectionSpacing}"
+                        Style="{StaticResource LobbyPanelStyle}">
+                        <DockPanel
+                            LastChildFill="True">
+                            <Button
+                                Margin="12,0,0,0"
+                                VerticalAlignment="Center"
+                                DockPanel.Dock="Right"
+                                Click="CopyAddress_Click"
+                                Content="{DynamicResource I18n.online.copyAddress}"
+                                Style="{StaticResource CompactActionButtonStyle}" />
+                            <StackPanel>
+                                <TextBlock
+                                    Style="{StaticResource LobbyHintStyle}"
+                                    Text="{DynamicResource I18n.online.addressLabel}" />
+                                <TextBlock
+                                    x:Name="AddressText"
+                                    FontWeight="SemiBold"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <TextBlock
+                        x:Name="DifficultyText"
+                        Margin="0,8,0,0"
+                        Style="{StaticResource LobbyHintStyle}" />
+                    <WrapPanel
+                        Margin="{StaticResource FormSectionSpacing}">
+                        <Button
+                            x:Name="QuickJoinButton"
+                            Margin="0,0,8,0"
+                            Click="QuickJoin_Click"
+                            Content="{DynamicResource I18n.online.quickJoin}"
+                            Style="{StaticResource LobbyPrimaryButtonStyle}" />
+                        <Button
+                            x:Name="LeaveButton"
+                            Click="Leave_Click"
+                            Content="{DynamicResource I18n.online.leave}"
+                            Style="{StaticResource CompactActionButtonStyle}" />
+                    </WrapPanel>
+                </StackPanel>
+            </controls:LauncherCard>
+            <controls:LauncherCard
+                x:Name="PlayersCard"
+                Margin="{StaticResource FormSectionSpacing}"
+                Icon="{x:Static icons:LauncherIcons.User}"
+                Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock
+                        x:Name="NoPlayersText"
+                        Style="{StaticResource LobbyHintStyle}"
+                        Text="{DynamicResource I18n.online.noPlayers}" />
+                    <ItemsControl
+                        x:Name="PlayerList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate
+                                DataType="{x:Type online:TerracottaLobby+RoomPlayer}">
+                                <Border
+                                    Margin="0,0,0,6"
+                                    Padding="10,6"
+                                    Style="{StaticResource LobbyPanelStyle}">
+                                    <DockPanel
+                                        LastChildFill="True">
+                                        <Button
+                                            Margin="12,0,0,0"
+                                            VerticalAlignment="Center"
+                                            DockPanel.Dock="Right"
+                                            AutomationProperties.Name="{Binding CopyLabel}"
+                                            Click="CopyPlayer_Click"
+                                            Content="{DynamicResource I18n.online.copyPlayer}"
+                                            IsEnabled="{Binding CanCopy}"
+                                            Style="{StaticResource CompactActionButtonStyle}" />
+                                        <Border
+                                            Width="32"
+                                            Height="32"
+                                            Margin="0,0,10,0"
+                                            VerticalAlignment="Center"
+                                            Background="{DynamicResource AccentMutedBrush}"
+                                            CornerRadius="8"
+                                            DockPanel.Dock="Left">
+                                            <Viewbox
+                                                Width="15"
+                                                Height="15">
+                                                <Path
+                                                    Data="{x:Static icons:LauncherIcons.User}"
+                                                    Stroke="{DynamicResource AccentTextBrush}"
+                                                    StrokeLineJoin="Round"
+                                                    StrokeThickness="1.5" />
+                                            </Viewbox>
+                                        </Border>
+                                        <DockPanel
+                                            VerticalAlignment="Center"
+                                            LastChildFill="True">
+                                            <WrapPanel
+                                                Margin="8,0,0,0"
+                                                VerticalAlignment="Center"
+                                                DockPanel.Dock="Right">
+                                                <Border
+                                                    Style="{StaticResource InfoBadgeStyle}">
+                                                    <TextBlock
+                                                        Style="{StaticResource InfoBadgeTextStyle}"
+                                                        Text="{Binding Role}" />
+                                                </Border>
+                                                <Border
+                                                    Margin="6,0,0,0"
+                                                    Style="{StaticResource InfoBadgeStyle}"
+                                                    Visibility="{Binding LocalBadge}">
+                                                    <TextBlock
+                                                        Style="{StaticResource InfoBadgeTextStyle}"
+                                                        Text="{DynamicResource I18n.online.roleLocal}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontWeight="SemiBold"
+                                                Text="{Binding DisplayName}"
+                                                TextTrimming="CharacterEllipsis"
+                                                ToolTip="{Binding DisplayName}" />
+                                        </DockPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </controls:LauncherCard>
+            <controls:LauncherCard
+                Margin="{StaticResource FormSectionSpacing}"
+                Header="{DynamicResource I18n.online.coreTools}">
+                <StackPanel>
                     <TextBlock
                         x:Name="StatusText"
-                        Margin="{StaticResource FormSectionSpacing}"
                         AutomationProperties.LiveSetting="Polite"
                         FontWeight="SemiBold"
                         Foreground="{DynamicResource AccentTextBrush}"
                         TextWrapping="Wrap" />
                     <TextBlock
                         x:Name="VersionText"
-                        Foreground="{DynamicResource TextMutedBrush}"
-                        TextWrapping="Wrap" />
+                        Style="{StaticResource LobbyHintStyle}" />
                     <ProgressBar
                         x:Name="CoreProgressBar"
                         Margin="0,9,0,0"
@@ -44,13 +357,12 @@
                     <TextBlock
                         x:Name="CoreProgressText"
                         Margin="0,5,0,0"
-                        Foreground="{DynamicResource TextMutedBrush}"
+                        Style="{StaticResource LobbyHintStyle}"
                         Visibility="Collapsed" />
                     <WrapPanel
                         Margin="{StaticResource FormSectionSpacing}">
                         <Button
                             x:Name="StartButton"
-                            Margin="0,0,8,6"
                             Click="Start_Click"
                             Content="{DynamicResource I18n.online.startCore}"
                             Style="{StaticResource CompactActionButtonStyle}" />
@@ -68,101 +380,15 @@
                             Style="{StaticResource CompactActionButtonStyle}" />
                         <Button
                             x:Name="StopButton"
-                            Margin="0,0,8,6"
+                            Margin="0,0,0,6"
                             Click="Stop_Click"
                             Content="{DynamicResource I18n.online.stopCore}"
                             Style="{StaticResource CompactActionButtonStyle}" />
                     </WrapPanel>
-                </StackPanel>
-            </controls:LauncherCard>
-            <controls:LauncherCard
-                Margin="{StaticResource FormSectionSpacing}"
-                Header="{DynamicResource I18n.online.room}">
-                <StackPanel>
                     <TextBlock
-                        Text="{DynamicResource I18n.online.player}" />
-                    <TextBox
-                        x:Name="PlayerBox"
-                        Margin="0,6,0,0"
-                        AutomationProperties.Name="{DynamicResource I18n.online.player}"
-                        MaxLength="64"
-                        Style="{StaticResource FormTextBoxStyle}" />
-                    <TextBlock
-                        Margin="{StaticResource FormSectionSpacing}"
-                        Text="{DynamicResource I18n.online.inviteInput}"
-                        TextWrapping="Wrap" />
-                    <TextBox
-                        x:Name="RoomBox"
-                        Margin="0,6,0,0"
-                        AutomationProperties.Name="{DynamicResource I18n.online.inviteCode}"
-                        MaxLength="512"
-                        Style="{StaticResource FormTextBoxStyle}" />
-                    <WrapPanel
-                        Margin="{StaticResource FormSectionSpacing}">
-                        <Button
-                            x:Name="HostButton"
-                            Margin="0,0,8,6"
-                            Click="Host_Click"
-                            Content="{DynamicResource I18n.online.host}"
-                            Style="{StaticResource CompactActionButtonStyle}" />
-                        <Button
-                            x:Name="JoinButton"
-                            Margin="0,0,8,6"
-                            Click="Join_Click"
-                            Content="{DynamicResource I18n.online.join}"
-                            Style="{StaticResource CompactActionButtonStyle}" />
-                        <Button
-                            x:Name="LeaveButton"
-                            Margin="0,0,8,6"
-                            Click="Leave_Click"
-                            Content="{DynamicResource I18n.online.leave}"
-                            Style="{StaticResource CompactActionButtonStyle}" />
-                    </WrapPanel>
-                </StackPanel>
-            </controls:LauncherCard>
-            <controls:LauncherCard
-                x:Name="SessionCard"
-                Margin="{StaticResource FormSectionSpacing}"
-                Header="{DynamicResource I18n.online.session}"
-                Visibility="Collapsed">
-                <StackPanel>
-                    <TextBlock
-                        x:Name="RoomStatusText"
-                        TextWrapping="Wrap" />
-                    <ItemsControl
-                        x:Name="PlayerList"
-                        Margin="0,6,0,0">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock
-                                    Margin="0,3,0,3"
-                                    Foreground="{DynamicResource TextMutedBrush}"
-                                    Text="{Binding}"
-                                    TextWrapping="Wrap" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <WrapPanel
-                        Margin="{StaticResource FormSectionSpacing}">
-                        <Button
-                            x:Name="CopyInviteButton"
-                            Margin="0,0,8,6"
-                            Click="CopyInvite_Click"
-                            Content="{DynamicResource I18n.online.copyInvite}"
-                            Style="{StaticResource CompactActionButtonStyle}" />
-                        <Button
-                            x:Name="CopyAddressButton"
-                            Margin="0,0,8,6"
-                            Click="CopyAddress_Click"
-                            Content="{DynamicResource I18n.online.copyAddress}"
-                            Style="{StaticResource CompactActionButtonStyle}" />
-                        <Button
-                            x:Name="QuickJoinButton"
-                            Margin="0,0,8,6"
-                            Click="QuickJoin_Click"
-                            Content="{DynamicResource I18n.online.quickJoin}"
-                            Style="{StaticResource CompactActionButtonStyle}" />
-                    </WrapPanel>
+                        Margin="0,8,0,0"
+                        Style="{StaticResource LobbyHintStyle}"
+                        Text="{DynamicResource I18n.online.regionalHint}" />
                 </StackPanel>
             </controls:LauncherCard>
         </StackPanel>

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
 
 using Microsoft.Win32;
 
@@ -15,13 +16,12 @@ namespace ErhioLab.Craft.Launcher.Views.Online;
 
 public partial class TerracottaLobby
 {
+    private RoomPlayer[] _players = [];
+
     private void Render()
     {
         bool coreReady = _session.Current is not null;
         bool waiting = _state is null || _state.State == "waiting";
-        bool canEnter = !_busy && waiting;
-        var invite = HostInvite();
-        var address = GuestAddress();
         RenderStartupProgress();
         VersionText.Text = _meta is { } meta ? string.Format(CultureInfo.CurrentCulture, L("versionLine"), meta.Version, meta.EasyTierVersion, meta.Target) : "";
         VersionText.Visibility = _meta is null ? Visibility.Collapsed : Visibility.Visible;
@@ -29,16 +29,23 @@ public partial class TerracottaLobby
         StartButton.Visibility = coreReady ? Visibility.Collapsed : Visibility.Visible;
         WebButton.IsEnabled = LogButton.IsEnabled = StopButton.IsEnabled = !_busy && coreReady;
         WebButton.Visibility = LogButton.Visibility = StopButton.Visibility = coreReady ? Visibility.Visible : Visibility.Collapsed;
-        PlayerBox.IsEnabled = RoomBox.IsEnabled = HostButton.IsEnabled = JoinButton.IsEnabled = canEnter;
+        PlayerBox.IsEnabled = HostRoomBox.IsEnabled = JoinRoomBox.IsEnabled = HostButton.IsEnabled = CanEnterRoom;
+        UpdateJoinButton();
+        EntryCard.Visibility = waiting ? Visibility.Visible : Visibility.Collapsed;
         LeaveButton.IsEnabled = !_busy && coreReady && !waiting;
-        LeaveButton.Visibility = waiting ? Visibility.Collapsed : Visibility.Visible;
-        SessionCard.Visibility = waiting ? Visibility.Collapsed : Visibility.Visible;
-        CopyInviteButton.Visibility = invite is null ? Visibility.Collapsed : Visibility.Visible;
-        CopyAddressButton.Visibility = QuickJoinButton.Visibility = address is null ? Visibility.Collapsed : Visibility.Visible;
-        QuickJoinButton.IsEnabled = !_busy;
+        SessionCard.Visibility = PlayersCard.Visibility = waiting ? Visibility.Collapsed : Visibility.Visible;
+        UpdatePlayers(waiting ? null : _state);
 
-        if (_state is not { } state) return;
-        string status = state.State switch
+        if (waiting || _state is not { } state) return;
+        var invite = HostInvite();
+        var address = GuestAddress();
+        InvitePanel.Visibility = invite is null ? Visibility.Collapsed : Visibility.Visible;
+        InviteText.Text = invite ?? "";
+        AddressPanel.Visibility = QuickJoinButton.Visibility = address is null ? Visibility.Collapsed : Visibility.Visible;
+        AddressText.Text = address is null ? "" : state.Address ?? "";
+        QuickJoinButton.IsEnabled = !_busy && coreReady;
+
+        RoomStatusText.Text = state.State switch
         {
             "host-scanning" => L("hostScanning"),
             "host-starting" => L("hostStarting"),
@@ -49,21 +56,40 @@ public partial class TerracottaLobby
             "exception" => StateError(state),
             _ => L("waiting")
         };
-        var lines = new List<string> { status };
-        if (state.State != "exception" && state.Room is { Length: > 0 } room)
-            lines.Add(string.Format(CultureInfo.CurrentCulture, L("inviteLine"), room));
-        if (address is not null)
-            lines.Add(string.Format(CultureInfo.CurrentCulture, L("addressLine"), state.Address));
-        if (state.State.StartsWith("guest-", StringComparison.Ordinal) && Difficulty() is { } difficulty)
-            lines.Add(string.Format(CultureInfo.CurrentCulture, L("difficultyLine"), difficulty));
-        RoomStatusText.Text = string.Join(Environment.NewLine, lines);
-        PlayerList.ItemsSource = state.Profiles?.Where(profile => profile is not null).Select((profile, i) =>
+        string? difficulty = state.State.StartsWith("guest-", StringComparison.Ordinal) ? Difficulty() : null;
+        DifficultyText.Visibility = difficulty is null ? Visibility.Collapsed : Visibility.Visible;
+        DifficultyText.Text = difficulty is null ? "" : string.Format(CultureInfo.CurrentCulture, L("difficultyLine"), difficulty);
+    }
+
+    private void UpdatePlayers(TerracottaState? state)
+    {
+        var players = new List<RoomPlayer>();
+        if (state?.Profiles is { } profiles)
         {
-            string kind = profile.Kind switch { "HOST" => L("roleHost"), "LOCAL" => L("roleLocal"), _ => L("roleGuest") };
-            if (i == state.ProfileIndex && profile.Kind == "HOST") kind += " · " + L("roleLocal");
-            string name = string.IsNullOrWhiteSpace(profile.Name) ? L("anonymous") : profile.Name;
-            return string.Format(CultureInfo.CurrentCulture, L("memberLine"), name, kind, profile.Vendor ?? "—");
-        }).ToArray();
+            for (int index = 0; index < profiles.Length; index++)
+            {
+                if (profiles[index] is not { } profile) continue;
+                string? name = string.IsNullOrWhiteSpace(profile.Name) ? null : profile.Name;
+                bool isLocal = index == state.ProfileIndex || profile.Kind == "LOCAL";
+                bool isHost = profile.Kind == "HOST";
+                string display = name ?? L("anonymous");
+                string label = string.Format(CultureInfo.CurrentCulture, L("copyPlayerLabel"), display);
+                players.Add(new RoomPlayer(display, name, L(isHost ? "roleHost" : "roleGuest"), isLocal, label));
+            }
+        }
+
+        PlayersCard.Header = string.Format(CultureInfo.CurrentCulture, L("playerList"), players.Count);
+        NoPlayersText.Visibility = players.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        // 人员未变化时保留原来的行和按钮焦点.
+        if (_players.SequenceEqual(players)) return;
+        _players = players.ToArray();
+        PlayerList.ItemsSource = _players;
+    }
+
+    internal sealed record RoomPlayer(string DisplayName, string? Name, string Role, bool IsLocal, string CopyLabel)
+    {
+        public bool CanCopy => Name is not null;
+        public Visibility LocalBadge => IsLocal ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void RenderStartupProgress()
@@ -106,14 +132,18 @@ public partial class TerracottaLobby
 
     private void CopyInvite_Click(object sender, RoutedEventArgs e) => Copy(HostInvite());
     private void CopyAddress_Click(object sender, RoutedEventArgs e) => Copy(GuestAddress() is not null ? _state?.Address : null);
+    private void CopyPlayer_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: RoomPlayer player }) Copy(player.Name, "playerCopied");
+    }
 
-    private static void Copy(string? text)
+    private static void Copy(string? text, string success = "copied")
     {
         if (text is null) return;
         try
         {
             Clipboard.SetText(text);
-            LauncherToasts.Success(L("copied"));
+            LauncherToasts.Success(L(success));
         }
         catch (ExternalException error)
         {

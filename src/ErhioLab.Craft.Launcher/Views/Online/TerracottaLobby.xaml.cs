@@ -4,6 +4,8 @@ using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 
 using ErhioLab.Craft.Launcher.Dialogs;
@@ -164,12 +166,32 @@ public partial class TerracottaLobby
     private async void Host_Click(object sender, RoutedEventArgs e) => await RoomActionAsync(host: true);
     private async void Join_Click(object sender, RoutedEventArgs e) => await RoomActionAsync(host: false);
 
+    private void JoinRoomBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (JoinButton is not null) UpdateJoinButton();
+    }
+
+    private async void JoinRoomBox_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || !JoinButton.IsEnabled) return;
+        e.Handled = true;
+        await RoomActionAsync(host: false);
+    }
+
+    private bool CanEnterRoom => !_busy && (_state is null || _state.State == "waiting");
+
+    private void UpdateJoinButton() => JoinButton.IsEnabled = CanEnterRoom && !string.IsNullOrWhiteSpace(JoinRoomBox.Text);
+
     private Task RoomActionAsync(bool host)
     {
-        string room = RoomBox.Text.Trim();
+        if (!CanEnterRoom) return Task.CompletedTask;
+
+        var codeBox = host ? HostRoomBox : JoinRoomBox;
+        string room = codeBox.Text.Trim();
         if ((!host && room.Length == 0) || room.Any(char.IsControl))
         {
             LauncherToasts.Error(L("invalidRoom"));
+            codeBox.Focus();
             return Task.CompletedTask;
         }
 

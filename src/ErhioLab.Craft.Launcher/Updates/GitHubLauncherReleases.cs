@@ -1,7 +1,9 @@
 ﻿using System.IO;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using ErhioLab.Craft.Launcher.Core.Downloads;
@@ -12,12 +14,36 @@ namespace ErhioLab.Craft.Launcher.Updates;
 internal sealed class GitHubLauncherReleases(HttpClient http, DownloadManager downloads, DownloadOptions options)
 {
     private const string Repository = "ErhioLab/ELCL";
+    private const string RepositoryApi = "https://api.github.com/repos/" + Repository;
     internal const string ReleasesPage = "https://github.com/" + Repository + "/releases";
     private const string ChecksumName = "SHA256SUMS.txt";
     private const long MaxPackageSize = 512L * 1024 * 1024;
     private const int MaxChecksumSize = 64 * 1024;
+    private const int MaxFallbackCandidates = 5;
+    private static readonly string[] Distributions = ["framework-dependent", "self-contained"];
 
-    internal async Task<LauncherRelease?> FindLatestAsync(bool includePreviews, CancellationToken token)
+    internal async Task<LauncherRelease?> FindLatestAsync(Version current, bool includePreviews, string? distribution,
+        Action<Exception> reportFallbackFailure, CancellationToken token)
+    {
+        var listed = await FindListedAsync(includePreviews, distribution, token).ConfigureAwait(false);
+        if (listed is not null && listed.Version > current) return listed;
+
+        using var fallback = CancellationTokenSource.CreateLinkedTokenSource(token);
+        fallback.CancelAfter(TimeSpan.FromSeconds(8));
+        try
+        {
+            return await FindNewerByTagsAsync(current, includePreviews, distribution, fallback.Token).ConfigureAwait(false) is { } discovered
+                ? discovered with { FoundViaTag = true } : listed;
+        }
+        catch (Exception error) when (!token.IsCancellationRequested
+            && (error is HttpRequestException or IOException or InvalidDataException or JsonException or OperationCanceledException))
+        {
+            reportFallbackFailure(error);
+            return listed;
+        }
+    }
+
+    private async Task<LauncherRelease?> FindListedAsync(bool includePreviews, string? distribution, CancellationToken token)
     {
         LauncherRelease? best = null;
         const int pageSize = 100;
@@ -26,22 +52,68 @@ internal sealed class GitHubLauncherReleases(HttpClient http, DownloadManager do
             var releases = await FetchPageAsync(page, pageSize, token).ConfigureAwait(false);
             foreach (var item in releases)
             {
-                if (item.Draft || (!includePreviews && item.Prerelease) || !TryParseTag(item.Tag, out var version)
-                    || item.Prerelease != (version.Revision >= 0) || (best is not null && version <= best.Version))
+                if (CreateRelease(item, includePreviews) is not { } release || (best is not null && release.Version <= best.Version)
+                    || !HasChecksumManifest(release) || !PackageNames(release, distribution).Any())
                     continue;
-                best = new LauncherRelease(item.Tag!, version, item.Prerelease, item.Assets ?? []);
+                best = release;
             }
 
             if (releases.Length < pageSize) return best;
         }
     }
 
-    private async Task<ReleaseDto[]> FetchPageAsync(int page, int pageSize, CancellationToken token)
+    private async Task<LauncherRelease?> FindNewerByTagsAsync(Version current, bool includePreviews, string? distribution, CancellationToken token)
     {
-        var url = $"https://api.github.com/repos/{Repository}/releases?per_page={pageSize}&page={page}";
-        return await DownloadHttpPolicy.ExecuteAsync(requestToken => http.GetFromJsonAsync<ReleaseDto[]>(url, requestToken), options, token)
-                   .ConfigureAwait(false) ?? throw new InvalidDataException("GitHub Releases 返回了空响应.");
+        // 只查一页标签和少量候选, 标签本身不代表 Release 已发布.
+        var tags = await FetchArrayAsync<TagDto>($"{RepositoryApi}/tags?per_page=100", token).ConfigureAwait(false);
+        var candidates = new Dictionary<string, Version>(StringComparer.Ordinal);
+        foreach (var tag in tags)
+        {
+            if (TryParseTag(tag.Name, out var version) && version > current && (includePreviews || version.Revision < 0))
+                candidates.TryAdd(tag.Name!, version);
+        }
+
+        foreach (var candidate in candidates.OrderByDescending(item => item.Value).Take(MaxFallbackCandidates))
+        {
+            var item = await DownloadHttpPolicy.ExecuteAsync(requestToken => FetchTagReleaseAsync(candidate.Key, requestToken), options, token)
+                .ConfigureAwait(false);
+            if (item is not { PublishedAt: not null } || item.Tag != candidate.Key || CreateRelease(item, includePreviews) is not { } release
+                || !HasChecksumManifest(release)) continue;
+
+            var packages = PackageNames(release, distribution).ToArray();
+            if (packages.Length == 0) continue;
+            try
+            {
+                string manifest = await DownloadHttpPolicy.ExecuteAsync(requestToken => ReadChecksumManifestAsync(release, requestToken), options, token)
+                    .ConfigureAwait(false);
+                if (packages.Any(name => FindChecksum(manifest, name) is not null)) return release;
+            }
+            catch (HttpRequestException error) when (error.StatusCode is HttpStatusCode.NotFound)
+            {
+                // 附件可能仍未完成发布, 继续检查下一个候选.
+            }
+        }
+        return null;
     }
+
+    private async Task<ReleaseDto?> FetchTagReleaseAsync(string tag, CancellationToken token)
+    {
+        using var response = await http.GetAsync($"{RepositoryApi}/releases/tags/{tag}", token).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.NotFound) return null;
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<ReleaseDto>(token).ConfigureAwait(false);
+    }
+
+    private Task<ReleaseDto[]> FetchPageAsync(int page, int pageSize, CancellationToken token) =>
+        FetchArrayAsync<ReleaseDto>($"{RepositoryApi}/releases?per_page={pageSize}&page={page}", token);
+
+    private async Task<T[]> FetchArrayAsync<T>(string url, CancellationToken token) =>
+        await DownloadHttpPolicy.ExecuteAsync(requestToken => http.GetFromJsonAsync<T[]>(url, requestToken), options, token)
+            .ConfigureAwait(false) ?? throw new InvalidDataException("GitHub 返回了空列表.");
+
+    private static LauncherRelease? CreateRelease(ReleaseDto item, bool includePreviews) =>
+        !item.Draft && (includePreviews || !item.Prerelease) && TryParseTag(item.Tag, out var version) && item.Prerelease == (version.Revision >= 0)
+            ? new LauncherRelease(item.Tag!, version, item.Prerelease, item.Assets ?? []) : null;
 
     private static bool TryParseTag(string? tag, out Version version)
     {
@@ -54,9 +126,9 @@ internal sealed class GitHubLauncherReleases(HttpClient http, DownloadManager do
 
     internal async Task<string> DownloadAsync(LauncherRelease release, string distribution, string destination, CancellationToken token)
     {
-        string name = $"ELCL-{release.Version}-win-x64-{distribution}.exe";
-        var package = release.Assets.FirstOrDefault(asset => asset.Name == name && asset.Size is > 0 and <= MaxPackageSize);
-        if (package is null || !release.Assets.Any(asset => asset.Name == ChecksumName && asset.Size is > 0 and <= MaxChecksumSize))
+        string name = PackageName(release, distribution);
+        var package = FindPackage(release, name);
+        if (package is null || !HasChecksumManifest(release))
             throw new InvalidDataException($"Release {release.Tag} 缺少对应的更新文件或校验清单: {name}.");
 
         string expected = await DownloadHttpPolicy.ExecuteAsync(
@@ -72,11 +144,19 @@ internal sealed class GitHubLauncherReleases(HttpClient http, DownloadManager do
     }
 
     private async Task<string> GetChecksumAsync(LauncherRelease release, string name, CancellationToken token)
+        => FindChecksum(await ReadChecksumManifestAsync(release, token).ConfigureAwait(false), name)
+           ?? throw new InvalidDataException($"校验清单中找不到 {name} 的 SHA-256.");
+
+    private async Task<string> ReadChecksumManifestAsync(LauncherRelease release, CancellationToken token)
     {
         using var response = await http.GetAsync(AssetUrl(release, ChecksumName), HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
         await response.Content.LoadIntoBufferAsync(MaxChecksumSize, token).ConfigureAwait(false);
-        string text = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
+        return await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
+    }
+
+    private static string? FindChecksum(string text, string name)
+    {
         using var reader = new StringReader(text);
         while (reader.ReadLine() is { } line)
         {
@@ -84,8 +164,20 @@ internal sealed class GitHubLauncherReleases(HttpClient http, DownloadManager do
                 && IsSha256(line[..64])) return line[..64];
         }
 
-        throw new InvalidDataException($"校验清单中找不到 {name} 的 SHA-256.");
+        return null;
     }
+
+    private static bool HasChecksumManifest(LauncherRelease release) =>
+        release.Assets.Any(asset => asset is { Name: ChecksumName, State: "uploaded", Size: > 0 and <= MaxChecksumSize });
+
+    private static ReleaseAsset? FindPackage(LauncherRelease release, string name) =>
+        release.Assets.FirstOrDefault(asset => asset is { State: "uploaded", Size: > 0 and <= MaxPackageSize } && asset.Name == name);
+
+    private static string PackageName(LauncherRelease release, string distribution) => $"ELCL-{release.Version}-win-x64-{distribution}.exe";
+
+    private static IEnumerable<string> PackageNames(LauncherRelease release, string? distribution) =>
+        Distributions.Where(value => distribution is null || value == distribution).Select(value => PackageName(release, value))
+            .Where(name => FindPackage(release, name) is not null);
 
     internal static bool IsSha256(string value) => value.Length == 64 && value.All(Uri.IsHexDigit);
 
@@ -96,9 +188,16 @@ internal sealed class GitHubLauncherReleases(HttpClient http, DownloadManager do
         string? Tag,
         bool Draft,
         bool Prerelease,
+        [property: JsonPropertyName("published_at")]
+        DateTimeOffset? PublishedAt,
         ReleaseAsset[]? Assets);
+
+    private sealed record TagDto(string? Name);
 }
 
-internal sealed record LauncherRelease(string Tag, Version Version, bool IsPreview, ReleaseAsset[] Assets);
+internal sealed record LauncherRelease(string Tag, Version Version, bool IsPreview, ReleaseAsset[] Assets)
+{
+    internal bool FoundViaTag { get; init; }
+}
 
-internal sealed record ReleaseAsset(string Name, long Size);
+internal sealed record ReleaseAsset(string Name, long Size, string? State);

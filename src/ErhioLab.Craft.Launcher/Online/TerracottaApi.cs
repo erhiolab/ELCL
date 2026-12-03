@@ -8,11 +8,11 @@ namespace ErhioLab.Craft.Launcher.Online;
 
 internal sealed record TerracottaMetadata(
     [property: JsonPropertyName("version")]
-    string Version,
+    string? Version,
     [property: JsonPropertyName("compile_timestamp")]
     string? CompileTimestamp,
     [property: JsonPropertyName("easytier_version")]
-    string EasyTierVersion,
+    string? EasyTierVersion,
     [property: JsonPropertyName("yggdrasil_port")]
     int ScaffoldingPort,
     [property: JsonPropertyName("target_tuple")]
@@ -44,7 +44,7 @@ internal sealed record TerracottaState(
     [property: JsonPropertyName("profile_index")]
     int? ProfileIndex,
     [property: JsonPropertyName("profiles")]
-    TerracottaProfile[]? Profiles);
+    TerracottaProfile?[]? Profiles);
 
 internal sealed class TerracottaApi(int port)
 {

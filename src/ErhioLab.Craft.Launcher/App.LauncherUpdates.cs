@@ -43,7 +43,9 @@ public partial class App
             http.DefaultRequestHeaders.UserAgent.ParseAdd(LauncherHttpUserAgent.Value);
             http.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
             var source = new GitHubLauncherReleases(http, Downloads, LauncherDownloadPolicy.Capture());
-            var release = await source.FindLatestAsync(Settings.ReceiveLauncherPreviews, token);
+            var currentVersion = Version.Parse(LauncherVersion);
+            var release = await source.FindLatestAsync(currentVersion, Settings.ReceiveLauncherPreviews, LauncherUpdateInstaller.Distribution,
+                error => Logger.Error(LauncherUpdatesLog, "按标签补查更新失败, 保留发布列表的结果.", error), token);
             token.ThrowIfCancellationRequested();
 
             if (release is null || (release.IsPreview && !Settings.ReceiveLauncherPreviews))
@@ -53,7 +55,7 @@ public partial class App
                 return;
             }
 
-            int comparison = release.Version.CompareTo(Version.Parse(LauncherVersion));
+            int comparison = release.Version.CompareTo(currentVersion);
             if (comparison <= 0)
             {
                 Logger.Information(LauncherUpdatesLog, $"无需更新: 当前={LauncherVersion}, 渠道最新={release.Tag}.");
@@ -66,7 +68,7 @@ public partial class App
                 return;
             }
 
-            Logger.Information(LauncherUpdatesLog, $"发现启动器更新: {release.Tag}, 测试版={release.IsPreview}.");
+            Logger.Information(LauncherUpdatesLog, $"发现启动器更新: {release.Tag}, 测试版={release.IsPreview}, 来自标签补查={release.FoundViaTag}.");
             if (!manual && Settings.LauncherUpdates == LauncherUpdateMode.Disabled) return;
 
             bool canInstall = LauncherUpdateInstaller.CanInstall;

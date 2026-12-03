@@ -63,20 +63,10 @@ public partial class TerracottaNodesPage
         if (userInitiated) App.Logger.Information("Terracotta", $"开始检查联机节点, 数量={rows.Length}.");
         try
         {
-            await Task.WhenAll(rows.Select(async row =>
-            {
-                row.Update(new(NodeReachability.Checking));
-                await slots.WaitAsync(token);
-                try
-                {
-                    var result = await TerracottaNodeProbe.CheckAsync(row.Address, token);
-                    if (!token.IsCancellationRequested) row.Update(result);
-                }
-                finally
-                {
-                    slots.Release();
-                }
-            }));
+            var checks = new Task[rows.Length];
+            for (var index = 0; index < rows.Length; index++)
+                checks[index] = ProbeRowAsync(rows[index], slots, token);
+            await Task.WhenAll(checks);
             token.ThrowIfCancellationRequested();
             _lastCompleted = DateTimeOffset.UtcNow;
             if (userInitiated)
@@ -96,6 +86,21 @@ public partial class TerracottaNodesPage
         {
             if (ReferenceEquals(_probe, request)) _probe = null;
             UpdateButtons();
+        }
+    }
+
+    private static async Task ProbeRowAsync(TerracottaNodeRow row, SemaphoreSlim slots, CancellationToken token)
+    {
+        row.Update(new NodeProbeResult(NodeReachability.Checking));
+        await slots.WaitAsync(token);
+        try
+        {
+            var result = await TerracottaNodeProbe.CheckAsync(row.Address, token);
+            if (!token.IsCancellationRequested) row.Update(result);
+        }
+        finally
+        {
+            slots.Release();
         }
     }
 
