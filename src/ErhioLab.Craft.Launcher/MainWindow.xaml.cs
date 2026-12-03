@@ -9,6 +9,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
+using ErhioLab.Craft.Launcher.Bedrock;
 using ErhioLab.Craft.Launcher.Navigation;
 using ErhioLab.Craft.Launcher.Dialogs;
 using ErhioLab.Craft.Launcher.Icons;
@@ -76,23 +77,19 @@ public partial class MainWindow
         _versionSelectionPage = new VersionSelectionView();
         _versionSettingsPage = new VersionSettingsView();
         _versionSelectionRoute = new ShellRoute(260, _versionSelectionPage.Sidebar, _versionSelectionPage);
+        var launchSidebar = (LaunchSidebarView)_routes[ShellSection.Launch].Sidebar;
+        _versionSelectionPage.EditionChanged += () =>
+        {
+            UpdateModpackDropTarget();
+            launchSidebar.RefreshLaunchState();
+        };
         _versionSettingsRoute = new ShellRoute(0, _versionSettingsPage.Sidebar, _versionSettingsPage);
         InitializeVersionSettings();
         _versionSelectionPage.VersionChosen += OnVersionChosen;
-        _versionSelectionPage.VersionSelectionChanged += version =>
-        {
-            if (_routes[ShellSection.Launch].Sidebar is LaunchSidebarView sidebar)
-            {
-                sidebar.ShowSelectedVersion(version.Id);
-            }
-        };
-        _versionSelectionPage.VersionSelectionCleared += () =>
-        {
-            if (_routes[ShellSection.Launch].Sidebar is LaunchSidebarView sidebar)
-            {
-                sidebar.ClearSelectedVersion();
-            }
-        };
+        _versionSelectionPage.BedrockVersionChosen += OnBedrockVersionChosen;
+        _versionSelectionPage.BedrockSelectionChanged += launchSidebar.ShowSelectedBedrockVersion;
+        _versionSelectionPage.VersionSelectionChanged += _ => launchSidebar.RefreshLaunchState();
+        _versionSelectionPage.VersionSelectionCleared += launchSidebar.RefreshLaunchState;
         App.Tasks.Tasks.CollectionChanged += (_, _) => OnTasksChanged();
         LaunchNavigation.IsChecked = true;
         InitializeModpackImport();
@@ -326,11 +323,14 @@ public partial class MainWindow
     {
         if (!ReferenceEquals(_activeRoute, _versionSelectionRoute) || !_versionSelectionPage.IsVisible) return;
 
-        if (_routes[ShellSection.Launch].Sidebar is LaunchSidebarView sidebar)
-        {
-            sidebar.ShowSelectedVersion(version.Id);
-        }
+        CloseVersionSelection();
+    }
 
+    private void OnBedrockVersionChosen(BedrockInstalledPackage package)
+    {
+        if (!ReferenceEquals(_activeRoute, _versionSelectionRoute) || !_versionSelectionPage.IsVisible) return;
+
+        App.Logger.Information("Bedrock", $"已选择基岩版: {package.Name}, 包版本={package.PackageVersion}.");
         CloseVersionSelection();
     }
 
@@ -510,6 +510,7 @@ public partial class MainWindow
     {
         UpdateWindowClip();
         InitializeLauncherBackground();
+        _ = _versionSelectionPage.RestoreBedrockSelectionAsync();
         _navigationIndicatorReady = true;
         if (TopNavigationHost.IsVisible) MoveNavigationIndicator(_selectedNavigationButton ?? LaunchNavigation, false);
     }

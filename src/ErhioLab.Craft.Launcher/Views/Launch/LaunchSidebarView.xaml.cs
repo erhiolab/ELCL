@@ -1,5 +1,11 @@
+using System.ComponentModel;
+using System.IO;
+using System.Text.Json;
 using System.Windows;
+
+using ErhioLab.Craft.Launcher.Bedrock;
 using ErhioLab.Craft.Launcher.Localization;
+using ErhioLab.Craft.Launcher.Notifications;
 
 namespace ErhioLab.Craft.Launcher.Views.Launch;
 
@@ -7,6 +13,8 @@ namespace ErhioLab.Craft.Launcher.Views.Launch;
 public partial class LaunchSidebarView
 {
     private bool _downloadVisible = true;
+    private BedrockInstalledPackage? _bedrockSelection;
+    private bool _bedrockLaunchPending;
 
     /// <summary>初始化启动页侧栏.</summary>
     public LaunchSidebarView()
@@ -20,14 +28,10 @@ public partial class LaunchSidebarView
         LocalizationManager.Changed += (_, _) =>
         {
             RefreshAccount();
-            if (App.Settings.SelectedVersionId is { Length: > 0 } selectedVersionId) ShowSelectedVersion(selectedVersionId);
-            else ClearSelectedVersion();
+            RefreshLaunchState();
         };
         RefreshAccount();
-        if (App.Settings.SelectedVersionId is { Length: > 0 } id)
-        {
-            ShowSelectedVersion(id);
-        }
+        RefreshLaunchState();
     }
 
     private void RefreshAccount()
@@ -41,14 +45,30 @@ public partial class LaunchSidebarView
             : account.IsMicrosoft ? LocalizationManager.Get("launch.microsoftAccount") : LocalizationManager.Get("launch.offlineAccount");
     }
 
-    internal void ShowSelectedVersion(string id)
+    internal void ShowSelectedBedrockVersion(BedrockInstalledPackage? package)
     {
-        MainActionTitle.Text = id;
+        _bedrockSelection = package;
         RefreshLaunchState();
     }
 
-    private void RefreshLaunchState()
+    internal void RefreshLaunchState()
     {
+        if (App.Settings.IsBedrockSelected)
+        {
+            var bedrock = _bedrockSelection;
+            MainActionTitle.Text = bedrock is null ? LocalizationManager.Get("bedrock.title")
+                : string.Format(LocalizationManager.Get("bedrock.launchTitle"), bedrock.PackageVersion);
+            MainActionDescription.Text = bedrock is null ? LocalizationManager.Get("bedrock.noLaunchSelection")
+                : string.Format(LocalizationManager.Get("bedrock.clickToLaunch"), bedrock.Channel);
+            MainActionButton.Visibility = Visibility.Visible;
+            MainActionButton.IsEnabled = bedrock is not null && !_bedrockLaunchPending;
+            VersionSettingsButton.IsEnabled = false;
+            return;
+        }
+
+        _bedrockSelection = null;
+        MainActionTitle.Text = App.Settings.SelectedVersionId ?? LocalizationManager.Get("launch.downloadVersion");
+        MainActionButton.IsEnabled = true;
         VersionSettingsButton.IsEnabled = App.Settings.SelectedVersionPath is not null;
         MainActionButton.Visibility = _downloadVisible || App.Settings.SelectedVersionId is not null ? Visibility.Visible : Visibility.Collapsed;
         MainActionDescription.Text = LocalizationManager.Get(App.Settings.SelectedVersionId is not null
@@ -64,12 +84,6 @@ public partial class LaunchSidebarView
         RefreshLaunchState();
     }
 
-    internal void ClearSelectedVersion()
-    {
-        MainActionTitle.Text = LocalizationManager.Get("launch.downloadVersion");
-        RefreshLaunchState();
-    }
-
     private void AccountManagement_Click(object sender, RoutedEventArgs e)
     {
         if (Application.Current.MainWindow is MainWindow window)
@@ -80,6 +94,12 @@ public partial class LaunchSidebarView
 
     private async void DownloadVersion_Click(object sender, RoutedEventArgs e)
     {
+        if (App.Settings.IsBedrockSelected)
+        {
+            if (_bedrockSelection is { } bedrock) await StartBedrockAsync(bedrock);
+            return;
+        }
+
         if (App.Settings.SelectedVersionId is not null)
         {
             await App.GameLauncher.StartAsync();
@@ -90,6 +110,42 @@ public partial class LaunchSidebarView
         if (Application.Current.MainWindow is MainWindow window)
         {
             window.OpenDownloadPage();
+        }
+    }
+
+    private async Task StartBedrockAsync(BedrockInstalledPackage selected)
+    {
+        if (_bedrockLaunchPending) return;
+        _bedrockLaunchPending = true;
+        RefreshLaunchState();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        try
+        {
+            App.Logger.Information("Bedrock", $"检查准备启动的基岩版: {selected.Name}, 包版本={selected.PackageVersion}.");
+            var installed = await BedrockWindows.ListAsync(timeout.Token);
+            if (!App.Settings.IsBedrockSelected || _bedrockSelection?.Name != selected.Name) return;
+            var package = installed.FirstOrDefault(item => item.Name == selected.Name && item.CanLaunch);
+            if (package is null)
+            {
+                App.Logger.Warning("Bedrock", $"未找到可启动的基岩版: {selected.Name}.");
+                LauncherToasts.Error(LocalizationManager.Get("bedrock.selectionUnavailable"));
+                return;
+            }
+
+            _bedrockSelection = package;
+            BedrockWindows.Launch(package);
+            App.Logger.Information("Bedrock", $"已向 Windows 提交基岩版启动请求: {package.Name}, 包版本={package.PackageVersion}.");
+            LauncherToasts.Information(LocalizationManager.Get("bedrock.launchRequested"));
+        }
+        catch (Exception error) when (error is IOException or InvalidOperationException or Win32Exception or JsonException or OperationCanceledException)
+        {
+            App.Logger.Error("Bedrock", "基岩版启动请求失败.", error);
+            LauncherToasts.Error(LocalizationManager.Get("bedrock.launchFailed"));
+        }
+        finally
+        {
+            _bedrockLaunchPending = false;
+            RefreshLaunchState();
         }
     }
 

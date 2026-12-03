@@ -5,7 +5,7 @@
 <h1 align="center">ErhioLab Craft Launcher</h1>
 
 <p align="center"><strong>把每一次出发，留在自己的世界里。</strong></p>
-<p align="center">ELCL 是面向 Windows 的开源 Minecraft Java 版启动器。仓库同时维护可独立使用的 .NET 核心库 ELCLC。</p>
+<p align="center">ELCL 是面向 Windows 的开源 Minecraft 启动器，支持 Java 版与 Windows 基岩版。仓库同时维护可独立使用的 .NET 核心库 ELCLC。</p>
 
 <p align="center">
     <a href="https://github.com/erhiolab/ELCL/releases"><img src="https://img.shields.io/github/v/release/erhiolab/ELCL?style=flat-square&amp;label=Release" alt="GitHub Release" /></a>

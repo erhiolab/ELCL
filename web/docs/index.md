@@ -2,7 +2,7 @@
 layout: home
 markdownStyles: false
 title: ELCL · 把每一次出发，留在自己的世界里
-description: 面向 Windows 的开源 Minecraft Java 版启动器。安装游戏和社区资源，打理世界与版本，或用 ELCLC 构建自己的启动器。
+description: 面向 Windows 的开源 Minecraft 启动器，支持 Java 版与 Windows 基岩版。安装游戏和社区资源，打理世界与版本，或用 ELCLC 构建自己的启动器。
 ---
 
 <script setup>
@@ -21,7 +21,7 @@ import { withBase } from 'vitepress'
           <a class="home-action primary" href="https://github.com/erhiolab/ELCL/releases">下载 ELCL <span aria-hidden="true">↓</span></a>
           <a class="home-action secondary" href="./launcher/">使用指南 <span aria-hidden="true">↗</span></a>
         </div>
-        <p class="hero-meta">Windows x64 <span aria-hidden="true">／</span> Minecraft Java 版 <span aria-hidden="true">／</span> 开源</p>
+        <p class="hero-meta">Windows x64 <span aria-hidden="true">／</span> Java 版与基岩版 <span aria-hidden="true">／</span> 开源</p>
       </div>
       <figure class="hero-preview">
         <img :src="withBase('/showcase/launch.webp')" alt="ELCL 启动页：离线账户 Explorer、所选版本群山之间与山野夜景背景" width="1120" height="720" fetchpriority="high">

@@ -1,5 +1,6 @@
 using System.Globalization;
 
+using ErhioLab.Craft.Launcher.Bedrock;
 using ErhioLab.Craft.Launcher.Core.Downloads;
 using ErhioLab.Craft.Launcher.Localization;
 
@@ -120,6 +121,12 @@ public sealed record LauncherSettings
     /// <summary>当前选中版本的 JSON 标识符, 用于启动页展示.</summary>
     public string? SelectedVersionId { get; init; }
 
+    /// <summary>当前启动目标是否为 Windows 基岩版. Java 版的文件夹与版本选择仍独立保留.</summary>
+    public bool IsBedrockSelected { get; init; }
+
+    /// <summary>上次选择的基岩版包名称. 保存频道身份, 不绑定 Windows 可能更新的包版本号.</summary>
+    public string? LastBedrockPackageName { get; init; }
+
     /// <summary>最近一次抽取人品文案的本地日期与语言键, 保存在配置中.</summary>
     public DateOnly? DailyLuckDate { get; init; }
     public string? DailyLuckMessageKey { get; init; }
@@ -178,6 +185,7 @@ public sealed record LauncherSettings
             GameFolders = gameFolders,
             SelectedGameFolderPath = selectedFolderPath,
             SelectedVersionPath = selectedVersionPath,
+            LastBedrockPackageName = LastBedrockPackageName is BedrockCatalog.ReleaseName or BedrockCatalog.PreviewName ? LastBedrockPackageName : null,
             SelectedVersionId = string.IsNullOrWhiteSpace(SelectedVersionId) ? null : SelectedVersionId.Trim()[..Math.Min(SelectedVersionId.Trim().Length, 128)]
         };
     }

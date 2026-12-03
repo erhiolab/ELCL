@@ -26,6 +26,7 @@ internal static class ShellRouteCatalog
     {
         // 游戏与 Java 下载共用侧栏和缓动页面容器.
         SectionSidebarItem vanillaItem = new("sidebar.vanilla", LauncherIcons.VersionRelease, CanRefresh: true, ActionToolTipKey: "sidebar.refreshVanilla");
+        SectionSidebarItem bedrockItem = new("bedrock.title", LauncherIcons.VersionRelease, CanRefresh: true, ActionToolTipKey: "bedrock.refreshCatalog");
         SectionSidebarItem javaItem = new("javaDownload.title", LauncherIcons.Java, CanRefresh: true, ActionToolTipKey: "sidebar.refreshJava");
         SectionSidebarItem modsItem = new("mods.title", LauncherIcons.ModsAndResources, CanRefresh: true,
             ActionToolTipKey: "sidebar.refreshMods", GroupTitleKey: "mods.communitySettings");
@@ -40,8 +41,9 @@ internal static class ShellRouteCatalog
             [Entry(ModProjectKind.ShaderPack)] = ModProjectKind.ShaderPack
         };
         var resourcePages = new Dictionary<SectionSidebarItem, ModDownloadPage>();
-        SectionSidebarView downloadSidebar = new([vanillaItem, javaItem, ..resourceKinds.Keys]);
+        SectionSidebarView downloadSidebar = new([vanillaItem, bedrockItem, javaItem, ..resourceKinds.Keys]);
         VanillaVersionsPage versionList = new();
+        BedrockDownloadPage bedrockDownloads = new();
         JavaDownloadPage javaDownloads = new();
         AnimatedPageHost downloadContent = new(versionList);
         versionList.VersionSelected += version =>
@@ -66,10 +68,12 @@ internal static class ShellRouteCatalog
             return page;
         }
         downloadSidebar.SelectionChanged += item => downloadContent.Navigate(ReferenceEquals(item, javaItem) ? javaDownloads
+            : ReferenceEquals(item, bedrockItem) ? bedrockDownloads
             : resourceKinds.TryGetValue(item, out var kind) ? ResourcePage(item, kind) : versionList, back: ReferenceEquals(item, vanillaItem));
         downloadSidebar.ActionRequested += item =>
         {
             if (ReferenceEquals(item, javaItem)) javaDownloads.RefreshCatalogs();
+            else if (ReferenceEquals(item, bedrockItem)) bedrockDownloads.RefreshCatalog();
             else if (resourcePages.TryGetValue(item, out var page)) page.Refresh();
             else if (ReferenceEquals(item, vanillaItem)) versionList.RefreshVersions();
         };

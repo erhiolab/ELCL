@@ -35,6 +35,7 @@ internal static class ThirdPartyCatalog
                 Item("hmcl", "HMCL", "https://github.com/HMCL-dev/HMCL", "https://github.com/HMCL-dev/HMCL/blob/main/LICENSE"),
                 Item("terracotta", LocalizationManager.Get("about.terracottaName"), "https://github.com/burningtnt/Terracotta", "https://github.com/burningtnt/Terracotta/blob/v0.4.2/LICENSE"),
                 Item("mcaSelector", "MCA Selector", "https://github.com/Querz/mcaselector", "https://github.com/Querz/mcaselector/blob/master/LICENSE"),
+                Item("bedrockLauncher", "Bedrock Launcher", "https://github.com/BedrockLauncher/BedrockLauncher/tree/lite", "https://github.com/BedrockLauncher/BedrockLauncher/blob/lite/LICENSE"),
                 Item("prismLogo", L("prismLogoName"), "https://github.com/PrismLauncher/PrismLauncher", "https://github.com/PrismLauncher/PrismLauncher/blob/develop/COPYING.md"),
                 Item("creditImages", L("creditImagesName"), "https://github.com/ErhioLab/ELCL/tree/main/src/ErhioLab.Craft.Launcher/Assets/Credits", "https://github.com/ErhioLab/ELCL/blob/main/src/ErhioLab.Craft.Launcher/Assets/Credits/README.md")
             ]),

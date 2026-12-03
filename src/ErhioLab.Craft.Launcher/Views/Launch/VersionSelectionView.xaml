@@ -364,27 +364,98 @@
                             <TranslateTransform />
                         </Border.RenderTransform>
                     </Border>
-                    <ItemsControl
-                        x:Name="FolderList" />
+                    <StackPanel>
+                        <Grid>
+                            <Button
+                                x:Name="BedrockFolderEntry"
+                                Height="Auto"
+                                Margin="0,2"
+                                AutomationProperties.Name="{DynamicResource I18n.bedrock.title}"
+                                Click="BedrockFolder_Click"
+                                Cursor="Hand">
+                                <Button.Template>
+                                    <ControlTemplate
+                                        TargetType="Button">
+                                        <Border
+                                            Padding="22,8,40,8"
+                                            Background="Transparent"
+                                            CornerRadius="6">
+                                            <Grid>
+                                                <Border
+                                                    Margin="-22,-8,-40,-8"
+                                                    Background="{DynamicResource AccentMutedBrush}"
+                                                    CornerRadius="6"
+                                                    Style="{StaticResource VersionListHoverStyle}" />
+                                                <ContentPresenter />
+                                            </Grid>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <StackPanel>
+                                    <TextBlock
+                                        FontSize="{DynamicResource LabelFontSize}"
+                                        FontWeight="SemiBold"
+                                        Foreground="{DynamicResource TextBrush}"
+                                        Text="{DynamicResource I18n.bedrock.title}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        Margin="0,2,0,0"
+                                        FontSize="{DynamicResource SmallFontSize}"
+                                        Foreground="{DynamicResource TextMutedBrush}"
+                                        Text="{DynamicResource I18n.bedrock.windowsInstallations}"
+                                        TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Button>
+                            <Button
+                                x:Name="BedrockFolderRefresh"
+                                Width="26"
+                                Height="26"
+                                Margin="0,0,10,0"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="{DynamicResource I18n.bedrock.refreshInstalled}"
+                                Click="RefreshBedrockFolder_Click"
+                                Cursor="Hand"
+                                Style="{StaticResource SidebarResetButtonStyle}"
+                                ToolTip="{DynamicResource I18n.bedrock.refreshInstalled}"
+                                Visibility="Collapsed">
+                                <Path
+                                    Width="14"
+                                    Height="14"
+                                    Data="{x:Static icons:LauncherIcons.Refresh}"
+                                    Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                    StrokeThickness="1.5"
+                                    StrokeStartLineCap="Round"
+                                    StrokeEndLineCap="Round"
+                                    StrokeLineJoin="Round"
+                                    Stretch="Uniform" />
+                            </Button>
+                        </Grid>
+                        <ItemsControl
+                            x:Name="FolderList" />
+                    </StackPanel>
                 </Grid>
-                <TextBlock
-                    Margin="0,18,0,8"
-                    FontSize="{DynamicResource CaptionFontSize}"
-                    Foreground="{DynamicResource TextMutedBrush}"
-                    Text="{DynamicResource I18n.versionSelector.addOrImport}" />
-                <Button
-                    Height="34"
-                    HorizontalContentAlignment="Left"
-                    Click="AddFolder_Click"
-                    Content="{DynamicResource I18n.versionSelector.addExistingFolder}"
-                    Style="{StaticResource SecondaryActionStyle}" />
-                <Button
-                    Height="34"
-                    Margin="0,5,0,0"
-                    HorizontalContentAlignment="Left"
-                    Content="{DynamicResource I18n.versionSelector.importModpack}"
-                    Click="ImportModpack_Click"
-                    Style="{StaticResource SecondaryActionStyle}" />
+                <StackPanel
+                    x:Name="JavaFolderActions">
+                    <TextBlock
+                        Margin="0,18,0,8"
+                        FontSize="{DynamicResource CaptionFontSize}"
+                        Foreground="{DynamicResource TextMutedBrush}"
+                        Text="{DynamicResource I18n.versionSelector.addOrImport}" />
+                    <Button
+                        Height="34"
+                        HorizontalContentAlignment="Left"
+                        Click="AddFolder_Click"
+                        Content="{DynamicResource I18n.versionSelector.addExistingFolder}"
+                        Style="{StaticResource SecondaryActionStyle}" />
+                    <Button
+                        Height="34"
+                        Margin="0,5,0,0"
+                        HorizontalContentAlignment="Left"
+                        Content="{DynamicResource I18n.versionSelector.importModpack}"
+                        Click="ImportModpack_Click"
+                        Style="{StaticResource SecondaryActionStyle}" />
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
         <ScrollViewer
@@ -432,5 +503,8 @@
                 </Border>
             </StackPanel>
         </ScrollViewer>
+        <local:BedrockSelectionView
+            x:Name="BedrockVersions"
+            Visibility="Collapsed" />
     </Grid>
 </UserControl>

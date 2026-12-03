@@ -11,6 +11,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
+using ErhioLab.Craft.Launcher.Bedrock;
 using ErhioLab.Craft.Launcher.Core.Minecraft;
 using ErhioLab.Craft.Launcher.Dialogs;
 using ErhioLab.Craft.Launcher.Notifications;
@@ -25,7 +26,12 @@ namespace ErhioLab.Craft.Launcher.Views.Launch;
 public partial class VersionSelectionView
 {
     internal FrameworkElement Sidebar => FolderSidebar;
+    internal bool IsJavaEdition => !_showBedrock;
+    internal event Action? EditionChanged;
+    internal event Action<BedrockInstalledPackage?>? BedrockSelectionChanged;
+    internal event Action<BedrockInstalledPackage>? BedrockVersionChosen;
     private readonly ObservableCollection<FolderRow> _folders = [];
+    private bool _showBedrock;
     private int _scanVersion;
     private string? _displayedFolderPath;
     private double _savedVersionOffset;
@@ -55,6 +61,8 @@ public partial class VersionSelectionView
         FolderList.ItemTemplate = (DataTemplate)FindResource(new DataTemplateKey(typeof(FolderRow)));
         ViewLayout.Children.Remove(FolderSidebar);
         FolderList.ItemsSource = _folders;
+        BedrockVersions.SelectionChanged += package => BedrockSelectionChanged?.Invoke(package);
+        BedrockVersions.VersionChosen += package => BedrockVersionChosen?.Invoke(package);
         LocalizationManager.Changed += (_, _) =>
         {
             ReloadFolders();
@@ -83,6 +91,8 @@ public partial class VersionSelectionView
     {
         ++_scanVersion;
         ReloadFolders();
+        ShowEdition(App.Settings.IsBedrockSelected);
+        if (!IsJavaEdition) return;
         ShowFolder(_folders.FirstOrDefault(folder => folder.IsSelected));
         UpdateCachedSelection();
     }
@@ -94,10 +104,39 @@ public partial class VersionSelectionView
         {
             if (version != _scanVersion) return;
             MoveSelectedFolderHighlight(false);
-            VersionScroll.ScrollToVerticalOffset(_savedVersionOffset);
+            if (IsJavaEdition) VersionScroll.ScrollToVerticalOffset(_savedVersionOffset);
         }, DispatcherPriority.Loaded);
         if (version != _scanVersion) return;
-        await RefreshVersionsAsync();
+        if (IsJavaEdition) await RefreshVersionsAsync();
+        else await BedrockVersions.RefreshAsync();
+    }
+
+    internal Task RestoreBedrockSelectionAsync() => App.Settings.IsBedrockSelected ? BedrockVersions.RefreshAsync() : Task.CompletedTask;
+
+    private async void BedrockFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (!App.Settings.IsBedrockSelected && !App.UpdateSettings(App.Settings with { IsBedrockSelected = true })) return;
+        ShowEdition(bedrock: true);
+        BedrockVersions.RestoreKnownSelection();
+        await BedrockVersions.RefreshAsync();
+    }
+
+    private async void RefreshBedrockFolder_Click(object sender, RoutedEventArgs e) => await BedrockVersions.RefreshAsync();
+
+    private void ShowEdition(bool bedrock)
+    {
+        if (_showBedrock == bedrock) return;
+        if (bedrock) CancelPendingScan();
+        else BedrockVersions.CancelRefresh();
+        _showBedrock = bedrock;
+        JavaFolderActions.Visibility = VersionScroll.Visibility = bedrock ? Visibility.Collapsed : Visibility.Visible;
+        BedrockVersions.Visibility = bedrock ? Visibility.Visible : Visibility.Collapsed;
+        BedrockFolderRefresh.Visibility = BedrockVersions.Visibility;
+        FrameworkElement displayed = bedrock ? BedrockVersions : VersionScroll;
+        displayed.BeginAnimation(OpacityProperty, EaseOut(0, 1, 150));
+        EditionChanged?.Invoke();
+        if (bedrock) MoveSelectedFolderHighlight(true);
+        else VersionScroll.ScrollToVerticalOffset(_savedVersionOffset);
     }
 
     private void ReloadFolders()
@@ -138,23 +177,23 @@ public partial class VersionSelectionView
 
     private void MoveSelectedFolderHighlight(bool animate)
     {
-        FolderRow? selected = _folders.FirstOrDefault(folder => folder.IsSelected);
-        if (selected is null)
-        {
-            SelectedFolderHighlight.BeginAnimation(OpacityProperty, EaseOut(SelectedFolderHighlight.Opacity, 0, 140));
-            return;
-        }
-
         FolderListContainer.UpdateLayout();
-        if (FolderList.ItemContainerGenerator.ContainerFromItem(selected) is not { } item ||
-            FindChild<Border>(item, "FolderItem") is not { } rowBorder)
+        FrameworkElement row = BedrockFolderEntry;
+        if (IsJavaEdition)
         {
-            return;
+            if (_folders.FirstOrDefault(folder => folder.IsSelected) is not { } selected)
+            {
+                SelectedFolderHighlight.BeginAnimation(OpacityProperty, EaseOut(SelectedFolderHighlight.Opacity, 0, 140));
+                return;
+            }
+            if (FolderList.ItemContainerGenerator.ContainerFromItem(selected) is not { } item ||
+                FindChild<Border>(item, "FolderItem") is not { } rowBorder) return;
+            row = rowBorder;
         }
 
-        double targetY = rowBorder.TransformToAncestor(FolderListContainer).Transform(new Point(0, 0)).Y;
+        double targetY = row.TransformToAncestor(FolderListContainer).Transform(new Point(0, 0)).Y;
         TranslateTransform offset = (TranslateTransform)SelectedFolderHighlight.RenderTransform;
-        SelectedFolderHighlight.Height = rowBorder.ActualHeight;
+        SelectedFolderHighlight.Height = row.ActualHeight;
         if (!animate || SelectedFolderHighlight.Opacity < 0.5)
         {
             offset.BeginAnimation(TranslateTransform.YProperty, null);
@@ -171,8 +210,11 @@ public partial class VersionSelectionView
     {
         if (row.IsSelected && SamePath(App.Settings.SelectedGameFolderPath, row.Path))
         {
-            if (refreshSelected)
+            if (!IsJavaEdition || refreshSelected)
             {
+                if (App.Settings.IsBedrockSelected && !App.UpdateSettings(App.Settings with { IsBedrockSelected = false })) return;
+                ShowEdition(bedrock: false);
+                MoveSelectedFolderHighlight(true);
                 await RefreshVersionsAsync();
             }
 
@@ -183,7 +225,8 @@ public partial class VersionSelectionView
             {
                 SelectedGameFolderPath = row.Path,
                 SelectedVersionPath = null,
-                SelectedVersionId = null
+                SelectedVersionId = null,
+                IsBedrockSelected = false
             }))
         {
             return;
@@ -196,6 +239,7 @@ public partial class VersionSelectionView
             folder.IsSelected = ReferenceEquals(folder, row);
         }
 
+        ShowEdition(bedrock: false);
         MoveSelectedFolderHighlight(true);
 
         await RefreshVersionsAsync();
@@ -203,6 +247,7 @@ public partial class VersionSelectionView
 
     private async Task RefreshVersionsAsync()
     {
+        if (!IsJavaEdition) return;
         int version = ++_scanVersion;
         FolderRow? selected = _folders.FirstOrDefault(folder => folder.IsSelected);
         if (selected is not null && !SamePath(selected.Path, App.Settings.SelectedGameFolderPath))

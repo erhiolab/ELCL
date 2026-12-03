@@ -1,0 +1,288 @@
+<UserControl
+    x:Class="ErhioLab.Craft.Launcher.Views.Download.BedrockDownloadPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:ErhioLab.Craft.Launcher.Controls"
+    xmlns:data="clr-namespace:System.Windows.Data;assembly=PresentationFramework"
+    xmlns:icons="clr-namespace:ErhioLab.Craft.Launcher.Icons"
+    xmlns:local="clr-namespace:ErhioLab.Craft.Launcher.Views.Download"
+    Background="{DynamicResource PageSurfaceBrush}"
+    Loaded="Page_Loaded"
+    Unloaded="Page_Unloaded">
+    <UserControl.Resources>
+        <Style
+            x:Key="BedrockGroupHeaderStyle"
+            TargetType="ToggleButton"
+            BasedOn="{StaticResource CardExpanderHeaderStyle}">
+            <Setter
+                Property="Height"
+                Value="44" />
+            <Setter
+                Property="Padding"
+                Value="12,0" />
+            <Setter
+                Property="FontSize"
+                Value="{DynamicResource BodyFontSize}" />
+            <Style.Triggers>
+                <DataTrigger
+                    Binding="{Binding IsSearching, RelativeSource={RelativeSource AncestorType=local:BedrockDownloadPage}}"
+                    Value="True">
+                    <Setter
+                        Property="IsChecked"
+                        Value="True" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style
+            x:Key="BedrockVersionRowStyle"
+            TargetType="Border"
+            BasedOn="{StaticResource VersionListRowStyle}">
+            <Style.Triggers>
+                <DataTrigger
+                    Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                    Value="True">
+                    <Setter
+                        Property="Background"
+                        Value="{DynamicResource AccentMutedBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+    <Grid
+        Margin="{StaticResource FormPageContentMargin}">
+        <Grid.RowDefinitions>
+            <RowDefinition
+                Height="Auto" />
+            <RowDefinition
+                Height="Auto" />
+            <RowDefinition
+                Height="*" />
+            <RowDefinition
+                Height="Auto" />
+        </Grid.RowDefinitions>
+        <DockPanel
+            LastChildFill="True">
+            <ComboBox
+                x:Name="KindBox"
+                Width="168"
+                Height="42"
+                Margin="12,0,0,0"
+                AutomationProperties.HelpText="{DynamicResource I18n.bedrock.intro}"
+                AutomationProperties.Name="{DynamicResource I18n.bedrock.packageKind}"
+                DockPanel.Dock="Right"
+                SelectedIndex="0"
+                SelectionChanged="Kind_Changed"
+                Style="{StaticResource FormComboBoxStyle}"
+                ToolTip="{DynamicResource I18n.bedrock.intro}">
+                <ComboBoxItem
+                    Content="{DynamicResource I18n.bedrock.gdkOption}" />
+                <ComboBoxItem
+                    Content="{DynamicResource I18n.bedrock.uwpOption}" />
+            </ComboBox>
+            <Border
+                Height="42"
+                Style="{StaticResource PanelCardStyle}">
+                <Grid
+                    Margin="13,0,10,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition
+                            Width="24" />
+                        <ColumnDefinition
+                            Width="*" />
+                        <ColumnDefinition
+                            Width="28" />
+                    </Grid.ColumnDefinitions>
+                    <Path
+                        Width="15"
+                        Height="15"
+                        VerticalAlignment="Center"
+                        Data="{x:Static icons:LauncherIcons.Search}"
+                        Stroke="{DynamicResource TextMutedBrush}"
+                        StrokeThickness="1.5"
+                        StrokeStartLineCap="Round"
+                        StrokeEndLineCap="Round"
+                        StrokeLineJoin="Round"
+                        Stretch="Uniform" />
+                    <Grid
+                        Grid.Column="1">
+                        <TextBox
+                            x:Name="SearchBox"
+                            VerticalContentAlignment="Center"
+                            AutomationProperties.Name="{DynamicResource I18n.bedrock.search}"
+                            CaretBrush="{DynamicResource AccentBrush}"
+                            FontSize="{DynamicResource LabelFontSize}"
+                            Foreground="{DynamicResource TextBrush}"
+                            KeyDown="Search_KeyDown"
+                            Style="{StaticResource BareTextBoxStyle}"
+                            TextChanged="Search_Changed" />
+                        <TextBlock
+                            x:Name="SearchHint"
+                            VerticalAlignment="Center"
+                            Foreground="{DynamicResource TextMutedBrush}"
+                            IsHitTestVisible="False"
+                            Text="{DynamicResource I18n.bedrock.searchPlaceholder}" />
+                    </Grid>
+                    <Button
+                        x:Name="ClearSearchButton"
+                        Grid.Column="2"
+                        AutomationProperties.Name="{DynamicResource I18n.versionCatalog.clearSearch}"
+                        Click="ClearSearch_Click"
+                        Style="{StaticResource VersionActionStyle}"
+                        ToolTip="{DynamicResource I18n.versionCatalog.clearSearch}"
+                        Visibility="Collapsed">
+                        <Path
+                            Width="12"
+                            Height="12"
+                            Data="{x:Static icons:LauncherIcons.Close}"
+                            Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Control}}"
+                            StrokeThickness="1.5"
+                            StrokeStartLineCap="Round"
+                            StrokeEndLineCap="Round"
+                            StrokeLineJoin="Round"
+                            Stretch="Uniform" />
+                    </Button>
+                </Grid>
+            </Border>
+        </DockPanel>
+        <TextBlock
+            x:Name="StatusText"
+            Grid.Row="1"
+            Margin="2,10,2,8"
+            AutomationProperties.LiveSetting="Polite"
+            Foreground="{DynamicResource TextMutedBrush}"
+            TextWrapping="Wrap" />
+        <ListBox
+            x:Name="VersionsList"
+            Grid.Row="2"
+            Background="Transparent"
+            BorderThickness="0"
+            Padding="0"
+            ItemContainerStyle="{StaticResource PlainListBoxItemStyle}"
+            ScrollViewer.CanContentScroll="False"
+            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+            SelectionChanged="Version_Changed">
+            <ListBox.GroupStyle>
+                <GroupStyle>
+                    <GroupStyle.ContainerStyle>
+                        <Style
+                            TargetType="GroupItem">
+                            <Setter
+                                Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate
+                                        TargetType="GroupItem">
+                                        <Border
+                                            Margin="0,0,0,12"
+                                            Style="{StaticResource PanelCardStyle}">
+                                            <StackPanel>
+                                                <ToggleButton
+                                                    x:Name="GroupHeader"
+                                                    Click="GroupHeader_Click"
+                                                    Content="{TemplateBinding Content}"
+                                                    Loaded="GroupHeader_Loaded"
+                                                    Style="{StaticResource BedrockGroupHeaderStyle}">
+                                                    <ToggleButton.ContentTemplate>
+                                                        <DataTemplate
+                                                            DataType="{x:Type data:CollectionViewGroup}">
+                                                            <TextBlock
+                                                                VerticalAlignment="Center"
+                                                                Text="{Binding Name}" />
+                                                        </DataTemplate>
+                                                    </ToggleButton.ContentTemplate>
+                                                </ToggleButton>
+                                                <controls:AnimatedReveal
+                                                    Margin="12,0,8,0"
+                                                    IsExpanded="{Binding IsChecked, ElementName=GroupHeader}">
+                                                    <ItemsPresenter
+                                                        Margin="0,0,0,7" />
+                                                </controls:AnimatedReveal>
+                                            </StackPanel>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </GroupStyle.ContainerStyle>
+                </GroupStyle>
+            </ListBox.GroupStyle>
+            <ListBox.ItemTemplate>
+                <DataTemplate
+                    DataType="{x:Type local:BedrockDownloadRow}">
+                    <Border
+                        Style="{StaticResource BedrockVersionRowStyle}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="34" />
+                                <ColumnDefinition
+                                    Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border
+                                Grid.ColumnSpan="2"
+                                Margin="-8,0"
+                                Background="{DynamicResource AccentMutedBrush}"
+                                CornerRadius="6"
+                                Style="{StaticResource VersionListHoverStyle}" />
+                            <Path
+                                Grid.Column="0"
+                                Width="20"
+                                Height="20"
+                                VerticalAlignment="Center"
+                                Data="{Binding Icon}"
+                                Stroke="{DynamicResource AccentTextBrush}"
+                                StrokeEndLineCap="Round"
+                                StrokeLineJoin="Round"
+                                StrokeStartLineCap="Round"
+                                StrokeThickness="1.6"
+                                Stretch="Uniform" />
+                            <StackPanel
+                                Grid.Column="1"
+                                VerticalAlignment="Center">
+                                <TextBlock
+                                    FontSize="{DynamicResource BodyFontSize}"
+                                    FontWeight="Medium"
+                                    Foreground="{DynamicResource TextBrush}"
+                                    Text="{Binding VersionName}" />
+                                <TextBlock
+                                    Margin="0,2,0,0"
+                                    FontSize="{DynamicResource SmallFontSize}"
+                                    Foreground="{DynamicResource TextMutedBrush}"
+                                    Text="{Binding Description}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <Button
+            x:Name="InstallButton"
+            Grid.Row="3"
+            Width="150"
+            Height="44"
+            Margin="0,16,0,-8"
+            HorizontalAlignment="Center"
+            Click="Install_Click"
+            IsEnabled="False"
+            Style="{StaticResource PrimaryActionStyle}">
+            <StackPanel
+                Orientation="Horizontal">
+                <Path
+                    Width="17"
+                    Height="17"
+                    VerticalAlignment="Center"
+                    Data="{x:Static icons:LauncherIcons.Download}"
+                    Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Control}}"
+                    StrokeThickness="1.5"
+                    StrokeStartLineCap="Round"
+                    StrokeEndLineCap="Round"
+                    StrokeLineJoin="Round"
+                    Stretch="Uniform" />
+                <TextBlock
+                    Margin="9,0,0,0"
+                    VerticalAlignment="Center"
+                    FontSize="{DynamicResource BodyFontSize}"
+                    Text="{DynamicResource I18n.common.startDownload}" />
+            </StackPanel>
+        </Button>
+    </Grid>
+</UserControl>

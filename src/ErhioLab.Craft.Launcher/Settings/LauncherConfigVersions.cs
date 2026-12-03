@@ -26,11 +26,14 @@ internal static class LauncherConfigVersions
 
     // 版本 1 是起点. 每个迁移按文件类型和来源版本登记, 只升级一级.
     private static readonly FrozenDictionary<(LauncherDataKind Kind, int Version), Action<JsonObject>> Migrations =
-        FrozenDictionary<(LauncherDataKind, int), Action<JsonObject>>.Empty;
+        new Dictionary<(LauncherDataKind, int), Action<JsonObject>>
+        {
+            [(LauncherDataKind.Settings, 1)] = document => document[nameof(LauncherSettings.IsBedrockSelected)] = false
+        }.ToFrozenDictionary();
 
     private static (string Name, int Version, bool AllowUnversioned) Describe(LauncherDataKind kind) => kind switch
     {
-        LauncherDataKind.Settings => ("elcl-settings", 1, false),
+        LauncherDataKind.Settings => ("elcl-settings", 2, false),
         LauncherDataKind.Background => ("elcl-background", 1, true),
         LauncherDataKind.Accounts => ("elcl-accounts", 1, true),
         LauncherDataKind.SettingsBackup => ("elcl-settings-backup", 1, false),

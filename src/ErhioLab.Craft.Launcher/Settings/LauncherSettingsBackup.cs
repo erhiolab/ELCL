@@ -19,6 +19,7 @@ internal sealed record LauncherSettingsBackup([property: JsonRequired] LauncherS
                     {
                         if (type.Properties[i].Name is nameof(LauncherSettings.GameFolders) or nameof(LauncherSettings.SelectedGameFolderPath)
                             or nameof(LauncherSettings.SelectedVersionPath) or nameof(LauncherSettings.SelectedVersionId)
+                            or nameof(LauncherSettings.IsBedrockSelected) or nameof(LauncherSettings.LastBedrockPackageName)
                             or nameof(LauncherSettings.DailyLuckDate)
                             or nameof(LauncherSettings.DailyLuckMessageKey) or nameof(LauncherSettings.ZeroDownloadThreadsEggShown))
                             type.Properties.RemoveAt(i);
@@ -34,6 +35,8 @@ internal sealed record LauncherSettingsBackup([property: JsonRequired] LauncherS
         SelectedGameFolderPath = local.SelectedGameFolderPath,
         SelectedVersionPath = local.SelectedVersionPath,
         SelectedVersionId = local.SelectedVersionId,
+        IsBedrockSelected = local.IsBedrockSelected,
+        LastBedrockPackageName = local.LastBedrockPackageName,
         DailyLuckDate = local.DailyLuckDate,
         DailyLuckMessageKey = local.DailyLuckMessageKey,
         ZeroDownloadThreadsEggShown = local.ZeroDownloadThreadsEggShown

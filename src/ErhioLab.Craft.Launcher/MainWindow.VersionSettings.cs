@@ -37,8 +37,7 @@ public partial class MainWindow
             if (selecting) await _versionSelectionPage.ReloadAsync();
             if (_routes[ShellSection.Launch].Sidebar is LaunchSidebarView sidebar)
             {
-                if (App.Settings.SelectedVersionId is { } id) sidebar.ShowSelectedVersion(id);
-                else sidebar.ClearSelectedVersion();
+                sidebar.RefreshLaunchState();
             }
         };
     }
@@ -47,7 +46,7 @@ public partial class MainWindow
     {
         string? path = App.Settings.SelectedVersionPath;
         string? game = App.Settings.SelectedGameFolderPath;
-        if (path is null || game is null || App.FeatureVisibility.IsHidden(LauncherHiddenFeatures.VersionManagement)
+        if (App.Settings.IsBedrockSelected || path is null || game is null || App.FeatureVisibility.IsHidden(LauncherHiddenFeatures.VersionManagement)
             || !ReferenceEquals(_activeRoute, _routes[ShellSection.Launch])) return;
         int routeVersion = _routeVersion;
         try

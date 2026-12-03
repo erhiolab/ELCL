@@ -1,0 +1,169 @@
+<UserControl
+    x:Class="ErhioLab.Craft.Launcher.Views.Launch.BedrockSelectionView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:ErhioLab.Craft.Launcher.Views.Launch"
+    Foreground="{DynamicResource TextBrush}">
+    <ScrollViewer
+        VerticalScrollBarVisibility="Auto">
+        <StackPanel
+            Margin="{StaticResource FormPageContentMargin}">
+            <Border
+                Padding="20,14"
+                Style="{StaticResource PanelCardStyle}">
+                <TextBlock
+                    FontSize="17"
+                    FontWeight="SemiBold"
+                    Text="{DynamicResource I18n.bedrock.installed}"
+                    TextTrimming="CharacterEllipsis" />
+            </Border>
+            <Border
+                Margin="{StaticResource FormSectionSpacing}"
+                Padding="12">
+                <Border.Style>
+                    <Style
+                        TargetType="Border"
+                        BasedOn="{StaticResource PanelCardStyle}">
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition
+                                        Binding="{Binding HasItems, ElementName=InstalledList}"
+                                        Value="False" />
+                                    <Condition
+                                        Binding="{Binding Text, ElementName=StatusText}"
+                                        Value="" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter
+                                    Property="Visibility"
+                                    Value="Collapsed" />
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <StackPanel>
+                    <ListBox
+                        x:Name="InstalledList"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                        SelectionChanged="Version_Changed">
+                        <ListBox.ItemContainerStyle>
+                            <Style
+                                TargetType="ListBoxItem"
+                                BasedOn="{StaticResource PlainListBoxItemStyle}">
+                                <Setter
+                                    Property="IsEnabled"
+                                    Value="{Binding Package.CanLaunch}" />
+                                <Style.Triggers>
+                                    <Trigger
+                                        Property="IsEnabled"
+                                        Value="False">
+                                        <Setter
+                                            Property="Opacity"
+                                            Value="0.5" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate
+                                DataType="{x:Type local:BedrockSelectionView+BedrockVersionRow}">
+                                <Border
+                                    Style="{StaticResource VersionListRowStyle}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition
+                                                Width="34" />
+                                            <ColumnDefinition
+                                                Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border
+                                            Grid.ColumnSpan="2"
+                                            Margin="-8,0"
+                                            Background="{DynamicResource AccentMutedBrush}"
+                                            CornerRadius="6"
+                                            IsHitTestVisible="False">
+                                            <Border.Style>
+                                                <Style
+                                                    TargetType="Border">
+                                                    <Setter
+                                                        Property="Opacity"
+                                                        Value="0" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger
+                                                            Binding="{Binding IsSelected}"
+                                                            Value="True">
+                                                            <Setter
+                                                                Property="Opacity"
+                                                                Value="1" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                        </Border>
+                                        <Border
+                                            Grid.Column="0"
+                                            Grid.ColumnSpan="2"
+                                            Margin="-8,0"
+                                            Background="{DynamicResource AccentMutedBrush}"
+                                            CornerRadius="6"
+                                            Style="{StaticResource VersionListHoverStyle}" />
+                                        <Path
+                                            Grid.Column="0"
+                                            Width="20"
+                                            Height="20"
+                                            VerticalAlignment="Center"
+                                            Data="{Binding Package.Icon}"
+                                            Stroke="{DynamicResource AccentTextBrush}"
+                                            StrokeEndLineCap="Round"
+                                            StrokeLineJoin="Round"
+                                            StrokeStartLineCap="Round"
+                                            StrokeThickness="1.6"
+                                            Stretch="Uniform" />
+                                        <StackPanel
+                                            Grid.Column="1"
+                                            VerticalAlignment="Center">
+                                            <TextBlock
+                                                FontSize="{DynamicResource BodyFontSize}"
+                                                FontWeight="Medium"
+                                                Foreground="{DynamicResource TextBrush}"
+                                                Text="{Binding Package.Channel}" />
+                                            <TextBlock
+                                                Margin="0,2,0,0"
+                                                FontSize="{DynamicResource SmallFontSize}"
+                                                Foreground="{DynamicResource TextMutedBrush}"
+                                                Text="{Binding Package.Description}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock
+                        x:Name="StatusText"
+                        Margin="0,4"
+                        AutomationProperties.LiveSetting="Polite"
+                        Foreground="{DynamicResource TextMutedBrush}"
+                        TextAlignment="Center"
+                        TextWrapping="Wrap">
+                        <TextBlock.Style>
+                            <Style
+                                TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <Trigger
+                                        Property="Text"
+                                        Value="">
+                                        <Setter
+                                            Property="Visibility"
+                                            Value="Collapsed" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

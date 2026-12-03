@@ -50,6 +50,7 @@ export default defineConfig({
                         { text: "导入整合包", link: "/launcher/modpacks" },
                         { text: "导出整合包", link: "/launcher/modpack-export" },
                         { text: "下载与安装", link: "/launcher/download" },
+                        { text: "下载与启动基岩版", link: "/launcher/bedrock" },
                         { text: "下载 Java", link: "/launcher/java-downloads" },
                         { text: "获取社区资源", link: "/launcher/mods" },
                         { text: "启动游戏", link: "/launcher/launch" },
