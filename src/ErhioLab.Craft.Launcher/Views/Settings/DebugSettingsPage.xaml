@@ -4,8 +4,13 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:ErhioLab.Craft.Launcher.Controls"
     xmlns:local="clr-namespace:ErhioLab.Craft.Launcher.Views.Settings"
-    Background="{DynamicResource PageSurfaceBrush}">
+    Background="{DynamicResource PageSurfaceBrush}"
+    Foreground="{DynamicResource TextBrush}"
+    Loaded="InterfaceTools_Loaded"
+    Unloaded="InterfaceTools_Unloaded">
     <ScrollViewer
+        x:Name="DebugScroll"
+        ScrollChanged="DebugScroll_ScrollChanged"
         VerticalScrollBarVisibility="Auto">
         <StackPanel
             Margin="{StaticResource FormPageContentMargin}">
@@ -120,6 +125,185 @@
                             Click="ToastStressButton_Click"
                             Content="{DynamicResource I18n.debug.performanceTest}"
                             Style="{StaticResource SecondaryActionStyle}" />
+                    </WrapPanel>
+                </StackPanel>
+            </controls:LauncherCard>
+            <controls:LauncherCard
+                Margin="{StaticResource FormSectionSpacing}"
+                Header="{DynamicResource I18n.debug.controlPreview}">
+                <StackPanel>
+                    <TextBlock
+                        Foreground="{DynamicResource TextMutedBrush}"
+                        Text="{DynamicResource I18n.debug.controlPreviewDescription}"
+                        TextWrapping="Wrap" />
+                    <WrapPanel
+                        Margin="{StaticResource FormSectionSpacing}">
+                        <CheckBox
+                            x:Name="PreviewEnabled"
+                            Margin="0,0,16,0"
+                            VerticalAlignment="Center"
+                            Content="{DynamicResource I18n.debug.previewEnabled}"
+                            IsChecked="True"
+                            Style="{StaticResource FormCheckBoxStyle}" />
+                        <Button
+                            Click="ResetPreview_Click"
+                            Content="{DynamicResource I18n.debug.resetPreview}"
+                            Style="{StaticResource PageActionButtonStyle}" />
+                    </WrapPanel>
+                    <StackPanel
+                        IsEnabled="{Binding IsChecked, ElementName=PreviewEnabled}">
+                        <Grid
+                            Style="{StaticResource FormFollowingSettingRowStyle}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="155" />
+                                <ColumnDefinition
+                                    Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{DynamicResource I18n.debug.previewInput}" />
+                            <TextBox
+                                x:Name="PreviewText"
+                                Grid.Column="1"
+                                AutomationProperties.Name="{DynamicResource I18n.debug.previewInput}"
+                                Style="{StaticResource FormTextBoxStyle}" />
+                        </Grid>
+                        <Grid
+                            Style="{StaticResource FormFollowingSettingRowStyle}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="155" />
+                                <ColumnDefinition
+                                    Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{DynamicResource I18n.debug.previewSelector}" />
+                            <ComboBox
+                                x:Name="PreviewSelector"
+                                Grid.Column="1"
+                                AutomationProperties.Name="{DynamicResource I18n.debug.previewSelector}"
+                                SelectedIndex="0"
+                                Style="{StaticResource FormComboBoxStyle}">
+                                <ComboBoxItem
+                                    Content="{DynamicResource I18n.debug.previewOptionShort}" />
+                                <ComboBoxItem
+                                    Content="{DynamicResource I18n.debug.previewOptionLong}" />
+                                <ComboBoxItem
+                                    Content="{DynamicResource I18n.debug.previewOptionDisabled}"
+                                    IsEnabled="False" />
+                            </ComboBox>
+                        </Grid>
+                        <Grid
+                            Style="{StaticResource FormFollowingSettingRowStyle}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="155" />
+                                <ColumnDefinition
+                                    Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{DynamicResource I18n.debug.previewProgress}" />
+                            <StackPanel
+                                Grid.Column="1">
+                                <Slider
+                                    x:Name="PreviewProgressSlider"
+                                    AutomationProperties.Name="{DynamicResource I18n.debug.previewProgress}"
+                                    Maximum="100"
+                                    SmallChange="1"
+                                    LargeChange="10"
+                                    Value="40" />
+                                <ProgressBar
+                                    x:Name="PreviewProgress"
+                                    Height="8"
+                                    Margin="0,6,0,0"
+                                    AutomationProperties.Name="{DynamicResource I18n.debug.previewProgress}"
+                                    Maximum="100"
+                                    Value="{Binding Value, ElementName=PreviewProgressSlider}">
+                                    <ProgressBar.Style>
+                                        <Style
+                                            TargetType="ProgressBar"
+                                            BasedOn="{StaticResource {x:Type ProgressBar}}">
+                                            <Style.Triggers>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition
+                                                            Binding="{Binding IsChecked, ElementName=PreviewIndeterminate}"
+                                                            Value="True" />
+                                                        <Condition
+                                                            Binding="{Binding IsVisible, RelativeSource={RelativeSource Self}}"
+                                                            Value="True" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter
+                                                        Property="IsIndeterminate"
+                                                        Value="True" />
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ProgressBar.Style>
+                                </ProgressBar>
+                                <CheckBox
+                                    x:Name="PreviewIndeterminate"
+                                    Content="{DynamicResource I18n.debug.previewIndeterminate}"
+                                    Style="{StaticResource FormCheckBoxStyle}" />
+                            </StackPanel>
+                        </Grid>
+                        <WrapPanel
+                            Margin="{StaticResource FormSectionSpacing}">
+                            <Button
+                                Height="36"
+                                MinWidth="116"
+                                Margin="0,0,8,8"
+                                Click="PreviewAction_Click"
+                                Content="{DynamicResource I18n.debug.previewPrimary}"
+                                Style="{StaticResource PrimaryActionStyle}" />
+                            <Button
+                                Height="36"
+                                MinWidth="116"
+                                Margin="0,0,8,8"
+                                Click="PreviewAction_Click"
+                                Content="{DynamicResource I18n.debug.previewSecondary}"
+                                Style="{StaticResource SecondaryActionStyle}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </StackPanel>
+            </controls:LauncherCard>
+            <controls:LauncherCard
+                Margin="{StaticResource FormSectionSpacing}"
+                Header="{DynamicResource I18n.debug.windowDiagnostics}">
+                <StackPanel>
+                    <TextBlock
+                        Foreground="{DynamicResource TextMutedBrush}"
+                        Text="{DynamicResource I18n.debug.windowDiagnosticsDescription}"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        x:Name="WindowReport"
+                        Margin="{StaticResource FormSectionSpacing}"
+                        LineHeight="22"
+                        TextWrapping="Wrap" />
+                    <WrapPanel
+                        Margin="{StaticResource FormSectionSpacing}">
+                        <Button
+                            x:Name="MinimumLayoutButton"
+                            Margin="0,0,8,8"
+                            Click="MinimumLayout_Click"
+                            Content="{DynamicResource I18n.debug.minimumLayout}"
+                            IsEnabled="False"
+                            Style="{StaticResource PageActionButtonStyle}" />
+                        <Button
+                            x:Name="RestoreLayoutButton"
+                            Margin="0,0,8,8"
+                            Click="RestoreLayout_Click"
+                            Content="{DynamicResource I18n.debug.restoreLayout}"
+                            IsEnabled="False"
+                            Style="{StaticResource PageActionButtonStyle}" />
+                        <Button
+                            Margin="0,0,8,8"
+                            Click="CopyWindowReport_Click"
+                            Content="{DynamicResource I18n.debug.copyWindowReport}"
+                            Style="{StaticResource PageActionButtonStyle}" />
                     </WrapPanel>
                 </StackPanel>
             </controls:LauncherCard>

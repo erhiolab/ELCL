@@ -9,7 +9,7 @@ using ErhioLab.Craft.Launcher.Notifications;
 
 namespace ErhioLab.Craft.Launcher.Views.Settings;
 
-/// <summary>集中提供启动器日志/弹窗和通知条的调试入口.</summary>
+/// <summary>集中提供启动器日志和界面调试入口.</summary>
 public partial class DebugSettingsPage
 {
     private const int StressToastCount = 1000;
