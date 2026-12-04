@@ -489,12 +489,28 @@
                         <TextBlock
                             x:Name="EmptyVersionsText"
                             Margin="12,16"
-                            HorizontalAlignment="Center"
+                            AutomationProperties.LiveSetting="Polite"
                             Foreground="{DynamicResource TextMutedBrush}"
-                            Text="{DynamicResource I18n.versionSelector.noVersions}" />
+                            Text="{DynamicResource I18n.versionSelector.readingVersions}"
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
                         <ItemsControl
                             x:Name="VersionList"
                             Margin="12,12,12,12">
+                            <ItemsControl.Style>
+                                <Style
+                                    TargetType="ItemsControl">
+                                    <Style.Triggers>
+                                        <Trigger
+                                            Property="HasItems"
+                                            Value="False">
+                                            <Setter
+                                                Property="Visibility"
+                                                Value="Collapsed" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ItemsControl.Style>
                             <ItemsControl.RenderTransform>
                                 <TranslateTransform />
                             </ItemsControl.RenderTransform>
