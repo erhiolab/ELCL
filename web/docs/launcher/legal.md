@@ -1,6 +1,6 @@
 # ELCL 法律声明
 
-ErhioLab Craft Launcher（ELCL）是独立开发的 Minecraft Java 版启动器。它不是 Minecraft 官方产品，未经 Mojang 或 Microsoft 批准，也不代表两者或与两者关联。
+ErhioLab Craft Launcher（ELCL）是独立开发的 Minecraft 启动器，支持 Java 版和 Windows 基岩版。它不是 Minecraft 官方产品，未经 Mojang 或 Microsoft 批准，也不代表两者或与两者关联。使用 ELCL 不会授予 Minecraft 游戏授权。
 
 ## 声明与许可
 

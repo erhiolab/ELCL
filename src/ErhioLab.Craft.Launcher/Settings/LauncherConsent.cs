@@ -4,7 +4,7 @@ namespace ErhioLab.Craft.Launcher.Settings;
 internal sealed record LauncherConsent(int AgreementRevision = 0, bool? AnalyticsAllowed = null)
 {
     // 协议内容的修订编号独立于启动器版本. 同意时记录两者.
-    internal const int CurrentAgreementRevision = 1;
+    internal const int CurrentAgreementRevision = 2;
     public string? AcceptedLauncherVersion { get; init; }
     public bool DailyLuckDisclaimerAccepted { get; init; }
 

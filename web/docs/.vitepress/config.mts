@@ -3,7 +3,7 @@ import { defineConfig } from "vitepress"
 const base = process.env.DOCS_BASE || "/"
 
 export default defineConfig({
-    title: "ELCL · Minecraft Java 启动器",
+    title: "ELCL · Minecraft 启动器",
     description: "ELCL 启动器官网与 ELCLC 核心库文档",
     lang: "zh-CN",
     base,
