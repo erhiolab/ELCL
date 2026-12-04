@@ -15,16 +15,26 @@ namespace ErhioLab.Craft.Launcher.Bedrock;
 
 internal sealed record BedrockInstalledPackage(string Name, string PackageVersion, string? ApplicationId, bool? IsGdk)
 {
+    public string? PackageFullName { get; init; }
     public string Channel => LocalizationManager.Get(Name == BedrockCatalog.PreviewName ? "bedrock.preview" : "bedrock.release");
     public string PackageKind => IsGdk switch { true => "GDK", false => "UWP", _ => LocalizationManager.Get("bedrock.unknownKind") };
     public Geometry Icon => Name == BedrockCatalog.PreviewName ? LauncherIcons.VersionPreview : LauncherIcons.VersionRelease;
-    public string Description => PackageVersion + " · " + PackageKind;
+    public string Description => Channel + " · " + PackageKind;
     public bool CanLaunch => !string.IsNullOrWhiteSpace(ApplicationId);
+    public bool CanUninstall => !string.IsNullOrWhiteSpace(PackageFullName);
+}
+
+internal enum BedrockUninstallResult
+{
+    Removed,
+    NoLongerInstalled,
+    GameRunning
 }
 
 internal static class BedrockWindows
 {
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
+    internal static bool IsUninstalling { get; private set; }
 
     // 只扫描当前 Windows 用户下微软签名的两个基岩版包族, 不访问或重定向游戏数据.
     private const string ListScript = """
@@ -46,7 +56,7 @@ internal static class BedrockWindows
                                                   $startApp = Get-StartApps | Where-Object { $_.AppId -like ($package.PackageFamilyName + '!*') } | Select-Object -First 1
                                                   if ($startApp) { $appId = ($startApp.AppId -split '!', 2)[1] }
                                               }
-                                              [PSCustomObject]@{ Name = $name; PackageVersion = $package.Version.ToString(); ApplicationId = $appId; IsGdk = $gdk }
+                                              [PSCustomObject]@{ Name = $name; PackageVersion = $package.Version.ToString(); ApplicationId = $appId; IsGdk = $gdk; PackageFullName = $package.PackageFullName }
                                           }
                                       })
                                       ConvertTo-Json -InputObject $items -Compress
@@ -69,15 +79,36 @@ internal static class BedrockWindows
                                             if ($deployment.ExtendedErrorCode) { throw $deployment.ExtendedErrorCode }
                                             """;
 
+    // 在当前用户下再次核对包名、完整标识和发布者. 不接触其他安装或游戏数据目录.
+    private const string UninstallScript = """
+                                           $name = $env:ELCL_BEDROCK_NAME
+                                           $fullName = $env:ELCL_BEDROCK_FULL_NAME
+                                           if ($name -notin @('Microsoft.MinecraftUWP', 'Microsoft.MinecraftWindowsBeta') -or -not $fullName) {
+                                               throw 'Invalid Minecraft package identity.'
+                                           }
+                                           function Find-TargetPackage {
+                                               Get-AppxPackage -Name $name | Where-Object {
+                                                   $_.Name -eq $name -and $_.PublisherId -eq '8wekyb3d8bbwe' -and
+                                                   $_.PackageFullName -eq $fullName -and -not $_.IsFramework -and -not $_.IsResourcePackage
+                                               }
+                                           }
+                                           $target = Find-TargetPackage | Select-Object -First 1
+                                           if (-not $target) { 'missing'; return }
+                                           if (Get-Process -Name 'Minecraft.Windows' -ErrorAction SilentlyContinue) { 'running'; return }
+                                           Remove-AppxPackage -Package $target.PackageFullName
+                                           if (Find-TargetPackage) { throw 'Minecraft package is still installed.' }
+                                           'removed'
+                                           """;
+
     internal static async Task<IReadOnlyList<BedrockInstalledPackage>> ListAsync(CancellationToken token)
     {
-        string output = await InvokeAsync(ListScript, null, token).ConfigureAwait(false);
+        string output = await InvokeAsync(ListScript, "readFailed", token).ConfigureAwait(false);
         return JsonSerializer.Deserialize<BedrockInstalledPackage[]>(output, Json) ?? [];
     }
 
     internal static async Task CheckGamingServicesAsync(CancellationToken token)
     {
-        string installed = await InvokeAsync("[bool](Get-AppxPackage -Name Microsoft.GamingServices | Where-Object PublisherId -eq '8wekyb3d8bbwe')", null, token)
+        string installed = await InvokeAsync("[bool](Get-AppxPackage -Name Microsoft.GamingServices | Where-Object PublisherId -eq '8wekyb3d8bbwe')", "readFailed", token)
             .ConfigureAwait(false);
         if (!bool.TryParse(installed, out bool ready) || !ready) throw new InvalidOperationException(LocalizationManager.Get("bedrock.missingGamingServices"));
     }
@@ -85,7 +116,38 @@ internal static class BedrockWindows
     internal static async Task InstallAsync(string path, BedrockPackageKind kind)
     {
         string script = kind == BedrockPackageKind.Gdk ? GdkInstallScript : "Add-AppxPackage -Path $env:ELCL_BEDROCK_PACKAGE";
-        await InvokeAsync(script, path, CancellationToken.None).ConfigureAwait(false);
+        await InvokeAsync(script, "installFailed", CancellationToken.None,
+            command => command.Environment["ELCL_BEDROCK_PACKAGE"] = Path.GetFullPath(path)).ConfigureAwait(false);
+    }
+
+    internal static async Task<BedrockUninstallResult> UninstallAsync(BedrockInstalledPackage package)
+    {
+        if (IsUninstalling || BedrockInstall.Busy) throw new InvalidOperationException(LocalizationManager.Get("bedrock.packageOperationBusy"));
+        if (package.Name is not (BedrockCatalog.ReleaseName or BedrockCatalog.PreviewName) ||
+            string.IsNullOrWhiteSpace(package.PackageFullName) ||
+            !Version.TryParse(package.PackageVersion, out var version) || version.Revision < 0 ||
+            !package.PackageFullName.StartsWith($"{package.Name}_{version}_", StringComparison.OrdinalIgnoreCase) ||
+            !package.PackageFullName.EndsWith("_" + BedrockCatalog.PublisherId, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(LocalizationManager.Get("bedrock.selectionUnavailable"));
+
+        IsUninstalling = true;
+        try
+        {
+            // 系统开始部署变更后, 切页不应取消或终止卸载进程.
+            string result = await InvokeAsync(UninstallScript, "uninstallFailed", CancellationToken.None, command =>
+            {
+                command.Environment["ELCL_BEDROCK_NAME"] = package.Name;
+                command.Environment["ELCL_BEDROCK_FULL_NAME"] = package.PackageFullName;
+            });
+            return result switch
+            {
+                "removed" => BedrockUninstallResult.Removed,
+                "missing" => BedrockUninstallResult.NoLongerInstalled,
+                "running" => BedrockUninstallResult.GameRunning,
+                _ => throw new IOException(LocalizationManager.Get("bedrock.uninstallFailed"))
+            };
+        }
+        finally { IsUninstalling = false; }
     }
 
     internal static (string Identity, Version Version, bool Bundle) InspectUwp(string path)
@@ -120,7 +182,7 @@ internal static class BedrockWindows
         using var process = Process.Start(start) ?? throw new IOException(LocalizationManager.Get("bedrock.launchFailed"));
     }
 
-    private static async Task<string> InvokeAsync(string script, string? package, CancellationToken token)
+    private static async Task<string> InvokeAsync(string script, string failureKey, CancellationToken token, Action<ProcessStartInfo>? configure = null)
     {
         token.ThrowIfCancellationRequested();
         string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
@@ -133,7 +195,7 @@ internal static class BedrockWindows
         foreach (string argument in new[] { "-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand" }) command.ArgumentList.Add(argument);
         const string prefix = "[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; ";
         command.ArgumentList.Add(Convert.ToBase64String(Encoding.Unicode.GetBytes(prefix + script)));
-        if (package is not null) command.Environment["ELCL_BEDROCK_PACKAGE"] = Path.GetFullPath(package);
+        configure?.Invoke(command);
         using var process = Process.Start(command) ?? throw new IOException("无法打开 Windows 应用包管理.");
         var output = process.StandardOutput.ReadToEndAsync();
         var errors = process.StandardError.ReadToEndAsync();
@@ -157,7 +219,7 @@ internal static class BedrockWindows
         string result = await output.ConfigureAwait(false);
         string errorText = (await errors.ConfigureAwait(false)).Trim();
         if (process.ExitCode != 0)
-            throw new IOException(LocalizationManager.Get(package is null ? "bedrock.readFailed" : "bedrock.installFailed"), new IOException(errorText));
+            throw new IOException(LocalizationManager.Get("bedrock." + failureKey), new IOException(errorText));
         return result.Trim();
     }
 }

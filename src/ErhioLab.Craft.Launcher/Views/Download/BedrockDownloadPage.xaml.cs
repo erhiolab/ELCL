@@ -174,6 +174,11 @@ public partial class BedrockDownloadPage
         try
         {
             if (!await LauncherDialogs.ConfirmAsync(L("installButton"), string.Format(L("installConfirm"), row.VersionName, row.Channel))) return;
+            if (BedrockWindows.IsUninstalling)
+            {
+                LauncherToasts.Information(L("packageOperationBusy"));
+                return;
+            }
             var task = BedrockInstall.Start(row.Entry);
             LauncherToasts.Information(L("queued"));
             await task.Completion;

@@ -116,6 +116,11 @@ public partial class LaunchSidebarView
     private async Task StartBedrockAsync(BedrockInstalledPackage selected)
     {
         if (_bedrockLaunchPending) return;
+        if (BedrockWindows.IsUninstalling)
+        {
+            LauncherToasts.Information(LocalizationManager.Get("bedrock.packageOperationBusy"));
+            return;
+        }
         _bedrockLaunchPending = true;
         RefreshLaunchState();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
@@ -124,6 +129,11 @@ public partial class LaunchSidebarView
             App.Logger.Information("Bedrock", $"检查准备启动的基岩版: {selected.Name}, 包版本={selected.PackageVersion}.");
             var installed = await BedrockWindows.ListAsync(timeout.Token);
             if (!App.Settings.IsBedrockSelected || _bedrockSelection?.Name != selected.Name) return;
+            if (BedrockWindows.IsUninstalling)
+            {
+                LauncherToasts.Information(LocalizationManager.Get("bedrock.packageOperationBusy"));
+                return;
+            }
             var package = installed.FirstOrDefault(item => item.Name == selected.Name && item.CanLaunch);
             if (package is null)
             {

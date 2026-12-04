@@ -74,7 +74,7 @@ internal static partial class VersionManagementService
     {
         RequireIdle(version);
         if (!await LauncherDialogs.ConfirmAsync(L("versionSelector.deleteVersionTitle"),
-                string.Format(L("folder.confirmDeleteVersion"), Path.GetFileName(version.FolderPath)), LauncherDialogLevel.Danger, L("common.delete"))) return false;
+                string.Format(L("folder.confirmDeleteVersion"), Path.GetFileName(version.FolderPath)), confirmText: L("common.delete"))) return false;
         RequireIdle(version);
         var task = App.Tasks.Start(string.Format(L("versionSettings.deleteTask"), Path.GetFileName(version.FolderPath)),
         [

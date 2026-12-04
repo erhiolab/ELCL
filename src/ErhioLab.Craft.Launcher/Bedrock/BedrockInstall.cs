@@ -15,7 +15,7 @@ internal static class BedrockInstall
 
     internal static LauncherTask Start(BedrockVersion version)
     {
-        if (Busy) throw new InvalidOperationException(L("busy"));
+        if (Busy || BedrockWindows.IsUninstalling) throw new InvalidOperationException(L("packageOperationBusy"));
         var options = LauncherDownloadPolicy.Capture();
         string work = LauncherCache.Shared.Workspace("bedrock-install");
         string file = Path.Combine(work, version.Kind == BedrockPackageKind.Uwp ? "Minecraft.appx" : "Minecraft.msixvc");

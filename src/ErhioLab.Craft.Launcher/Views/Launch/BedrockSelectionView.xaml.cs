@@ -1,11 +1,14 @@
 using System.ComponentModel;
 using System.IO;
 using System.Text.Json;
+using System.Windows;
 using System.Windows.Controls;
 
 using ErhioLab.Craft.Launcher.Bedrock;
+using ErhioLab.Craft.Launcher.Dialogs;
 using ErhioLab.Craft.Launcher.Localization;
 using ErhioLab.Craft.Launcher.Notifications;
+using ErhioLab.Craft.Launcher.Settings;
 
 namespace ErhioLab.Craft.Launcher.Views.Launch;
 
@@ -13,6 +16,7 @@ public partial class BedrockSelectionView
 {
     private CancellationTokenSource? _refresh;
     private IReadOnlyList<BedrockInstalledPackage> _installed = [];
+    private bool _removalInProgress;
     internal event Action<BedrockInstalledPackage?>? SelectionChanged;
     internal event Action<BedrockInstalledPackage>? VersionChosen;
 
@@ -30,7 +34,7 @@ public partial class BedrockSelectionView
 
     internal async Task RefreshAsync()
     {
-        if (_refresh is { IsCancellationRequested: false }) return;
+        if (BedrockWindows.IsUninstalling || _refresh is { IsCancellationRequested: false }) return;
         using var request = new CancellationTokenSource();
         _refresh = request;
         StatusText.Text = "";
@@ -63,12 +67,13 @@ public partial class BedrockSelectionView
         }
     }
 
-    private void ApplyInstalledPackages(IReadOnlyList<BedrockInstalledPackage> installed)
+    private void ApplyInstalledPackages(IReadOnlyList<BedrockInstalledPackage> installed, bool rememberSelection = true)
     {
         _installed = installed;
         var remembered = App.Settings.LastBedrockPackageName;
         var selected = installed.FirstOrDefault(item => item.CanLaunch && item.Name == remembered) ?? installed.FirstOrDefault(item => item.CanLaunch);
-        if (!TryApplySelection(selected)) ApplySelection(null);
+        if (!rememberSelection && App.Settings.IsBedrockSelected) ApplySelection(selected);
+        else if (!TryApplySelection(selected)) ApplySelection(null);
         StatusText.Text = installed.Count == 0 ? L("emptyInstalled") : "";
     }
 
@@ -90,9 +95,57 @@ public partial class BedrockSelectionView
 
     private void Version_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (InstalledList.SelectedItem is not BedrockVersionRow { Package: { CanLaunch: true } package }) return;
+        if (InstalledList.SelectedItem is not BedrockVersionRow row) return;
         InstalledList.SelectedItem = null;
-        if (TryApplySelection(package)) VersionChosen?.Invoke(package);
+        if (!_removalInProgress && row.Package.CanLaunch && TryApplySelection(row.Package)) VersionChosen?.Invoke(row.Package);
+    }
+
+    private async void Uninstall_Click(object sender, RoutedEventArgs e)
+    {
+        if (_removalInProgress || App.FeatureVisibility.IsHidden(LauncherHiddenFeatures.VersionManagement) ||
+            sender is not Button { DataContext: BedrockVersionRow { Package: { CanUninstall: true } package } }) return;
+
+        if (BedrockInstall.Busy)
+        {
+            LauncherToasts.Information(L("packageOperationBusy"));
+            return;
+        }
+
+        _removalInProgress = true;
+        try
+        {
+            if (!await LauncherDialogs.ConfirmAsync(L("uninstallTitle"),
+                    string.Format(L("uninstallConfirm"), package.PackageVersion, package.Channel), confirmText: L("uninstallAction"))) return;
+            if (BedrockInstall.Busy)
+            {
+                LauncherToasts.Information(L("packageOperationBusy"));
+                return;
+            }
+
+            CancelRefresh();
+            App.Logger.Information("Bedrock", $"开始卸载基岩版: {package.Name}, 包版本={package.PackageVersion}.");
+            LauncherToasts.Information(L("uninstalling"));
+            var result = await BedrockWindows.UninstallAsync(package);
+            App.Logger.Information("Bedrock", $"基岩版卸载结果: {package.Name}, 包版本={package.PackageVersion}, 结果={result}.");
+            if (result == BedrockUninstallResult.GameRunning)
+            {
+                LauncherToasts.Error(L("uninstallGameRunning"));
+                return;
+            }
+
+            // 先从当前列表撤掉旧条目, 即使稍后的 Windows 扫描失败也不会继续选中它.
+            ApplyInstalledPackages(_installed.Where(item => !string.Equals(item.PackageFullName, package.PackageFullName, StringComparison.OrdinalIgnoreCase)).ToArray(),
+                rememberSelection: result == BedrockUninstallResult.Removed);
+            if (result == BedrockUninstallResult.Removed) LauncherToasts.Success(L("uninstalled"));
+            else LauncherToasts.Information(L("uninstallNotFound"));
+            await RefreshAsync();
+        }
+        catch (Exception error) when (error is IOException or InvalidOperationException or Win32Exception or UnauthorizedAccessException)
+        {
+            App.Logger.Error("Bedrock", $"无法卸载基岩版: {package.Name}, 包版本={package.PackageVersion}.", error);
+            LauncherToasts.Error(L("uninstallFailed"));
+        }
+        finally { _removalInProgress = false; }
     }
 
     internal sealed record BedrockVersionRow(BedrockInstalledPackage Package, bool IsSelected);
