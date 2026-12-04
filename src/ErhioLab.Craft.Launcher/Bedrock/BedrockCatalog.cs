@@ -29,7 +29,7 @@ internal sealed record BedrockVersion(
 
 internal static class BedrockCatalog
 {
-    private const int MaxCatalogBytes = 8 * 1024 * 1024;
+    internal const int MaxCatalogBytes = 8 * 1024 * 1024;
     private const string UwpCatalog = "https://www.raythnetwork.co.uk/versions.php?type=json";
     private const string GdkCatalog = "https://www.raythnetwork.co.uk/gdk.urls.min.json";
     private const string StoreEndpoint = "https://fe3.delivery.mp.microsoft.com/ClientWebService/client.asmx/secured";
@@ -53,12 +53,11 @@ internal static class BedrockCatalog
         _ => ""
     };
 
-    internal static async Task<IReadOnlyList<BedrockVersion>> LoadAsync(BedrockPackageKind kind, CancellationToken token)
+    internal static Task<JsonDocument> FetchAsync(BedrockPackageKind kind, CancellationToken token)
     {
         string address = kind == BedrockPackageKind.Uwp ? UwpCatalog : GdkCatalog;
-        using var json = await DownloadHttpPolicy.ExecuteAsync(request => ReadCatalogAsync(address, request),
-            LauncherDownloadPolicy.Capture(), token).ConfigureAwait(false);
-        return Parse(json.RootElement, kind, ArchitectureName);
+        return DownloadHttpPolicy.ExecuteAsync(request => ReadCatalogAsync(address, request),
+            LauncherDownloadPolicy.Capture(), token);
     }
 
     private static async Task<JsonDocument> ReadCatalogAsync(string address, CancellationToken token)

@@ -28,18 +28,31 @@ internal static class LauncherConfigVersions
     private static readonly FrozenDictionary<(LauncherDataKind Kind, int Version), Action<JsonObject>> Migrations =
         new Dictionary<(LauncherDataKind, int), Action<JsonObject>>
         {
-            [(LauncherDataKind.Settings, 1)] = document => document[nameof(LauncherSettings.IsBedrockSelected)] = false
+            [(LauncherDataKind.Settings, 1)] = document => document[nameof(LauncherSettings.IsBedrockSelected)] = false,
+            [(LauncherDataKind.Settings, 2)] = AddBedrockUpdateOptions,
+            [(LauncherDataKind.SettingsBackup, 1)] = document =>
+            {
+                if (document[nameof(LauncherSettingsBackup.Settings)] is not JsonObject settings)
+                    throw new JsonException(LocalizationManager.Get("settings.backupInvalidObject"));
+                AddBedrockUpdateOptions(settings);
+            }
         }.ToFrozenDictionary();
 
     private static (string Name, int Version, bool AllowUnversioned) Describe(LauncherDataKind kind) => kind switch
     {
-        LauncherDataKind.Settings => ("elcl-settings", 2, false),
+        LauncherDataKind.Settings => ("elcl-settings", 3, false),
         LauncherDataKind.Background => ("elcl-background", 1, true),
         LauncherDataKind.Accounts => ("elcl-accounts", 1, true),
-        LauncherDataKind.SettingsBackup => ("elcl-settings-backup", 1, false),
+        LauncherDataKind.SettingsBackup => ("elcl-settings-backup", 2, false),
         LauncherDataKind.AccountsBackup => ("elcl-accounts-backup", 1, false),
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
+
+    private static void AddBedrockUpdateOptions(JsonObject settings)
+    {
+        settings[nameof(LauncherSettings.NotifyBedrockReleases)] = true;
+        settings[nameof(LauncherSettings.NotifyBedrockPreviews)] = true;
+    }
 
     internal static JsonObject Stamp(JsonObject data, LauncherDataKind kind)
     {

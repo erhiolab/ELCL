@@ -1,5 +1,6 @@
 ﻿using System.Net.Http;
 
+using ErhioLab.Craft.Launcher.Bedrock;
 using ErhioLab.Craft.Launcher.Caching;
 using ErhioLab.Craft.Launcher.Core.Minecraft;
 using ErhioLab.Craft.Launcher.Dialogs;
@@ -14,12 +15,20 @@ public partial class App
     private static readonly CancellationTokenSource GameCatalogLifetime = new();
     private static readonly HttpClient GameCatalogHttp = CreateGameCatalogHttpClient();
     private static readonly MinecraftVersionCatalogClient GameCatalogClient = new(GameCatalogHttp);
+    private static readonly HashSet<(bool Preview, Version Version)> AnnouncedBedrockVersions = [];
 
     internal static LauncherGameVersionCatalog GameVersionCatalog { get; } = new(LauncherCache.Shared,
         GameCatalogClient.GetCatalogAsync, (message, error) =>
         {
             if (error is null) _logger?.Information("VersionCatalog", message);
             else _logger?.Error("VersionCatalog", message, error);
+        }, GameCatalogLifetime.Token);
+
+    internal static LauncherBedrockVersionCatalog BedrockVersions { get; } = new(LauncherCache.Shared,
+        BedrockCatalog.ArchitectureName, BedrockCatalog.FetchAsync, (message, error) =>
+        {
+            if (error is null) _logger?.Information("Bedrock", message);
+            else _logger?.Error("Bedrock", message, error);
         }, GameCatalogLifetime.Token);
 
     internal static MinecraftManifestSource GameCatalogPreference => Settings.VersionListSource == VersionListSource.MirrorFirst
@@ -48,6 +57,30 @@ public partial class App
         }
     }
 
+    private static async Task CheckBedrockVersionsOnStartupAsync()
+    {
+        var results = await Task.WhenAll(CheckAsync(BedrockPackageKind.Gdk), CheckAsync(BedrockPackageKind.Uwp));
+        if (!GameCatalogLifetime.IsCancellationRequested) TryShowBedrockUpdateNotice(results);
+
+        static async Task<BedrockCatalogCheck?> CheckAsync(BedrockPackageKind kind)
+        {
+            try { return await BedrockVersions.RefreshAsync(kind).ConfigureAwait(false); }
+            catch (Exception)
+            {
+                /* 单个清单刷新失败不影响另一种安装包的检查结果. */
+                return null;
+            }
+        }
+    }
+
+    internal static bool TryShowBedrockUpdateNotice(params BedrockCatalogCheck?[] results)
+    {
+        if (Current.MainWindow is not MainWindow { IsVisible: true } window
+            || FormatBedrockUpdateNotice(results, Settings, AnnouncedBedrockVersions) is not { } details) return false;
+        _ = ShowGameUpdateAsync(window, details);
+        return true;
+    }
+
     internal static async Task<GameVersionCheck> RefreshGameVersionsAsync(MinecraftManifestSource preferred,
         bool force, bool announce, CancellationToken token)
     {
@@ -66,6 +99,18 @@ public partial class App
             lines.Add(string.Format(LocalizationManager.Get("gameUpdate.release"), release));
         if (settings.NotifyGamePreviews && result.Preview is { } preview)
             lines.Add(string.Format(LocalizationManager.Get("gameUpdate.preview"), preview));
+        return lines.Count > 0 ? string.Join(Environment.NewLine, lines) : null;
+    }
+
+    // 只由界面线程汇总. GDK/UWP 同时发现同一版本或手动刷新复用后台请求时不重复提醒.
+    internal static string? FormatBedrockUpdateNotice(IReadOnlyList<BedrockCatalogCheck?> results, LauncherSettings settings,
+        HashSet<(bool Preview, Version Version)> announced)
+    {
+        List<string> lines = [];
+        if (settings.NotifyBedrockReleases && results.Max(result => result?.Release) is { } release && announced.Add((false, release)))
+            lines.Add(string.Format(LocalizationManager.Get("gameUpdate.bedrockRelease"), release));
+        if (settings.NotifyBedrockPreviews && results.Max(result => result?.Preview) is { } preview && announced.Add((true, preview)))
+            lines.Add(string.Format(LocalizationManager.Get("gameUpdate.bedrockPreview"), preview));
         return lines.Count > 0 ? string.Join(Environment.NewLine, lines) : null;
     }
 

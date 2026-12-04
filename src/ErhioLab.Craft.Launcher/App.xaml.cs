@@ -210,6 +210,7 @@ public partial class App
         mainWindow.Show();
         StartLauncherUpdates(e.Args);
         _ = CheckGameVersionsOnStartupAsync();
+        _ = CheckBedrockVersionsOnStartupAsync();
         _ = JavaCatalog.InitializeIfEmptyAsync();
         Skins.RefreshAll();
         _ = _analytics.LauncherOpenedAsync();

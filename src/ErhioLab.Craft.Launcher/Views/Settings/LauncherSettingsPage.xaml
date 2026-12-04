@@ -74,21 +74,37 @@
                             VerticalAlignment="Center"
                             Foreground="{DynamicResource TextBrush}"
                             Text="{DynamicResource I18n.launcherSettings.gameUpdateNotices}" />
-                        <WrapPanel
+                        <StackPanel
                             Grid.Column="1"
                             VerticalAlignment="Center">
-                            <CheckBox
-                                x:Name="ReleaseNoticeBox"
-                                Margin="0,0,18,0"
-                                Click="UpdateNotice_Click"
-                                Content="{DynamicResource I18n.launcherSettings.releaseNotices}"
-                                Style="{StaticResource FormCheckBoxStyle}" />
-                            <CheckBox
-                                x:Name="PreviewNoticeBox"
-                                Click="UpdateNotice_Click"
-                                Content="{DynamicResource I18n.launcherSettings.previewNotices}"
-                                Style="{StaticResource FormCheckBoxStyle}" />
-                        </WrapPanel>
+                            <WrapPanel>
+                                <CheckBox
+                                    x:Name="JavaReleaseNoticeBox"
+                                    Margin="0,0,18,0"
+                                    Click="UpdateNotice_Click"
+                                    Content="{DynamicResource I18n.launcherSettings.javaReleaseNotices}"
+                                    Style="{StaticResource FormCheckBoxStyle}" />
+                                <CheckBox
+                                    x:Name="JavaSnapshotNoticeBox"
+                                    Click="UpdateNotice_Click"
+                                    Content="{DynamicResource I18n.launcherSettings.javaSnapshotNotices}"
+                                    Style="{StaticResource FormCheckBoxStyle}" />
+                            </WrapPanel>
+                            <WrapPanel
+                                Margin="0,6,0,0">
+                                <CheckBox
+                                    x:Name="BedrockReleaseNoticeBox"
+                                    Margin="0,0,18,0"
+                                    Click="UpdateNotice_Click"
+                                    Content="{DynamicResource I18n.launcherSettings.bedrockReleaseNotices}"
+                                    Style="{StaticResource FormCheckBoxStyle}" />
+                                <CheckBox
+                                    x:Name="BedrockPreviewNoticeBox"
+                                    Click="UpdateNotice_Click"
+                                    Content="{DynamicResource I18n.launcherSettings.bedrockPreviewNotices}"
+                                    Style="{StaticResource FormCheckBoxStyle}" />
+                            </WrapPanel>
+                        </StackPanel>
                     </Grid>
                 </StackPanel>
             </controls:LauncherCard>

@@ -42,6 +42,8 @@ public sealed record LauncherSettings
 
     public bool NotifyGameReleases { get; init; } = true;
     public bool NotifyGamePreviews { get; init; } = true;
+    public bool NotifyBedrockReleases { get; init; } = true;
+    public bool NotifyBedrockPreviews { get; init; } = true;
     public LauncherUpdateMode LauncherUpdates { get; init; } = LauncherUpdateMode.Notify;
     public bool ReceiveLauncherPreviews { get; init; }
 

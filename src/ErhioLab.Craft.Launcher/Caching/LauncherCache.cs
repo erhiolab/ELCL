@@ -19,6 +19,13 @@ internal sealed class LauncherCache(string dataDirectory)
 
     internal string Root { get; } = Path.Combine(Path.GetFullPath(dataDirectory), "cache");
     internal string Catalog => Path.Combine(Root, "version_catalog.json");
+    private const string BedrockCatalogDirectory = "bedrock-catalog";
+    internal string BedrockCatalogPath(string kind, string architecture)
+    {
+        VerifySegment(kind);
+        VerifySegment(architecture);
+        return Path.Combine(Root, BedrockCatalogDirectory, $"{kind}-{architecture}.json");
+    }
     internal string Skins => Path.Combine(Root, "skins");
     internal string Capes => Path.Combine(Skins, "capes");
     internal string Community(string kind, string key, string extension) => Path.Combine(Root, "community", kind, Key(key).ToLowerInvariant() + extension);
@@ -204,6 +211,12 @@ internal sealed class LauncherCache(string dataDirectory)
                 }
 
                 if (!clearAll && string.Equals(path, Catalog, StringComparison.OrdinalIgnoreCase)) continue;
+                if (name == BedrockCatalogDirectory)
+                {
+                    tree.Sweep(path, file => clearAll || file.Extension == ".tmp" && LastUsed(file) <= temporaryCutoff,
+                        removeEmptyBefore: clearAll ? null : emptyCutoff);
+                    continue;
+                }
                 if (name == "launch" && HasJavaProcesses())
                 {
                     tree.Skip();

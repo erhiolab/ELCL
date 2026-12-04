@@ -1,7 +1,5 @@
 using System.ComponentModel;
 using System.IO;
-using System.Net.Http;
-using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -34,7 +32,7 @@ public partial class BedrockDownloadPage
     private BedrockPackageKind SelectedKind => KindBox.SelectedIndex == 1 ? BedrockPackageKind.Uwp : BedrockPackageKind.Gdk;
     private static string L(string key) => LocalizationManager.Get("bedrock." + key);
 
-    internal async void RefreshCatalog() => await LoadAsync(refresh: true);
+    internal void RefreshCatalog() => _ = LoadAsync(refresh: true);
 
     private async void Page_Loaded(object sender, RoutedEventArgs e) => await LoadAsync();
     private void Page_Unloaded(object sender, RoutedEventArgs e) => _request?.Cancel();
@@ -56,29 +54,26 @@ public partial class BedrockDownloadPage
         else ApplySearch();
         try
         {
-            if (refresh || !_catalogs.ContainsKey(kind))
-            {
-                App.Logger.Information("Bedrock", $"开始获取基岩版列表: {kind}.");
-                var rows = await BedrockCatalog.LoadAsync(kind, request.Token);
-                request.Token.ThrowIfCancellationRequested();
-                _catalogs[kind] = rows;
-                App.Logger.Information("Bedrock", $"已获取基岩版列表: {kind}, 数量={rows.Count}.");
-                ApplySearch();
-            }
-
-            if (refresh) LauncherToasts.Success(L("catalogRefreshed"));
+            var catalog = App.BedrockVersions;
+            if (refresh) LauncherToasts.Information(L("loading"));
+            await catalog.LoadCachedAsync(kind).WaitAsync(request.Token);
+            request.Token.ThrowIfCancellationRequested();
+            ApplyCatalog(kind, catalog.Current(kind));
+            var result = await catalog.RefreshAsync(kind, force: refresh).WaitAsync(request.Token);
+            request.Token.ThrowIfCancellationRequested();
+            ApplyCatalog(kind, catalog.Current(kind));
+            if (!refresh || App.TryShowBedrockUpdateNotice(result)) return;
+            if (result.Update == BedrockCatalogUpdate.OlderSource) LauncherToasts.Information(LocalizationManager.Get("versionCatalog.olderSourceUsingCache"));
+            else LauncherToasts.Success(result.Update == BedrockCatalogUpdate.Updated ? L("catalogRefreshed") : LocalizationManager.Get("versionCatalog.upToDate"));
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested)
         {
         }
-        catch (Exception error) when (error is HttpRequestException or IOException or InvalidDataException or JsonException or TimeoutException or AggregateException)
+        catch (Exception) when (!request.IsCancellationRequested)
         {
-            if (!request.IsCancellationRequested)
-            {
-                App.Logger.Error("Bedrock", $"无法获取基岩版列表: {kind}.", error);
-                _catalogFailed = true;
-                LauncherToasts.Error(L("catalogFailed"));
-            }
+            _catalogFailed = true;
+            bool hasCache = HasCachedRows(kind);
+            if (refresh || !hasCache) LauncherToasts.Error(L(hasCache ? "catalogFailedUsingCache" : "catalogFailed"));
         }
         finally
         {
@@ -90,6 +85,15 @@ public partial class BedrockDownloadPage
             }
         }
     }
+
+    private void ApplyCatalog(BedrockPackageKind kind, IReadOnlyList<BedrockVersion>? rows)
+    {
+        if (rows is null || ReferenceEquals(_catalogs.GetValueOrDefault(kind), rows)) return;
+        _catalogs[kind] = rows;
+        ApplySearch();
+    }
+
+    private bool HasCachedRows(BedrockPackageKind kind) => _catalogs.GetValueOrDefault(kind) is { Count: > 0 };
 
     private void Search_Changed(object sender, TextChangedEventArgs e)
     {
@@ -136,8 +140,9 @@ public partial class BedrockDownloadPage
 
     private void UpdateStatus()
     {
-        StatusText.Text = _request is not null ? L("loading")
-            : _catalogFailed ? L("catalogFailed")
+        bool hasCache = HasCachedRows(SelectedKind);
+        StatusText.Text = _request is not null && !hasCache ? L("loading")
+            : _catalogFailed ? L(hasCache ? "catalogFailedUsingCache" : "catalogFailed")
             : !_catalogs.TryGetValue(SelectedKind, out var entries) ? ""
             : entries.Count == 0 ? L("noCompatible")
             : VersionsList.Items.Count == 0 ? LocalizationManager.Get("versionCatalog.noMatches")

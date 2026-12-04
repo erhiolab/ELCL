@@ -5,7 +5,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>ErhioLab.Craft.Launcher</AssemblyName>
     <RootNamespace>ErhioLab.Craft.Launcher</RootNamespace>
-    <Version>0.0.2.3</Version>
+    <Version>0.0.2.4</Version>
     <Version Condition="'$(ElclReleaseVersion)' != ''">$(ElclReleaseVersion)</Version>
     <ApplicationIcon>Assets/Brand/ELCL.ico</ApplicationIcon>
   </PropertyGroup>

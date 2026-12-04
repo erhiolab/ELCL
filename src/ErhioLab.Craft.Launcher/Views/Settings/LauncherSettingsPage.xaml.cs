@@ -64,19 +64,24 @@ public partial class LauncherSettingsPage
 
     private void RefreshOptions()
     {
-        ReleaseNoticeBox.IsChecked = App.Settings.NotifyGameReleases;
-        PreviewNoticeBox.IsChecked = App.Settings.NotifyGamePreviews;
+        JavaReleaseNoticeBox.IsChecked = App.Settings.NotifyGameReleases;
+        JavaSnapshotNoticeBox.IsChecked = App.Settings.NotifyGamePreviews;
+        BedrockReleaseNoticeBox.IsChecked = App.Settings.NotifyBedrockReleases;
+        BedrockPreviewNoticeBox.IsChecked = App.Settings.NotifyBedrockPreviews;
     }
 
     private void UpdateNotice_Click(object sender, RoutedEventArgs e)
     {
         var settings = App.Settings with
         {
-            NotifyGameReleases = ReleaseNoticeBox.IsChecked == true,
-            NotifyGamePreviews = PreviewNoticeBox.IsChecked == true
+            NotifyGameReleases = JavaReleaseNoticeBox.IsChecked == true,
+            NotifyGamePreviews = JavaSnapshotNoticeBox.IsChecked == true,
+            NotifyBedrockReleases = BedrockReleaseNoticeBox.IsChecked == true,
+            NotifyBedrockPreviews = BedrockPreviewNoticeBox.IsChecked == true
         };
         if (!App.UpdateSettings(settings)) RefreshOptions();
-        else App.Logger.Information("Settings", $"已保存游戏更新提示: 正式版={settings.NotifyGameReleases}, 快照版={settings.NotifyGamePreviews}.");
+        else App.Logger.Information("Settings", $"已保存游戏更新提示: Java 正式版={settings.NotifyGameReleases}, Java 快照版={settings.NotifyGamePreviews}, "
+            + $"Bedrock 正式版={settings.NotifyBedrockReleases}, Bedrock 预览版={settings.NotifyBedrockPreviews}.");
     }
 
     private void AnonymousAnalytics_Click(object sender, RoutedEventArgs e)
