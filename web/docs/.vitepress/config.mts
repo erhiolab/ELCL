@@ -32,6 +32,7 @@ export default defineConfig({
                 {
                     text: "更新日志", items: [
                         { text: "版本列表", link: "/changelog/" },
+                        { text: "v0.0.2.4 · 测试版：基岩版管理与更新提醒", link: "/changelog/v0.0.2.4" },
                         { text: "v0.0.2.3 · 测试版：基岩版测试", link: "/changelog/v0.0.2.3" },
                         { text: "v0.0.2.2 · 测试版：联机测试", link: "/changelog/v0.0.2.2" },
                         { text: "v0.0.2.1 · 测试版：区块编辑与联网背景", link: "/changelog/v0.0.2.1" },
