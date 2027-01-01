@@ -272,54 +272,102 @@ public sealed partial class ModRepositoryClient
     }
 
     /// <summary>递归解析必需依赖, 保留明确版本约束; 不安装可选依赖, 不写入磁盘.</summary>
-    public async Task<IReadOnlyList<ModDownloadItem>> CreateDownloadPlanAsync(ModProject project, ModFile file, string? gameVersion = null,
-        string? loader = null, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<ModDownloadItem>> CreateDownloadPlanAsync(ModProject project, ModFile file, string? gameVersion = null,
+        string? loader = null, CancellationToken cancellationToken = default) =>
+        CreateDownloadPlanAsync(project, file, gameVersion, loader, null, cancellationToken);
+
+    /// <summary>递归解析尚未安装的必需依赖, 已有项目不下载也不按其他版本继续解析其分支.</summary>
+    public Task<IReadOnlyList<ModDownloadItem>> CreateDownloadPlanAsync(ModProject project, ModFile file, string? gameVersion,
+        string? loader, IReadOnlySet<string>? installedProjectIds, CancellationToken cancellationToken) =>
+        CreateDownloadPlanAsync(project, file, gameVersion, loader, installedProjectIds, null, cancellationToken);
+
+    /// <summary>由调用方决定是否保留候选文件及其依赖分支.</summary>
+    public async Task<IReadOnlyList<ModDownloadItem>> CreateDownloadPlanAsync(ModProject project, ModFile file, string? gameVersion,
+        string? loader, IReadOnlySet<string>? installedProjectIds, Func<ModDownloadItem, CancellationToken, Task<bool>>? include,
+        CancellationToken cancellationToken)
     {
         List<ModDownloadItem> result = [];
-        Dictionary<(ModPlatform, string), string> visited = [];
+        Dictionary<(ModPlatform, string), string?> visited = [];
+        Dictionary<string, ModFile> exactFiles = new(StringComparer.Ordinal);
         await Add(project, file).ConfigureAwait(false);
         return result;
+
+        bool MatchesTarget(ModFile candidate) =>
+            (gameVersion is null || candidate.GameVersions.Contains(gameVersion)) &&
+            (loader is null || candidate.Loaders.Contains(loader, StringComparer.OrdinalIgnoreCase));
 
         async Task Add(ModProject current, ModFile selected)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (visited.TryGetValue((current.Platform, current.Id), out var previous))
             {
-                if (previous != selected.Id) throw new InvalidDataException("必需依赖存在版本冲突.");
+                if (previous is not null && previous != selected.Id) throw new InvalidDataException("必需依赖存在版本冲突: " + current.Name);
                 return;
             }
 
             if (visited.Count >= 128) throw new InvalidDataException("Mods 依赖数量过多.");
             if (selected.Platform != current.Platform || selected.ProjectId != current.Id) throw new ArgumentException("所选文件不属于当前 Mods.", nameof(file));
-            if (gameVersion is not null && !selected.GameVersions.Contains(gameVersion) || loader is not null && !selected.Loaders.Contains(loader, StringComparer.OrdinalIgnoreCase))
+            if (!MatchesTarget(selected))
                 throw new InvalidDataException("所选 Mods 与游戏版本或加载器不兼容: " + current.Name);
-            if (!current.CanDownload || selected.DownloadUri is null) throw new InvalidOperationException("作者限制了第三方下载, 请前往来源页面.");
+            var item = new ModDownloadItem(current, selected);
+            if (include is not null)
+            {
+                bool keep = await include(item, cancellationToken).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!keep)
+                {
+                    visited[(current.Platform, current.Id)] = null;
+                    return;
+                }
+            }
+            if (!current.CanDownload || selected.DownloadUri is null)
+                throw new InvalidOperationException("无法从启动器下载这个 Mods, 请前往来源页面: " + current.Name);
             visited[(current.Platform, current.Id)] = selected.Id;
             foreach (var dependency in selected.RequiredDependencies)
             {
                 ModFile? dependent = null;
                 string? projectId = dependency.ProjectId;
+                if (projectId is not null && installedProjectIds?.Contains(projectId) == true) continue;
+                if (projectId is not null && visited.TryGetValue((current.Platform, projectId), out var skipped) && skipped is null) continue;
                 if (current.Platform == ModPlatform.Modrinth && dependency.VersionId is { } versionId)
                 {
-                    using var exact = await RequestAsync(current.Platform, "/v2/version/" + Escape(versionId), null, cancellationToken).ConfigureAwait(false);
-                    dependent = ReadModrinthFile(exact.RootElement, FindModrinthArchive(exact.RootElement, ModProjectKind.Mod));
+                    if (!exactFiles.TryGetValue(versionId, out dependent))
+                    {
+                        using var exact = await RequestAsync(current.Platform, "/v2/version/" + Escape(versionId), null, cancellationToken).ConfigureAwait(false);
+                        dependent = ReadModrinthFile(exact.RootElement, FindModrinthArchive(exact.RootElement, ModProjectKind.Mod));
+                        if (dependent.Id != versionId) throw new InvalidDataException("来源返回了不匹配的前置 Mods 文件.");
+                        exactFiles.Add(versionId, dependent);
+                    }
+                    if (projectId is not null && projectId != dependent.ProjectId)
+                        throw new InvalidDataException("前置 Mods 文件与声明的项目不匹配.");
                     projectId = dependent.ProjectId;
                 }
 
-                if (projectId is null) throw new InvalidDataException("必需依赖没有项目或文件标识.");
+                if (string.IsNullOrWhiteSpace(projectId)) throw new InvalidDataException("必需依赖没有项目或文件标识.");
+                if (installedProjectIds?.Contains(projectId) == true) continue;
+                if (visited.TryGetValue((current.Platform, projectId), out var previousFile))
+                {
+                    if (previousFile is not null && dependent is not null && dependent.Id != previousFile)
+                        throw new InvalidDataException("必需依赖存在版本冲突: " + projectId);
+                    continue;
+                }
+
                 var nextProject = await GetProjectAsync(current.Platform, projectId, cancellationToken).ConfigureAwait(false);
+                if (nextProject.Id != projectId || nextProject.Kind != ModProjectKind.Mod)
+                    throw new InvalidDataException("来源返回了不匹配的前置 Mods 项目: " + projectId);
                 if (dependent is null)
                 {
                     var versions = await GetFilesAsync(nextProject, gameVersion, loader, cancellationToken: cancellationToken).ConfigureAwait(false);
-                    dependent = versions.Files.OrderBy(version => version.ReleaseType == "release" ? 0 : 1).ThenByDescending(version => version.Published).FirstOrDefault();
+                    dependent = versions.Files.Where(MatchesTarget).OrderBy(version => version.ReleaseType == "release" ? 0 : 1)
+                        .ThenByDescending(version => version.Published).FirstOrDefault();
                 }
 
-                if (dependent is null || gameVersion is not null && !dependent.GameVersions.Contains(gameVersion) || loader is not null && !dependent.Loaders.Contains(loader, StringComparer.OrdinalIgnoreCase))
+                if (dependent is null || !MatchesTarget(dependent))
                     throw new InvalidDataException("没有符合当前游戏版本和加载器的必需依赖: " + nextProject.Name);
                 await Add(nextProject, dependent).ConfigureAwait(false);
             }
 
-            result.Add(new ModDownloadItem(current, selected));
+            result.Add(item);
         }
     }
 
@@ -507,7 +555,8 @@ public sealed partial class ModRepositoryClient
             Url(Text(binary, "url")), Number(binary, "size"), Text(hashes, "sha1") is { Length: > 0 } sha ? sha : null,
             Text(hashes, "sha512") is { Length: > 0 } hash ? hash : null, Date(row, "date_published"), Text(row, "version_type"), Strings(row, "game_versions"), Strings(row, "loaders"), dependencies)
         {
-            Environment = ReadEnvironment(Text(row, "environment"))
+            Environment = ReadEnvironment(Text(row, "environment")),
+            VersionNumber = Text(row, "version_number") is { Length: > 0 } number ? number : null
         };
     }
 
