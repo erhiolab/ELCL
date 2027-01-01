@@ -12,10 +12,10 @@ internal sealed class RunningGame : IDisposable
 {
     private readonly StreamWriter _log;
     private readonly string[] _secrets;
-    private readonly object _logGate = new();
     internal Process Process { get; }
     internal string LogPath { get; }
     internal Task<int> Completion { get; }
+    internal GameSessions? Session { get; set; }
 
     private RunningGame(Process process, StreamWriter log, string path, string[] secrets)
     {
@@ -61,30 +61,43 @@ internal sealed class RunningGame : IDisposable
 
     private async Task<int> ReadUntilExitAsync()
     {
+        // 独立读取进程持有管道和日志句柄, 关闭启动器后仍能继续记录.
+        using var worker = GameOutputWorker.Start(Process, _log.BaseStream, _secrets);
+        if (worker is not null)
+        {
+            await worker.WaitForExitAsync().ConfigureAwait(false);
+            if (worker.ExitCode == 0)
+            {
+                await Process.WaitForExitAsync().ConfigureAwait(false);
+                return Process.ExitCode;
+            }
+            App.Logger.Warning("Launch", $"独立日志进程退出, 改由启动器读取输出: {worker.ExitCode}.");
+        }
+        await DrainAsync(Process.StandardOutput, Process.StandardError, _log, _secrets).ConfigureAwait(false);
+        await Process.WaitForExitAsync().ConfigureAwait(false);
+        return Process.ExitCode;
+    }
+
+    internal static Task DrainAsync(StreamReader output, StreamReader errorOutput, StreamWriter log, string[] secrets)
+    {
+        object gate = new();
         async Task Drain(StreamReader reader, string channel)
         {
             try
             {
                 while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line)
                 {
-                    foreach (string secret in _secrets) line = line.Replace(secret, "[REDACTED]", StringComparison.Ordinal);
-                    lock (_logGate) _log.WriteLine($"{DateTimeOffset.Now:O} [{channel}] {line}");
+                    foreach (string secret in secrets) line = line.Replace(secret, "[REDACTED]", StringComparison.Ordinal);
+                    lock (gate) log.WriteLine($"{DateTimeOffset.Now:O} [{channel}] {line}");
                 }
             }
             catch (Exception error) when (error is IOException or ObjectDisposedException)
             {
-                try
-                {
-                    App.Logger.Warning("Launch", $"读取游戏输出失败: {error.GetType().Name}.");
-                }
-                catch (ObjectDisposedException)
-                {
-                }
+                Trace.TraceWarning($"读取游戏输出失败: {error.GetType().Name}.");
             }
         }
 
-        await Task.WhenAll(Drain(Process.StandardOutput, "OUT"), Drain(Process.StandardError, "ERR"), Process.WaitForExitAsync()).ConfigureAwait(false);
-        return Process.ExitCode;
+        return Task.WhenAll(Drain(output, "OUT"), Drain(errorOutput, "ERR"));
     }
 
     internal void Kill()
@@ -104,7 +117,11 @@ internal sealed class RunningGame : IDisposable
         // 只操作这次启动持有的 Process, 避免 PID 复用或误伤其他 Java 进程.
         if (!Completion.IsCompleted)
         {
-            try { if (!Process.HasExited) Process.Kill(entireProcessTree: true); }
+            try
+            {
+                if (Session is not null) await Session.StopAsync(Process);
+                else if (!Process.HasExited) Process.Kill(entireProcessTree: true);
+            }
             catch (InvalidOperationException) when (Completion.IsCompleted || Process.HasExited) { }
         }
         await Completion;
@@ -112,6 +129,7 @@ internal sealed class RunningGame : IDisposable
 
     public void Dispose()
     {
+        Session?.Dispose();
         _log.Dispose();
         Process.Dispose();
     }

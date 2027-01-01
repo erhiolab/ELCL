@@ -49,13 +49,6 @@
                         <WrapPanel
                             Grid.Column="1"
                             VerticalAlignment="Center">
-                            <CheckBox
-                                x:Name="LauncherPreviewBox"
-                                Margin="0,0,18,0"
-                                VerticalAlignment="Center"
-                                Click="LauncherPreview_Click"
-                                Content="{DynamicResource I18n.launcherUpdate.receivePreviews}"
-                                Style="{StaticResource FormCheckBoxStyle}" />
                             <Button
                                 Click="CheckLauncherUpdate_Click"
                                 Content="{DynamicResource I18n.launcherUpdate.check}"

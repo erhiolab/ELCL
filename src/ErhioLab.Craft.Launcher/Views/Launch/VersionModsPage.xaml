@@ -42,6 +42,13 @@
                         Click="Import_Click"
                         Margin="0,0,8,8" />
                     <Button
+                        x:Name="CheckUpdatesButton"
+                        Content="{DynamicResource I18n.mods.checkUpdates}"
+                        Style="{StaticResource CompactActionButtonStyle}"
+                        IsEnabled="False"
+                        Click="CheckUpdates_Click"
+                        Margin="0,0,8,8" />
+                    <Button
                         Content="{DynamicResource I18n.mods.openFolder}"
                         Style="{StaticResource CompactActionButtonStyle}"
                         Click="Folder_Click"
@@ -52,11 +59,21 @@
                         Click="SelectAll_Click"
                         Margin="0,0,0,8" />
                 </WrapPanel>
-                <TextBox
-                    x:Name="SearchBox"
-                    Style="{StaticResource FormTextBoxStyle}"
-                    ToolTip="{DynamicResource I18n.mods.localSearch}"
-                    TextChanged="Search_Changed" />
+                <DockPanel>
+                    <CheckBox
+                        x:Name="UpdatesOnly"
+                        DockPanel.Dock="Right"
+                        Margin="12,0,0,0"
+                        VerticalAlignment="Center"
+                        Visibility="Collapsed"
+                        Style="{StaticResource FormCheckBoxStyle}"
+                        Click="UpdatesOnly_Click" />
+                    <TextBox
+                        x:Name="SearchBox"
+                        Style="{StaticResource FormTextBoxStyle}"
+                        ToolTip="{DynamicResource I18n.mods.localSearch}"
+                        TextChanged="Search_Changed" />
+                </DockPanel>
             </StackPanel>
         </controls:LauncherCard>
         <Border
@@ -155,6 +172,14 @@
                                         Orientation="Horizontal"
                                         VerticalAlignment="Center"
                                         Style="{StaticResource VersionListActionsStyle}">
+                                        <controls:IconButton
+                                            Visibility="{Binding UpdateVisibility}"
+                                            Style="{StaticResource VersionListActionButtonStyle}"
+                                            Icon="{x:Static icons:LauncherIcons.Upgrade}"
+                                            AutomationProperties.Name="{Binding UpdateLabel}"
+                                            ToolTip="{Binding UpdateDescription}"
+                                            Tag="{Binding}"
+                                            Click="UpdateMod_Click" />
                                         <controls:IconButton
                                             Style="{StaticResource VersionListActionButtonStyle}"
                                             Icon="{x:Static icons:LauncherIcons.Info}"

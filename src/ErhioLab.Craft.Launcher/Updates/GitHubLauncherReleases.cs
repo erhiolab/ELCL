@@ -22,17 +22,17 @@ internal sealed class GitHubLauncherReleases(HttpClient http, DownloadManager do
     private const int MaxFallbackCandidates = 5;
     private static readonly string[] Distributions = ["framework-dependent", "self-contained"];
 
-    internal async Task<LauncherRelease?> FindLatestAsync(Version current, bool includePreviews, string? distribution,
+    internal async Task<LauncherRelease?> FindLatestAsync(Version current, string? distribution,
         Action<Exception> reportFallbackFailure, CancellationToken token)
     {
-        var listed = await FindListedAsync(includePreviews, distribution, token).ConfigureAwait(false);
+        var listed = await FindListedAsync(distribution, token).ConfigureAwait(false);
         if (listed is not null && listed.Version > current) return listed;
 
         using var fallback = CancellationTokenSource.CreateLinkedTokenSource(token);
         fallback.CancelAfter(TimeSpan.FromSeconds(8));
         try
         {
-            return await FindNewerByTagsAsync(current, includePreviews, distribution, fallback.Token).ConfigureAwait(false) is { } discovered
+            return await FindNewerByTagsAsync(current, distribution, fallback.Token).ConfigureAwait(false) is { } discovered
                 ? discovered with { FoundViaTag = true } : listed;
         }
         catch (Exception error) when (!token.IsCancellationRequested
@@ -43,7 +43,7 @@ internal sealed class GitHubLauncherReleases(HttpClient http, DownloadManager do
         }
     }
 
-    private async Task<LauncherRelease?> FindListedAsync(bool includePreviews, string? distribution, CancellationToken token)
+    private async Task<LauncherRelease?> FindListedAsync(string? distribution, CancellationToken token)
     {
         LauncherRelease? best = null;
         const int pageSize = 100;
@@ -52,7 +52,7 @@ internal sealed class GitHubLauncherReleases(HttpClient http, DownloadManager do
             var releases = await FetchPageAsync(page, pageSize, token).ConfigureAwait(false);
             foreach (var item in releases)
             {
-                if (CreateRelease(item, includePreviews) is not { } release || (best is not null && release.Version <= best.Version)
+                if (CreateRelease(item) is not { } release || (best is not null && release.Version <= best.Version)
                     || !HasChecksumManifest(release) || !PackageNames(release, distribution).Any())
                     continue;
                 best = release;
@@ -62,14 +62,14 @@ internal sealed class GitHubLauncherReleases(HttpClient http, DownloadManager do
         }
     }
 
-    private async Task<LauncherRelease?> FindNewerByTagsAsync(Version current, bool includePreviews, string? distribution, CancellationToken token)
+    private async Task<LauncherRelease?> FindNewerByTagsAsync(Version current, string? distribution, CancellationToken token)
     {
         // 只查一页标签和少量候选, 标签本身不代表 Release 已发布.
         var tags = await FetchArrayAsync<TagDto>($"{RepositoryApi}/tags?per_page=100", token).ConfigureAwait(false);
         var candidates = new Dictionary<string, Version>(StringComparer.Ordinal);
         foreach (var tag in tags)
         {
-            if (TryParseTag(tag.Name, out var version) && version > current && (includePreviews || version.Revision < 0))
+            if (TryParseTag(tag.Name, out var version) && version > current)
                 candidates.TryAdd(tag.Name!, version);
         }
 
@@ -77,7 +77,7 @@ internal sealed class GitHubLauncherReleases(HttpClient http, DownloadManager do
         {
             var item = await DownloadHttpPolicy.ExecuteAsync(requestToken => FetchTagReleaseAsync(candidate.Key, requestToken), options, token)
                 .ConfigureAwait(false);
-            if (item is not { PublishedAt: not null } || item.Tag != candidate.Key || CreateRelease(item, includePreviews) is not { } release
+            if (item is not { PublishedAt: not null } || item.Tag != candidate.Key || CreateRelease(item) is not { } release
                 || !HasChecksumManifest(release)) continue;
 
             var packages = PackageNames(release, distribution).ToArray();
@@ -111,15 +111,17 @@ internal sealed class GitHubLauncherReleases(HttpClient http, DownloadManager do
         await DownloadHttpPolicy.ExecuteAsync(requestToken => http.GetFromJsonAsync<T[]>(url, requestToken), options, token)
             .ConfigureAwait(false) ?? throw new InvalidDataException("GitHub 返回了空列表.");
 
-    private static LauncherRelease? CreateRelease(ReleaseDto item, bool includePreviews) =>
-        !item.Draft && (includePreviews || !item.Prerelease) && TryParseTag(item.Tag, out var version) && item.Prerelease == (version.Revision >= 0)
-            ? new LauncherRelease(item.Tag!, version, item.Prerelease, item.Assets ?? []) : null;
+    private static LauncherRelease? CreateRelease(ReleaseDto item) =>
+        !item.Draft && !item.Prerelease && TryParseTag(item.Tag, out var version)
+            ? new LauncherRelease(item.Tag!, version, item.Assets ?? []) : null;
 
     private static bool TryParseTag(string? tag, out Version version)
     {
         version = new Version();
-        if (tag is null || !tag.StartsWith('v') || !Version.TryParse(tag.AsSpan(1), out var parsed)
-            || parsed.Build < 0 || tag != $"v{parsed}") return false;
+        const string prefix = "ELCL-v";
+        if (tag is null || !tag.StartsWith(prefix, StringComparison.Ordinal)
+            || !Version.TryParse(tag.AsSpan(prefix.Length), out var parsed)
+            || parsed.Build < 0 || parsed.Revision >= 0 || tag != prefix + parsed) return false;
         version = parsed;
         return true;
     }
@@ -195,7 +197,7 @@ internal sealed class GitHubLauncherReleases(HttpClient http, DownloadManager do
     private sealed record TagDto(string? Name);
 }
 
-internal sealed record LauncherRelease(string Tag, Version Version, bool IsPreview, ReleaseAsset[] Assets)
+internal sealed record LauncherRelease(string Tag, Version Version, ReleaseAsset[] Assets)
 {
     internal bool FoundViaTag { get; init; }
 }

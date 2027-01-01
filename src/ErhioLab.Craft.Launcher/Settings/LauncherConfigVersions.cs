@@ -30,20 +30,27 @@ internal static class LauncherConfigVersions
         {
             [(LauncherDataKind.Settings, 1)] = document => document[nameof(LauncherSettings.IsBedrockSelected)] = false,
             [(LauncherDataKind.Settings, 2)] = AddBedrockUpdateOptions,
+            [(LauncherDataKind.Settings, 3)] = AddModDownloadOptions,
             [(LauncherDataKind.SettingsBackup, 1)] = document =>
             {
                 if (document[nameof(LauncherSettingsBackup.Settings)] is not JsonObject settings)
                     throw new JsonException(LocalizationManager.Get("settings.backupInvalidObject"));
                 AddBedrockUpdateOptions(settings);
+            },
+            [(LauncherDataKind.SettingsBackup, 2)] = document =>
+            {
+                if (document[nameof(LauncherSettingsBackup.Settings)] is not JsonObject settings)
+                    throw new JsonException(LocalizationManager.Get("settings.backupInvalidObject"));
+                AddModDownloadOptions(settings);
             }
         }.ToFrozenDictionary();
 
     private static (string Name, int Version, bool AllowUnversioned) Describe(LauncherDataKind kind) => kind switch
     {
-        LauncherDataKind.Settings => ("elcl-settings", 3, false),
+        LauncherDataKind.Settings => ("elcl-settings", 4, false),
         LauncherDataKind.Background => ("elcl-background", 1, true),
         LauncherDataKind.Accounts => ("elcl-accounts", 1, true),
-        LauncherDataKind.SettingsBackup => ("elcl-settings-backup", 2, false),
+        LauncherDataKind.SettingsBackup => ("elcl-settings-backup", 3, false),
         LauncherDataKind.AccountsBackup => ("elcl-accounts-backup", 1, false),
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
@@ -52,6 +59,12 @@ internal static class LauncherConfigVersions
     {
         settings[nameof(LauncherSettings.NotifyBedrockReleases)] = true;
         settings[nameof(LauncherSettings.NotifyBedrockPreviews)] = true;
+    }
+
+    private static void AddModDownloadOptions(JsonObject settings)
+    {
+        settings.Remove("ReceiveLauncherPreviews");
+        settings[nameof(LauncherSettings.AutoDownloadModDependencies)] ??= LauncherSettings.DefaultAutoDownloadModDependencies;
     }
 
     internal static JsonObject Stamp(JsonObject data, LauncherDataKind kind)

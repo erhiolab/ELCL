@@ -410,9 +410,9 @@ public partial class MainWindow
     /// <summary>在主窗口内显示弹窗, 并等待用户确认或取消.</summary>
     internal async Task<bool> ShowDialogAsync(string title, string message, LauncherDialogLevel level,
         bool requiresConfirmation, string confirmText, string? inputText = null, Func<string, string?>? inputValidator = null,
-        Action<string>? inputConfirmed = null, IReadOnlyList<LauncherDialogAction>? actions = null)
+        Action<string>? inputConfirmed = null, IReadOnlyList<LauncherDialogAction>? actions = null, CancellationToken cancellationToken = default)
     {
-        await _dialogGate.WaitAsync();
+        await _dialogGate.WaitAsync(cancellationToken);
         try
         {
             if (!IsVisible || Dispatcher.HasShutdownStarted) return false;
@@ -428,7 +428,7 @@ public partial class MainWindow
                 WindowControls.IsHitTestVisible = false;
                 DialogOverlay.Visibility = Visibility.Visible;
                 DialogOverlay.Open();
-                bool confirmed = await completion.Task;
+                bool confirmed = await completion.Task.WaitAsync(cancellationToken);
                 if (confirmed) inputConfirmed?.Invoke(DialogOverlay.InputValue);
                 return confirmed;
             }
@@ -491,13 +491,40 @@ public partial class MainWindow
         _activeRoute = route;
         _routeVersion++;
 
+        PageHost.ClearValue(WidthProperty);
         SidebarHost.Content = route.Sidebar;
         PageHost.Content = route.Page;
         UpdateShellRouteTitle();
         UpdateModpackDropTarget();
+        if (!first && ReferenceEquals(route, _versionSettingsRoute))
+        {
+            // 新侧栏的列表模板加载后才能取得真实宽度, 先保持切换前的列宽.
+            double current = SidebarColumn.ActualWidth;
+            int version = ++_sidebarAnimationVersion;
+            BeginAnimation(SidebarWidthProperty, null);
+            SidebarColumn.Width = new GridLength(current);
+            ShellPageOffset.BeginAnimation(TranslateTransform.XProperty, null);
+            ShellPageOffset.X = 10;
+            _ = Dispatcher.InvokeAsync(() =>
+            {
+                if (version != _sidebarAnimationVersion || !ReferenceEquals(_activeRoute, route)) return;
+                double target = Math.Max(MinSidebarWidth, MeasureSidebarWidth(route.Sidebar));
+                // 按最终宽度排版一次, 过渡时由外层视口裁剪, 避免每帧重排概览.
+                PageHost.Width = Math.Max(0, PrimaryPageLayer.ActualWidth - target);
+                AnimateSidebarWidth(route, target);
+                SlideShellPage(true, back);
+            }, DispatcherPriority.Loaded);
+            return;
+        }
+
         if (first) SetInitialSidebarWidth(route);
         else AnimateSidebarWidth(route);
+        SlideShellPage(versionNavigation, back);
+    }
 
+    private void SlideShellPage(bool versionNavigation, bool back)
+    {
+        ShellPageOffset.X = 0;
         DoubleAnimation? slide = versionNavigation ? new DoubleAnimation(back ? -10 : 10, 0, TimeSpan.FromMilliseconds(230))
         {
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
@@ -574,17 +601,18 @@ public partial class MainWindow
         SidebarWidth = Math.Max(MinSidebarWidth, route.SidebarWidth);
     }
 
-    private void AnimateSidebarWidth(ShellRoute route)
+    private void AnimateSidebarWidth(ShellRoute route, double? measuredWidth = null)
     {
         double currentWidth = SidebarColumn.ActualWidth;
         bool autoWidth = route.SidebarWidth == 0;
-        double targetWidth = Math.Max(MinSidebarWidth, autoWidth ? MeasureSidebarWidth(route.Sidebar) : route.SidebarWidth);
+        double targetWidth = measuredWidth ?? Math.Max(MinSidebarWidth, autoWidth ? MeasureSidebarWidth(route.Sidebar) : route.SidebarWidth);
         int animationVersion = ++_sidebarAnimationVersion;
         BeginAnimation(SidebarWidthProperty, null);
         if (Math.Abs(currentWidth - targetWidth) < 0.5)
         {
             SidebarWidth = targetWidth;
             SidebarColumn.Width = autoWidth ? GridLength.Auto : new GridLength(targetWidth);
+            PageHost.ClearValue(WidthProperty);
             return;
         }
 
@@ -595,7 +623,10 @@ public partial class MainWindow
             From = currentWidth,
             To = targetWidth,
             Duration = TimeSpan.FromMilliseconds(360),
-            EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.55 },
+            // 固定宽度的概览不能随侧栏回弹拉伸, 收拢到内容宽度即停止.
+            EasingFunction = measuredWidth.HasValue
+                ? new CubicEase { EasingMode = EasingMode.EaseOut }
+                : new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.55 },
             FillBehavior = FillBehavior.Stop
         };
         if (autoWidth)
@@ -605,6 +636,7 @@ public partial class MainWindow
                 if (animationVersion == _sidebarAnimationVersion)
                 {
                     SidebarColumn.Width = GridLength.Auto;
+                    PageHost.ClearValue(WidthProperty);
                 }
             };
         }

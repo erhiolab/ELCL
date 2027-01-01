@@ -344,6 +344,7 @@ internal sealed class GameLaunchService
             {
                 if (exportPath is not null) return;
                 var game = running ?? throw new InvalidOperationException("启动完成时没有可跟踪的游戏进程.");
+                game.Session = GameSessions.Register(game, name, versionDirectory);
                 var runningTask = App.Tasks.TrackRunningGame(name, versionDirectory, game.Process.Id,
                     runningTask => WatchGameAsync(game, runtimeLeases, name, settings.GameWindowTitle, context!, java?.Version, runningTask),
                     game.TerminateAsync, logPath: game.LogPath);
@@ -411,6 +412,7 @@ internal sealed class GameLaunchService
 
             int code = await running.Completion;
             App.Logger.Information("Launch", $"游戏退出: {name}, PID={running.Process.Id}, 退出码={code}, 日志={running.LogPath}.");
+            if (!task.IsStopping && running.Session?.Stopping == true) return 0;
             if (!task.IsStopping)
             {
                 if (code == 0) LauncherToasts.Information(string.Format(L("gameLaunch.exited"), name));
