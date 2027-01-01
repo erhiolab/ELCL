@@ -52,7 +52,7 @@
 
 ## 下载后怎么开始
 
-从 [GitHub Releases](https://github.com/erhiolab/ELCL/releases) 选择 Windows x64 产物：
+从 [最新 ELCL 发布](https://github.com/erhiolab/ELCL/releases/latest) 选择 Windows x64 产物。核心库 DLL 在标签以 `ELCLC-v` 开头的[独立发布](https://github.com/erhiolab/ELCL/releases)中提供。
 
 | 文件名后缀 | 选哪个 |
 | --- | --- |
@@ -92,7 +92,7 @@ pnpm build   # 生成 web/artifacts/docs-site/
 
 ### 发布与维护
 
-- **发布**：运行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\publish-elcl.ps1`（或 Rider 的 **Publish ELCL**），产物写入 `artifacts/publish/`。官网部署、版本号、标签和本地预演见[发布流程](web/docs/changelog/release-process.md)。
+- **发布**：运行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\publish-elcl.ps1`（或 Rider 的 **Publish ELCL**），启动器写入 `artifacts/publish/ELCL/`，指定 `-ReleaseTag ELCLC-v0.0.3` 可单独打包对应版本的核心库。官网部署、版本号、标签和本地预演见[发布流程](web/docs/changelog/release-process.md)。
 - **清理**：`./tools/clean-artifacts.ps1` 先预览，确认后才加 `-Apply` 永久删除。脚本仅处理识别出的临时构建、验证和发布暂存产物，保留常规构建目录、启动器数据及 MC 百科索引。
 - **参与贡献**：阅读 [AGENTS.md](AGENTS.md)，修改功能时一并更新文档。[界面语言文件](src/ErhioLab.Craft.Launcher/Languages/)目前提供简体中文；新增翻译沿用现有资源键、占位符和文件筛选规则。
 

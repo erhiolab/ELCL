@@ -1,5 +1,5 @@
 ﻿param(
-    [ValidatePattern('^v[0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?$')] [string] $ReleaseTag,
+    [string] $ReleaseTag,
     [ValidatePattern('^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$')] [string] $Repository = 'erhiolab/ELCL',
     [string] $ArtifactsDirectory = (Join-Path (Split-Path -Parent $PSScriptRoot) 'artifacts')
 )
@@ -16,9 +16,9 @@ function Write-ReleaseSummary {
     )
 
     Write-Host ''
-    Write-Host 'ELCL release summary'
+    Write-Host "$component release summary"
     Write-Host "Version: $Version"
-    Write-Host 'Configuration: Release | Platform: Windows x64 | Framework: .NET 10'
+    Write-Host 'Configuration: Release | Framework: .NET 10'
     Write-Host "Output: $OutputDirectory"
     Write-Host "Completed (UTC): $([DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm:ss'))"
     Write-Host "Elapsed: $($Elapsed.ToString('c'))"
@@ -54,9 +54,17 @@ function Write-ReleaseSummary {
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $projectPath = Join-Path $projectRoot 'src\ErhioLab.Craft.Launcher\ErhioLab.Craft.Launcher.csproj'
 $coreProjectPath = Join-Path $projectRoot 'src\ErhioLab.Craft.Launcher.Core\ErhioLab.Craft.Launcher.Core.csproj'
-$releasePath = Join-Path $ArtifactsDirectory 'publish'
-$outputRoot = Join-Path $ArtifactsDirectory 'staging\publish\win-x64'
-$coreOutputRoot = Join-Path $ArtifactsDirectory 'staging\publish\core'
+$component = 'ELCL'
+if ($ReleaseTag) {
+    if ($ReleaseTag -cnotmatch '^(ELCL|ELCLC)-v((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))$') {
+        throw "Expected ELCL-vX.Y.Z or ELCLC-vX.Y.Z: $ReleaseTag"
+    }
+    $component = $Matches[1]
+    $tagVersion = $Matches[2]
+}
+$targetProject = if ($component -ceq 'ELCLC') { $coreProjectPath } else { $projectPath }
+$releasePath = Join-Path $ArtifactsDirectory "publish\$component"
+$outputRoot = Join-Path $ArtifactsDirectory "staging\publish\$component"
 $dotnetCandidates = @(
     Join-Path $env:USERPROFILE '.dotnet\dotnet.exe'
     (Get-Command dotnet -ErrorAction SilentlyContinue).Source
@@ -69,35 +77,20 @@ if (-not $dotnetPath) {
     throw '.NET 10 SDK was not found.'
 }
 
-$projectVersion = (& $dotnetPath msbuild $projectPath -getProperty:Version -nologo).Trim()
-if ($LASTEXITCODE -ne 0 -or $projectVersion -notmatch '^\d+\.\d+\.\d+(?:\.\d+)?$') {
-    throw "Invalid ELCL version: $projectVersion"
+$version = (& $dotnetPath msbuild $targetProject -getProperty:Version -nologo).Trim()
+if ($LASTEXITCODE -ne 0 -or $version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$' -or ([Version]$version).ToString() -cne $version) {
+    throw "Invalid version for ${component}: $version"
 }
-
-$version = $projectVersion
-$isPreview = $false
 if ($ReleaseTag) {
-    $coreVersion = (& $dotnetPath msbuild $coreProjectPath -getProperty:Version -nologo).Trim()
-    if ($LASTEXITCODE -ne 0 -or $coreVersion -notmatch '^\d+\.\d+\.\d+(?:\.\d+)?$') {
-        throw "Invalid ELCLC version: $coreVersion"
-    }
-    $version = $ReleaseTag.Substring(1)
-    $parsedVersion = [Version]::Parse($version)
-    $isPreview = $parsedVersion.Revision -ge 0
-    # 一个组件更新即可发布. 测试标签也可以在任一组件的三段基准版本后追加序号.
-    $projectVersions = @($projectVersion, $coreVersion)
-    if ($parsedVersion.ToString() -cne $version -or ($version -cnotin $projectVersions `
-        -and (-not $isPreview -or $parsedVersion.ToString(3) -cnotin $projectVersions))) {
-        throw "Release tag must match ELCL or ELCLC (preview tags can add a fourth number). Tag: $ReleaseTag; ELCL: $projectVersion; ELCLC: $coreVersion."
-    }
-    $changelogPath = Join-Path $projectRoot "web/docs/changelog/$ReleaseTag.md"
-    if (-not $isPreview -and -not (Test-Path -LiteralPath $changelogPath -PathType Leaf)) {
+    if ($tagVersion -cne $version) { throw "$ReleaseTag does not match $component $version." }
+    $route = "$($component.ToLowerInvariant())/v$version"
+    $changelogPath = Join-Path $projectRoot "web/docs/changelog/$route.md"
+    if (-not (Test-Path -LiteralPath $changelogPath -PathType Leaf)) {
         throw "Missing website changelog: $changelogPath"
     }
 }
 
 New-Item -ItemType Directory -Path $outputRoot -Force | Out-Null
-Get-ChildItem -LiteralPath $outputRoot -File | Remove-Item -Force
 
 function Publish-ElclVariant {
     param(
@@ -114,7 +107,6 @@ function Publish-ElclVariant {
         --property:SelfContained=$selfContainedValue `
         --property:PublishSelfContained=$selfContainedValue `
         --property:PublishSingleFile=true `
-        --property:ElclReleaseVersion=$version `
         --property:IncludeNativeLibrariesForSelfExtract=true `
         --property:DebugType=none `
         --nologo
@@ -134,33 +126,19 @@ function Publish-ElclVariant {
     Write-Host "Published: $($file.FullName) ($([Math]::Round($file.Length / 1MB, 1)) MiB)"
 }
 
-Publish-ElclVariant -Name 'framework-dependent' -SelfContained $false
-Publish-ElclVariant -Name 'self-contained' -SelfContained $true
-
-Write-Host 'Building core DLL ...'
-& $dotnetPath build $coreProjectPath `
-    --configuration Release `
-    --output $coreOutputRoot `
-    --property:DebugType=none `
-    --nologo
-
-if ($LASTEXITCODE -ne 0) {
-    throw "Core DLL build failed, dotnet exit code: $LASTEXITCODE"
+if ($component -ceq 'ELCL') {
+    Publish-ElclVariant -Name 'framework-dependent' -SelfContained $false
+    Publish-ElclVariant -Name 'self-contained' -SelfContained $true
+    $releaseFiles = @(
+        "ELCL-$version-win-x64-framework-dependent.exe"
+        "ELCL-$version-win-x64-self-contained.exe"
+    )
+} else {
+    & $dotnetPath build $coreProjectPath --configuration Release --output $outputRoot --property:DebugType=none --nologo
+    if ($LASTEXITCODE -ne 0) { throw "Core DLL build failed, dotnet exit code: $LASTEXITCODE" }
+    $releaseFiles = @('ErhioLab.Craft.Launcher.Core.dll')
 }
 
-$coreFileName = 'ErhioLab.Craft.Launcher.Core.dll'
-$coreDll = Join-Path $coreOutputRoot $coreFileName
-if (-not (Test-Path -LiteralPath $coreDll -PathType Leaf)) {
-    throw "Core build did not produce a DLL: $coreDll"
-}
-Copy-Item -LiteralPath $coreDll -Destination (Join-Path $outputRoot $coreFileName) -Force
-
-# 依赖可能附带原生调试符号等文件, 只校验和复制明确列出的发布产物.
-$releaseFiles = @(
-    "ELCL-$version-win-x64-framework-dependent.exe"
-    "ELCL-$version-win-x64-self-contained.exe"
-    $coreFileName
-)
 foreach ($fileName in $releaseFiles) {
     $source = Join-Path $outputRoot $fileName
     if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
@@ -182,11 +160,7 @@ foreach ($fileName in $releaseFiles) {
 
 if ($ReleaseTag) {
     $downloadUrl = "https://github.com/$Repository/releases/download/$ReleaseTag"
-    $changelog = if (Test-Path -LiteralPath $changelogPath -PathType Leaf) {
-        "[更新日志（中文）](https://elcl.erhio.cn/changelog/$ReleaseTag.html)"
-    } else {
-        '[查看更新日志（中文）](https://elcl.erhio.cn/changelog/)'
-    }
+    $changelog = "[更新日志（中文）](https://elcl.erhio.cn/changelog/$route.html)"
     $notes = @(
         $changelog
         ''
