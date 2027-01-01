@@ -255,6 +255,22 @@ if (files.Files.FirstOrDefault() is { } file)
 
 此方法不递归读取前置的前置，不选择下载文件、不执行下载，也不写入磁盘。返回的项目列表不能代替某个文件的精确依赖约束；需要生成完整依赖下载计划时，另行调用下一方法。
 
+## ModRepositoryClient.IdentifyInstalledProjectsAsync
+
+用本地 Mods 的 SHA-1 或 CurseForge 文件指纹，从指定平台批量识别项目。返回从 SHA-1 到项目 ID 的映射；没有匹配到的文件不会出现在结果里，不区分启用或禁用。只发送摘要和指纹，不上传 Mods 文件。
+
+```csharp
+using ErhioLab.Craft.Launcher.Core.Mods;
+
+using var http = new HttpClient();
+var client = new ModRepositoryClient(http);
+var installed = await Task.Run(() => LocalModManager.ScanAsync(@"D:\Minecraft\mods"));
+var matches = await client.IdentifyInstalledProjectsAsync(ModPlatform.Modrinth, installed);
+var installedIds = matches.Values.ToHashSet(StringComparer.Ordinal);
+```
+
+`platform` 必须指定 Modrinth 或 CurseForge，后者的官方源需要构造时提供 API Key。`mods` 可以使用 `ScanAsync` 的结果；读取失败或没有有效 SHA-1 的条目会跳过。网络或响应解析失败会抛异常；可用 `cancellationToken` 取消。不读取或修改磁盘，也不会判断本地版本是否兼容。
+
 ## ModRepositoryClient.CreateDownloadPlanAsync
 
 为一个明确选择的文件递归解析必需依赖，返回按依赖在前、主 Mods 在后排列的 `IReadOnlyList<ModDownloadItem>`。
@@ -272,11 +288,24 @@ foreach (var item in plan)
     Console.WriteLine($"{item.Project.Name}：{item.File.DownloadUri}");
 ```
 
-`project` 与 `file` 必须属于同一平台与项目。`gameVersion`、`loader` 用于选择兼容依赖，安装到具体游戏时应传入这两项。Modrinth 明确指定的依赖版本会被保留；否则优先选兼容的最新正式版，没有正式版时选最新测试版本。
+`project` 与 `file` 必须属于同一平台与项目。`gameVersion`、`loader` 用于选择兼容依赖，安装到具体游戏时应传入这两项。Modrinth 明确指定的依赖版本会被校验并保留。没有指定依赖版本时，若该项目已排入本次计划，就复用已选文件；否则从匹配的文件中优先选最新正式版，没有正式版时选最新测试版本。
 
 可选依赖不会加入计划，也不会检查你的磁盘。循环依赖不会无限递归；同一项目要求冲突版本、缺少兼容依赖或超过 128 个项目时抛出 `InvalidDataException`。文件不属于项目时抛出 `ArgumentException`；禁止第三方下载或没有文件地址时抛出 `InvalidOperationException`。
 
 这个方法只查询元数据，不下载、不安装、不替换已有 Mods。调用方负责识别已安装的相同文件、处理版本冲突，再将计划交给[下载器](downloader.md)。
+
+有现成的项目 ID 集合时，可调用 `CreateDownloadPlanAsync(project, file, gameVersion, loader, installedProjectIds, cancellationToken)` 重载。集合必须来自主文件所在平台；匹配到的前置不加入计划，也不会按其他发布版本递归解析该前置。主文件仍保留，已有前置的版本兼容性由调用方判断。
+
+需要按候选文件决定是否跳过时，使用额外接收异步 `include` 回调的重载。回调会收到主文件和通过兼容性检查的前置候选，返回 `false` 就跳过该项目和它的依赖分支。回调不保证在界面线程运行，调用方需要自行切换线程。取消和回调异常会终止计划，不会写入文件。
+
+```csharp
+var filtered = await client.CreateDownloadPlanAsync(project, files.Files[0], "1.21.1", "fabric",
+    installedProjectIds: null,
+    include: (item, _) => Task.FromResult(item.Project.Id != "project-to-ignore"),
+    cancellationToken: CancellationToken.None);
+```
+
+此示例沿用上面的 `client`、`project` 和非空 `files.Files`。
 
 ## ModRepositoryClient.DownloadSources
 
@@ -448,7 +477,7 @@ LocalModManager.Delete(@"D:\Minecraft\mods", @"D:\Minecraft\mods\example.jar.dis
 | 类型 | 主要信息 |
 | --- | --- |
 | `ModProject` | 平台、项目 ID、slug、名称、简介、来源网页、图标 URL、下载量、时间、已知版本、加载器、分类、第三方下载许可及运行环境。 |
-| `ModFile` | 平台、项目与文件 ID、显示名、实际文件名、下载 URL、大小、SHA-1／SHA-512、发布时间、发布类型、游戏版本、加载器、必需依赖及运行环境。 |
+| `ModFile` | 平台、项目与文件 ID、显示名、实际文件名、下载 URL、大小、SHA-1／SHA-512、发布时间、发布类型、游戏版本、加载器、必需依赖及运行环境。Modrinth 提供的发布版本号存于 `VersionNumber`，未提供时为 `null`。 |
 | `ModDownloadItem` | 依赖计划中的项目与明确文件。 |
 | `LocalModInfo` | 路径、文件名、名称、版本、描述、Mods ID、加载器、启用状态、指纹、图标及解析错误。 |
 | `McModTranslation` | 已核实的中英文名称、百科词条 URL，以及能读到的两个平台 slug。 |

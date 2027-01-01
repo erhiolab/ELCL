@@ -195,6 +195,7 @@
 - [`ModRepositoryClient.IdentifyFileAsync`](mods.md#modrepositoryclient-identifyfileasync)
 - [`ModRepositoryClient.GetDependenciesAsync`](mods.md#modrepositoryclient-getdependenciesasync)
 - [`ModRepositoryClient.CreateDownloadPlanAsync`](mods.md#modrepositoryclient-createdownloadplanasync)
+- [`ModRepositoryClient.IdentifyInstalledProjectsAsync`](mods.md#modrepositoryclient-identifyinstalledprojectsasync)
 - [`ModRepositoryClient.DownloadSources`](mods.md#modrepositoryclient-downloadsources)
 - [`McModTranslationClient.FindAsync`](mods.md#mcmodtranslationclient-findasync)
 - [`LocalModManager.EnumerateFiles`](mods.md#localmodmanager-enumeratefiles)

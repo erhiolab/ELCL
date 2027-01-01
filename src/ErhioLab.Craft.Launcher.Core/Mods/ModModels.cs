@@ -117,6 +117,7 @@ public sealed record ModFile(
 )
 {
     public ModEnvironment Environment { get; init; }
+    public string? VersionNumber { get; init; }
 }
 
 public sealed record ModFilePage(IReadOnlyList<ModFile> Files, bool HasMore);
