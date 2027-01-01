@@ -30,15 +30,30 @@ export default defineConfig({
         sidebar: {
             "/changelog/": [
                 {
-                    text: "更新日志", items: [
-                        { text: "版本列表", link: "/changelog/" },
-                        { text: "v0.0.2.4 · 测试版：基岩版管理与更新提醒", link: "/changelog/v0.0.2.4" },
-                        { text: "v0.0.2.3 · 测试版：基岩版测试", link: "/changelog/v0.0.2.3" },
-                        { text: "v0.0.2.2 · 测试版：联机测试", link: "/changelog/v0.0.2.2" },
-                        { text: "v0.0.2.1 · 测试版：区块编辑与联网背景", link: "/changelog/v0.0.2.1" },
-                        { text: "v0.0.2 · 启动器自更新与版本管理", link: "/changelog/v0.0.2" },
-                        { text: "v0.0.1 · 首个公开版本", link: "/changelog/v0.0.1" },
+                    text: "发布", items: [
+                        { text: "更新日志首页", link: "/changelog/" },
                         { text: "发布流程", link: "/changelog/release-process" }
+                    ]
+                },
+                {
+                    text: "ELCL 启动器", items: [
+                        { text: "全部版本", link: "/changelog/elcl/" },
+                        { text: "v0.0.3 · Mods 批量更新与游戏任务恢复", link: "/changelog/elcl/v0.0.3" },
+                        { text: "v0.0.2.4 · 测试版：基岩版管理与更新提醒", link: "/changelog/elcl/v0.0.2.4" },
+                        { text: "v0.0.2.3 · 测试版：基岩版测试", link: "/changelog/elcl/v0.0.2.3" },
+                        { text: "v0.0.2.2 · 测试版：联机测试", link: "/changelog/elcl/v0.0.2.2" },
+                        { text: "v0.0.2.1 · 测试版：区块编辑与联网背景", link: "/changelog/elcl/v0.0.2.1" },
+                        { text: "v0.0.2 · 启动器自更新与版本管理", link: "/changelog/elcl/v0.0.2" },
+                        { text: "v0.0.1 · 首个公开版本", link: "/changelog/elcl/v0.0.1" }
+                    ]
+                },
+                {
+                    text: "ELCLC 核心库", items: [
+                        { text: "全部版本", link: "/changelog/elclc/" },
+                        { text: "v0.0.3 · 已安装 Mods 识别与依赖筛选", link: "/changelog/elclc/v0.0.3" },
+                        { text: "v0.0.2.1 · 世界区块读取、渲染与移除", link: "/changelog/elclc/v0.0.2.1" },
+                        { text: "v0.0.2 · 世界管理、下载与日志分析", link: "/changelog/elclc/v0.0.2" },
+                        { text: "v0.0.1 · 首个公开版本", link: "/changelog/elclc/v0.0.1" }
                     ]
                 }
             ],
