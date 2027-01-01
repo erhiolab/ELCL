@@ -32,6 +32,7 @@ public partial class DownloadSettingsPage
                 FileDownloadSource = VersionListSource.OfficialFirst,
                 CommunityDownloadSource = VersionListSource.OfficialFirst,
                 ModFileNameFormat = ModFileNameFormat.Original,
+                AutoDownloadModDependencies = LauncherSettings.DefaultAutoDownloadModDependencies,
                 DownloadMaxConnections = 8,
                 ZeroDownloadThreadsEggShown = false,
                 DownloadSpeedLimitMiBPerSecond = 0,
@@ -57,6 +58,7 @@ public partial class DownloadSettingsPage
         CommunitySourceBox.SelectedIndex = (int)App.Settings.CommunityDownloadSource;
         ModFileNameBox.IsEnabled = ModLocalization.IsEnabled(App.Settings);
         ModFileNameBox.SelectedIndex = (int)ModLocalization.FileNameFormat(App.Settings);
+        AutoDownloadModDependenciesBox.IsChecked = App.Settings.AutoDownloadModDependencies;
         ThreadCountSlider.Value = App.Settings.DownloadMaxConnections;
         ThreadCountText.Text = App.Settings.DownloadMaxConnections.ToString(CultureInfo.InvariantCulture);
         SpeedLimitBox.Text = App.Settings.DownloadSpeedLimitMiBPerSecond.ToString("0.##", CultureInfo.InvariantCulture);
@@ -79,6 +81,14 @@ public partial class DownloadSettingsPage
     }
 
     private void DownloadSettingsPage_Loaded(object sender, RoutedEventArgs e) => RefreshControls();
+
+    private void AutoDownloadModDependencies_Click(object sender, RoutedEventArgs e)
+    {
+        if (_initializing) return;
+        bool enabled = AutoDownloadModDependenciesBox.IsChecked == true;
+        if (!App.UpdateSettings(App.Settings with { AutoDownloadModDependencies = enabled })) RefreshControls();
+        else App.Logger.Information("Settings", $"已保存自动下载前置 Mods: {enabled}.");
+    }
 
     private void FileDownloadSourceBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {

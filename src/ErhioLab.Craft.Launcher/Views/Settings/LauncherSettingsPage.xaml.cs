@@ -23,7 +23,6 @@ public partial class LauncherSettingsPage
     {
         _refreshingUpdateOptions = true;
         LauncherUpdateModeBox.SelectedIndex = (int)App.Settings.LauncherUpdates;
-        LauncherPreviewBox.IsChecked = App.Settings.ReceiveLauncherPreviews;
         _refreshingUpdateOptions = false;
     }
 
@@ -49,14 +48,6 @@ public partial class LauncherSettingsPage
         }
         if (App.UpdateSettings(App.Settings with { LauncherUpdates = mode }))
             App.Logger.Information("LauncherUpdate", $"已保存启动器更新模式: {mode}.");
-        else RefreshLauncherUpdateOptions();
-    }
-
-    private void LauncherPreview_Click(object sender, RoutedEventArgs e)
-    {
-        bool enabled = LauncherPreviewBox.IsChecked == true;
-        if (App.UpdateSettings(App.Settings with { ReceiveLauncherPreviews = enabled }))
-            App.Logger.Information("LauncherUpdate", $"已保存测试版更新偏好: {enabled}.");
         else RefreshLauncherUpdateOptions();
     }
 

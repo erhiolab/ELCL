@@ -87,7 +87,7 @@ public partial class VersionSettingsView
         _dataPacksPage.BackRequested += () => CloseModPage();
         Unloaded += (_, _) =>
         {
-            _launchSettingsPage.FlushPendingChanges();
+            if (ReferenceEquals(_pageHost.CurrentPage, _launchSettingsPage)) _launchSettingsPage.FlushPendingChanges();
             CloseLoaderEdit();
         };
         LocalizationManager.Changed += (_, _) => RefreshSummary();
@@ -147,7 +147,7 @@ public partial class VersionSettingsView
         sidebar.SelectionChanged += item =>
         {
             CloseLoaderEdit(backToOverview: false);
-            _launchSettingsPage.FlushPendingChanges();
+            if (ReferenceEquals(_pageHost.CurrentPage, _launchSettingsPage)) _launchSettingsPage.FlushPendingChanges();
             _modHistory.Clear();
             var route = byItem[item];
             if (ReferenceEquals(route.Page, _launchSettingsPage) && Version is { } version)
@@ -166,13 +166,17 @@ public partial class VersionSettingsView
         if (Version is not { } version) return;
         if (await LauncherDialogs.ConfirmAsync(L("versionLaunch.reset"), L("versionLaunch.resetPrompt"), confirmText: L("reset.button"))
             && ReferenceEquals(Version, version))
+        {
+            if (!ReferenceEquals(_pageHost.CurrentPage, _launchSettingsPage))
+                _launchSettingsPage.SetVersionContext(_gameDirectory, version);
             _launchSettingsPage.ResetVersionOptions();
+        }
     }
 
     internal void SetVersion(string gameDirectory, LocalMinecraftVersion version)
     {
         CloseLoaderEdit(backToOverview: false);
-        _launchSettingsPage.SetVersionContext(gameDirectory, version);
+        if (ReferenceEquals(_pageHost.CurrentPage, _launchSettingsPage)) _launchSettingsPage.FlushPendingChanges();
         _gameDirectory = Path.GetFullPath(gameDirectory);
         Version = version;
         _exportPage.SetContext(_gameDirectory, version);

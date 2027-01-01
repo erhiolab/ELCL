@@ -33,9 +33,9 @@ ELCL 支持 Minecraft Java 版与 Windows 基岩版。第一次启动 Java 版�
 | --- | --- |
 | [下载与安装](download.md) | 安装原版，以及 Forge、NeoForge、Fabric、Quilt、LiteLoader 和 OptiFine。 |
 | [下载策略](download.md#下载策略) | 设置下载重试与超时，选择是否从其他版本复用客户端文件。 |
-| [获取社区资源](mods.md) | 查找和下载 Mods、整合包、数据包、资源包及光影包；安装整合包或管理当前版本的 Mods。 |
+| [获取社区资源](mods.md) | 查找和下载 Mods、整合包、数据包、资源包及光影包；自动下载必需前置，后台检查并支持批量更新 Mods。 |
 | [下载 Java](java-downloads.md) | 选择发行平台与主版本，下载、校验和安装适用于当前设备的 Java，标记来源并支持删除安装。 |
-| [任务管理](tasks.md) | 查看进度、按进程查看实时 Minecraft 日志、取消任务、移除失败任务、结束指定游戏进程。 |
+| [任务管理](tasks.md) | 查看进度、取消任务、移除失败任务。重新打开 ELCL 后也能查看运行中 Java 版游戏的日志、结束指定实例。 |
 | [游戏启动设置](launch-settings.md) | 设置窗口、优先级、内存和 Java 顺序，管理已忽略的 Java，执行内存优化。 |
 | [启动器更新](settings.md#启动器更新) | 从 GitHub 检查并安装新版 ELCL，可选择自动更新、提示或接收测试版。 |
 | [游戏更新提示](settings.md#游戏更新提示) | 分别选择是否在发现新的 Minecraft 正式版和快照版时弹出提示。 |

@@ -270,6 +270,13 @@
                                 Content="{DynamicResource I18n.mods.formatSuffix}" />
                         </ComboBox>
                     </Grid>
+                    <CheckBox
+                        x:Name="AutoDownloadModDependenciesBox"
+                        Margin="{StaticResource FormSectionSpacing}"
+                        Click="AutoDownloadModDependencies_Click"
+                        Content="{DynamicResource I18n.mods.autoDownloadDependencies}"
+                        Style="{StaticResource FormCheckBoxStyle}"
+                        ToolTip="{DynamicResource I18n.mods.autoDownloadDependenciesHint}" />
                 </StackPanel>
             </controls:LauncherCard>
         </StackPanel>

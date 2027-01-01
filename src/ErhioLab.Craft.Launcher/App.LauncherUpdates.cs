@@ -44,11 +44,11 @@ public partial class App
             http.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
             var source = new GitHubLauncherReleases(http, Downloads, LauncherDownloadPolicy.Capture());
             var currentVersion = Version.Parse(LauncherVersion);
-            var release = await source.FindLatestAsync(currentVersion, Settings.ReceiveLauncherPreviews, LauncherUpdateInstaller.Distribution,
+            var release = await source.FindLatestAsync(currentVersion, LauncherUpdateInstaller.Distribution,
                 error => Logger.Error(LauncherUpdatesLog, "按标签补查更新失败, 保留发布列表的结果.", error), token);
             token.ThrowIfCancellationRequested();
 
-            if (release is null || (release.IsPreview && !Settings.ReceiveLauncherPreviews))
+            if (release is null)
             {
                 Logger.Information(LauncherUpdatesLog, "没有符合当前更新设置的发布版本.");
                 if (manual) LauncherToasts.Information(LocalizationManager.Get("launcherUpdate.noRelease"));
@@ -68,7 +68,7 @@ public partial class App
                 return;
             }
 
-            Logger.Information(LauncherUpdatesLog, $"发现启动器更新: {release.Tag}, 测试版={release.IsPreview}, 来自标签补查={release.FoundViaTag}.");
+            Logger.Information(LauncherUpdatesLog, $"发现启动器更新: {release.Tag}, 来自标签补查={release.FoundViaTag}.");
             if (!manual && Settings.LauncherUpdates == LauncherUpdateMode.Disabled) return;
 
             bool canInstall = LauncherUpdateInstaller.CanInstall;
@@ -76,7 +76,7 @@ public partial class App
                                                     || Settings.LauncherUpdates == LauncherUpdateMode.Notify;
             if (requiresConfirmation)
             {
-                string message = string.Format(LocalizationManager.Get(canInstall ? "launcherUpdate.confirmMessage" : "launcherUpdate.externalMessage"), release.Tag);
+                string message = string.Format(LocalizationManager.Get(canInstall ? "launcherUpdate.confirmMessage" : "launcherUpdate.externalMessage"), release.Version);
                 if (!await LauncherDialogs.ConfirmAsync(LocalizationManager.Get("launcherUpdate.available"), message,
                         LauncherDialogLevel.Information, LocalizationManager.Get(canInstall ? "launcherUpdate.install" : "launcherUpdate.openRelease")))
                 {
@@ -93,7 +93,7 @@ public partial class App
             }
 
             installRequested = true;
-            LauncherToasts.Information(string.Format(LocalizationManager.Get("launcherUpdate.downloading"), release.Tag));
+            LauncherToasts.Information(string.Format(LocalizationManager.Get("launcherUpdate.downloading"), release.Version));
             Logger.Information(LauncherUpdatesLog, $"开始下载启动器更新: {release.Tag}, {LauncherUpdateInstaller.Distribution}.");
             using var prepared = await LauncherUpdateInstaller.PrepareAsync(source, release, token);
             Logger.Information(LauncherUpdatesLog, $"启动器更新下载和 SHA-256 校验完成: {release.Tag}.");
@@ -105,8 +105,7 @@ public partial class App
             }
 
             token.ThrowIfCancellationRequested();
-            if ((!manual && !requiresConfirmation && Settings.LauncherUpdates != LauncherUpdateMode.Automatic)
-                || (release.IsPreview && !Settings.ReceiveLauncherPreviews))
+            if (!manual && !requiresConfirmation && Settings.LauncherUpdates != LauncherUpdateMode.Automatic)
             {
                 Logger.Information(LauncherUpdatesLog, "更新设置已变更, 取消本次替换.");
                 return;

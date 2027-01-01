@@ -6,8 +6,12 @@ namespace ErhioLab.Craft.Launcher.Dialogs;
 /// <summary>集中提供启动器的提示/警告/错误和二次确认弹窗.</summary>
 internal static class LauncherDialogs
 {
-    internal static async Task<int?> ChooseAsync(string title, string message, params string[] options)
+    internal static Task<int?> ChooseAsync(string title, string message, params string[] options) =>
+        ChooseAsync(title, message, LauncherDialogLevel.Information, CancellationToken.None, options);
+
+    internal static async Task<int?> ChooseAsync(string title, string message, LauncherDialogLevel level, CancellationToken token, params string[] options)
     {
+        token.ThrowIfCancellationRequested();
         int? choice = null;
         var actions = options.Select((label, index) => new LauncherDialogAction(label, () =>
         {
@@ -16,13 +20,15 @@ internal static class LauncherDialogs
         }, CloseAfterExecution: true)).ToArray();
         string cancel = LocalizationManager.Get("common.cancel");
         if (Application.Current.MainWindow is MainWindow { IsVisible: true } main)
-            await main.ShowDialogAsync(title, message, LauncherDialogLevel.Information, false, cancel, actions: actions);
+            await main.ShowDialogAsync(title, message, level, false, cancel, actions: actions, cancellationToken: token);
         else
         {
-            var dialog = new LauncherDialogWindow(title, message, LauncherDialogLevel.Information, false, cancel);
+            var dialog = new LauncherDialogWindow(title, message, level, false, cancel);
             dialog.SetActions(actions);
+            using var registration = token.Register(() => dialog.Dispatcher.BeginInvoke(new Action(dialog.Close)));
             dialog.ShowDialog();
         }
+        token.ThrowIfCancellationRequested();
         return choice;
     }
 

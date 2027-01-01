@@ -91,6 +91,12 @@ public partial class App
 
     protected override async void OnStartup(StartupEventArgs e)
     {
+        if (e.Args is [GameOutputWorker.Argument])
+        {
+            Shutdown(await Task.Run(GameOutputWorker.RunAsync));
+            return;
+        }
+
         if (Updates.LauncherUpdateInstaller.IsWorkerInvocation(e.Args))
         {
             Shutdown(await Task.Run(() => Updates.LauncherUpdateInstaller.RunWorker(e.Args)));
@@ -208,6 +214,7 @@ public partial class App
         MainWindow = mainWindow;
         mainWindow.Language = System.Windows.Markup.XmlLanguage.GetLanguage(CultureInfo.CurrentUICulture.IetfLanguageTag);
         mainWindow.Show();
+        _ = GameSessions.MonitorAsync(_cacheMaintenance.Token);
         StartLauncherUpdates(e.Args);
         _ = CheckGameVersionsOnStartupAsync();
         _ = CheckBedrockVersionsOnStartupAsync();
