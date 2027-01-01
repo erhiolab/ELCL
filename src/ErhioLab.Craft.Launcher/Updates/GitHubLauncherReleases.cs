@@ -17,6 +17,7 @@ internal sealed class GitHubLauncherReleases(HttpClient http, DownloadManager do
     private const string RepositoryApi = "https://api.github.com/repos/" + Repository;
     internal const string ReleasesPage = "https://github.com/" + Repository + "/releases";
     private const string ChecksumName = "SHA256SUMS.txt";
+    private const string LauncherPrefix = "ELCL-v";
     private const long MaxPackageSize = 512L * 1024 * 1024;
     private const int MaxChecksumSize = 64 * 1024;
     private const int MaxFallbackCandidates = 5;
@@ -52,7 +53,9 @@ internal sealed class GitHubLauncherReleases(HttpClient http, DownloadManager do
             var releases = await FetchPageAsync(page, pageSize, token).ConfigureAwait(false);
             foreach (var item in releases)
             {
-                if (CreateRelease(item) is not { } release || (best is not null && release.Version <= best.Version)
+                if (CreateRelease(item) is not { } release
+                    || best is not null && (release.Version < best.Version ||
+                        release.Version == best.Version && best.Tag.StartsWith(LauncherPrefix, StringComparison.Ordinal))
                     || !HasChecksumManifest(release) || !PackageNames(release, distribution).Any())
                     continue;
                 best = release;
@@ -73,7 +76,8 @@ internal sealed class GitHubLauncherReleases(HttpClient http, DownloadManager do
                 candidates.TryAdd(tag.Name!, version);
         }
 
-        foreach (var candidate in candidates.OrderByDescending(item => item.Value).Take(MaxFallbackCandidates))
+        foreach (var candidate in candidates.OrderByDescending(item => item.Value)
+                     .ThenByDescending(item => item.Key.StartsWith(LauncherPrefix, StringComparison.Ordinal)).Take(MaxFallbackCandidates))
         {
             var item = await DownloadHttpPolicy.ExecuteAsync(requestToken => FetchTagReleaseAsync(candidate.Key, requestToken), options, token)
                 .ConfigureAwait(false);
@@ -118,9 +122,9 @@ internal sealed class GitHubLauncherReleases(HttpClient http, DownloadManager do
     private static bool TryParseTag(string? tag, out Version version)
     {
         version = new Version();
-        const string prefix = "ELCL-v";
-        if (tag is null || !tag.StartsWith(prefix, StringComparison.Ordinal)
-            || !Version.TryParse(tag.AsSpan(prefix.Length), out var parsed)
+        if (tag is null) return false;
+        string prefix = tag.StartsWith(LauncherPrefix, StringComparison.Ordinal) ? LauncherPrefix : "v";
+        if (!tag.StartsWith(prefix, StringComparison.Ordinal) || !Version.TryParse(tag.AsSpan(prefix.Length), out var parsed)
             || parsed.Build < 0 || parsed.Revision >= 0 || tag != prefix + parsed) return false;
         version = parsed;
         return true;

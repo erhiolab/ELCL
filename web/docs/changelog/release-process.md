@@ -62,4 +62,10 @@ git push origin ELCLC-v0.0.3
 git push origin ELCL-v0.0.3
 ```
 
-在 GitHub Actions 查看 **Publish ELCL or ELCLC**。完成后检查对应 Release 的附件、更新日志链接和 `SHA256SUMS.txt`，确认 Latest 指向启动器。首次切换标签格式时，旧启动器需要手动升级一次。
+在 GitHub Actions 查看 **Publish ELCL or ELCLC**。完成后检查对应 Release 的附件、更新日志链接和 `SHA256SUMS.txt`，确认 Latest 指向启动器。
+
+### v0.0.4 的一次性兼容发布
+
+只推送 `ELCL-v0.0.4`。工作流先发布启动器并标为 Latest，再从同一提交创建 `v0.0.4` 标签和对应 Release，附上完全相同的两个 EXE 和校验清单。请保留这两份发布，旧启动器按实际标签查找更新，修改发布标题无效。如果仅兼容发布失败，在 Actions 中重跑失败的任务。
+
+之后继续使用 `ELCL-v` 加三段版本号，无需额外标签。

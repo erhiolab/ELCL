@@ -4,7 +4,7 @@
 
 给使用启动器的玩家。查看新功能、操作变化和升级注意事项。
 
-最近更新：[v0.0.3 · Mods 批量更新与游戏任务恢复](elcl/v0.0.3.md) · [下载启动器](https://github.com/erhiolab/ELCL/releases/latest)
+最近更新：[v0.0.4 · 恢复旧版启动器的更新通道](elcl/v0.0.4.md) · [下载启动器](https://github.com/erhiolab/ELCL/releases/latest)
 
 ## [ELCLC 核心库](elclc/index.md)
 

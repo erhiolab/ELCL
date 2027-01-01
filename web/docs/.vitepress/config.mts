@@ -38,6 +38,7 @@ export default defineConfig({
                 {
                     text: "ELCL 启动器", items: [
                         { text: "全部版本", link: "/changelog/elcl/" },
+                        { text: "v0.0.4 · 恢复旧版启动器的更新通道", link: "/changelog/elcl/v0.0.4" },
                         { text: "v0.0.3 · Mods 批量更新与游戏任务恢复", link: "/changelog/elcl/v0.0.3" },
                         { text: "v0.0.2.4 · 测试版：基岩版管理与更新提醒", link: "/changelog/elcl/v0.0.2.4" },
                         { text: "v0.0.2.3 · 测试版：基岩版测试", link: "/changelog/elcl/v0.0.2.3" },
