@@ -4,13 +4,13 @@
 
 给使用启动器的玩家。查看新功能、操作变化和升级注意事项。
 
-最近更新：[v0.0.4 · 恢复旧版启动器的更新通道](elcl/v0.0.4.md) · [下载启动器](https://github.com/erhiolab/ELCL/releases/latest)
+最近更新：[v0.0.5 · 社区资源快捷安装与版本管理](elcl/v0.0.5.md) · [下载启动器](https://github.com/erhiolab/ELCL/releases/latest)
 
 ## [ELCLC 核心库](elclc/index.md)
 
 给使用 .NET 开发启动器的开发者。查看公开接口和调用行为的变化。
 
-最近更新：[v0.0.3 · 已安装 Mods 识别与依赖筛选](elclc/v0.0.3.md) · [下载核心库](https://github.com/erhiolab/ELCL/releases/tag/ELCLC-v0.0.3)
+最近更新：[v0.0.5 · 地图查询、中文搜索与文件识别](elclc/v0.0.5.md) · [下载核心库](https://github.com/erhiolab/ELCL/releases/tag/ELCLC-v0.0.5)
 
 ---
 

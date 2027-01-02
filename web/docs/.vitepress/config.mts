@@ -38,6 +38,7 @@ export default defineConfig({
                 {
                     text: "ELCL 启动器", items: [
                         { text: "全部版本", link: "/changelog/elcl/" },
+                        { text: "v0.0.5 · 社区资源快捷安装与版本管理", link: "/changelog/elcl/v0.0.5" },
                         { text: "v0.0.4 · 恢复旧版启动器的更新通道", link: "/changelog/elcl/v0.0.4" },
                         { text: "v0.0.3 · Mods 批量更新与游戏任务恢复", link: "/changelog/elcl/v0.0.3" },
                         { text: "v0.0.2.4 · 测试版：基岩版管理与更新提醒", link: "/changelog/elcl/v0.0.2.4" },
@@ -51,6 +52,7 @@ export default defineConfig({
                 {
                     text: "ELCLC 核心库", items: [
                         { text: "全部版本", link: "/changelog/elclc/" },
+                        { text: "v0.0.5 · 地图查询、中文搜索与文件识别", link: "/changelog/elclc/v0.0.5" },
                         { text: "v0.0.3 · 已安装 Mods 识别与依赖筛选", link: "/changelog/elclc/v0.0.3" },
                         { text: "v0.0.2.1 · 世界区块读取、渲染与移除", link: "/changelog/elclc/v0.0.2.1" },
                         { text: "v0.0.2 · 世界管理、下载与日志分析", link: "/changelog/elclc/v0.0.2" },
