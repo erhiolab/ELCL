@@ -10,6 +10,18 @@ public sealed class McModTranslationClient(HttpClient httpClient)
     private static readonly SemaphoreSlim SearchGate = new(1);
     private static long _nextSearch;
 
+    /// <summary>拆分标题标点, 可选用内置百科索引将中文搜索词转换为英文关键词.</summary>
+    public static string PrepareSearchQuery(string query, bool translateChinese = true)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        string keywords = McModTranslationIndex.Keywords(query);
+        if (keywords.Length == 0) return query.Trim();
+        if (translateChinese && keywords.Any(c => c is >= '\u4e00' and <= '\u9fff') &&
+            McModTranslationIndex.SearchEnglishName(query, keywords) is { } english)
+            return McModTranslationIndex.Keywords(english);
+        return keywords;
+    }
+
     public async Task<McModTranslation?> FindAsync(string name, string? curseForgeSlug = null, string? modrinthSlug = null, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);

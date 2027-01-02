@@ -27,7 +27,8 @@ public enum ModProjectKind
     Modpack,
     DataPack,
     ResourcePack,
-    ShaderPack
+    ShaderPack,
+    Map
 }
 
 /// <summary>上游为一个 Mods 版本声明的运行环境.</summary>

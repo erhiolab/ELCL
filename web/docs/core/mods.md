@@ -2,7 +2,7 @@
 
 命名空间：`ErhioLab.Craft.Launcher.Core.Mods`。
 
-`ModRepositoryClient` 查询 CurseForge 与 Modrinth 的 Mods、整合包、数据包、资源包和光影包元数据。`LocalModManager` 读取本地 Mods 并处理文件操作；`McModTranslationClient` 查询 MC 百科译名。
+`ModRepositoryClient` 查询 CurseForge 与 Modrinth 的 Mods、整合包、数据包、资源包和光影包元数据，也可查询 CurseForge 地图。`LocalModManager` 读取本地 Mods 并处理文件操作；`McModTranslationClient` 查询 MC 百科译名。
 
 核心不保存 API Key，不选择安装目录，也不创建启动器任务。你提供 `HttpClient`、密钥与路径，再决定怎样展示和下载。
 
@@ -52,7 +52,7 @@ foreach (var project in result.Projects)
 | `Page` | 从 0 开始，支持 0～499。 |
 | `PageSize` | 每页 1～50 项，默认 20。 |
 | `SortOrder` | `ModSortOrder.Relevance` 为相关性排序，也是默认值；`ModSortOrder.Downloads` 为下载量降序。 |
-| `Kind` | 初始化属性，默认为 `ModProjectKind.Mod`。还可以传入 `Modpack`、`DataPack`、`ResourcePack` 或 `ShaderPack`。 |
+| `Kind` | 初始化属性，默认为 `ModProjectKind.Mod`。还可以传入 `Modpack`、`DataPack`、`ResourcePack`、`ShaderPack` 或 `Map`。 |
 
 要搜索其他资源，设置 `Kind`，并使用该资源类别对应的分类标签和 ID。例如，搜索 Modrinth 上的资源包并读取匹配版本的 ZIP 元数据：
 
@@ -72,6 +72,23 @@ if (result.Projects.FirstOrDefault() is { } project)
     Console.WriteLine($"{project.Kind}：{files.Count} 个文件版本");
 }
 ```
+
+查询 Java 版地图时，使用 `ModProjectKind.Map`。指定 `All` 或 `CurseForge` 时只查询 CurseForge 的 Worlds（类别 17）；显式指定 `Modrinth` 会抛出 `ArgumentException`。不要传加载器。地图标签通过 `ModCategory.CurseForgeId` 指定，冒险、建筑、小游戏、跑酷、解谜、生存分别为 248 至 253，需要 Mod 为 4464。以下示例需要在环境变量中提供 CurseForge API Key。
+
+```csharp
+using ErhioLab.Craft.Launcher.Core.Mods;
+
+using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+var client = new ModRepositoryClient(http,
+    Environment.GetEnvironmentVariable("CURSEFORGE_API_KEY"));
+var maps = await client.SearchAsync(new ModSearchRequest(
+    Platform: ModPlatform.CurseForge, GameVersion: "1.21.1",
+    Category: new ModCategory("survival", "", 253)) { Kind = ModProjectKind.Map });
+foreach (var map in maps.Projects)
+    Console.WriteLine(map.Website);
+```
+
+地图项目的 `Website` 指向 CurseForge 的 `minecraft/worlds/` 页面。通过 `GetAllFilesAsync` 读取文件，调用方需检查下载许可、下载地址及 ZIP 格式。搜索本身不下载或导入世界。
 
 其中 `Kind` 与关键词等筛选条件一样，翻页时必须保持一致。数据包、资源包与光影包通常不设置 `Loader`；整合包可以像 Mods 一样按加载器筛选。
 
@@ -332,6 +349,22 @@ var translations = new McModTranslationClient(http);
 
 传入可复用的 `HttpClient`，生命周期仍由调用方管理。核心包含压缩的 MC 百科词条映射快照，不保存用户的查询缓存。原始来源与署名保留在 `Mods/Data/NOTICE.md`。
 
+## McModTranslationClient.PrepareSearchQuery
+
+在调用 `ModRepositoryClient.SearchAsync` 前整理搜索词。静态方法只使用内置索引，不访问网络，也不修改文件。首次查询中文名时会加载索引，界面程序可在后台线程执行。
+
+- `query` 为用户输入的标题，传入 `null` 会抛出 `ArgumentNullException`。空白输入返回空字符串。仅含分隔符时保留去掉首尾空白的原词，避免意外搜索全部项目。
+- `translateChinese` 默认为 `true`。启用时先查完整名称，再比较由冒号、括号、短横线等分隔的词和去掉分隔符的标题。多词部分匹配只在所有词均出现且最佳结果对应唯一英文名时采用。关闭时只整理分隔符。
+- 返回可直接传入 `ModSearchRequest.Query` 的字符串。没有明确译名时返回整理后的原词。搜索匹配不用于核实文件或项目身份。索引资源缺失或损坏时可能抛出 `InvalidDataException` 或 `JsonException`。
+
+```csharp
+using ErhioLab.Craft.Launcher.Core.Mods;
+
+var query = McModTranslationClient.PrepareSearchQuery("机械动力: 航空学");
+var request = new ModSearchRequest(Query: query);
+Console.WriteLine(request.Query); // Create Aeronautics
+```
+
 ## McModTranslationClient.FindAsync
 
 先从内置 MC 百科词条索引查找中文名、英文名、词条地址和来源 slug，未命中时再查询百科公开页面。
@@ -402,6 +435,20 @@ foreach (var mod in mods)
 识别 `.jar`、`.litemod` 及其 `.disabled`、`.disable` 形式。读取 Fabric、Quilt、Forge、NeoForge、旧版 `mcmod.info` 与 LiteLoader 元数据；没有受支持元数据且 Manifest 也未提供名称的普通归档保留文件名。
 
 单个文件损坏、超限或不可读时，结果保留该文件并填写 `Error`；不要将这些项从管理列表中隐藏。无法枚举目录的权限与 I/O 错误则会抛出。扫描包含磁盘读取和指纹计算，桌面应用应像示例一样放在后台执行。
+
+## LocalModManager.ReadIdentityAsync
+
+只计算本地文件的 SHA-1 和 CurseForge 指纹，适合批量识别 JAR 或 ZIP 文件。传入可读的普通文件路径 `path` 和可选的 `CancellationToken`，返回 `Task<LocalModInfo>`。文件名用作名称，启用状态按禁用后缀判断，不解析版本、加载器、描述和图标。可以把结果交给 [IdentifyInstalledProjectsAsync](#modrepositoryclient-identifyinstalledprojectsasync)。
+
+```csharp
+using ErhioLab.Craft.Launcher.Core.Mods;
+
+string path = @"D:\Minecraft\resourcepacks\example.zip";
+LocalModInfo info = await Task.Run(() => LocalModManager.ReadIdentityAsync(path));
+Console.WriteLine($"{info.FileName}，{info.Sha1}，{info.CurseForgeFingerprint}");
+```
+
+方法只读本地文件，不解压、不验证归档格式、不联网。目录或重解析点会引发 `IOException`，无权读取时可能引发 `UnauthorizedAccessException`，取消时引发 `OperationCanceledException`。指纹计算包含同步读取，大文件建议在后台执行。
 
 ## LocalModManager.ReadAsync
 

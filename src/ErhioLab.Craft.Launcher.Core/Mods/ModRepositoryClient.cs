@@ -25,7 +25,11 @@ public sealed partial class ModRepositoryClient
         if (request.Page is < 0 or > 499 || request.PageSize is < 1 or > 50) throw new ArgumentOutOfRangeException(nameof(request));
         if (!Enum.IsDefined(request.SortOrder)) throw new ArgumentOutOfRangeException(nameof(request));
         if (!Enum.IsDefined(request.Kind)) throw new ArgumentOutOfRangeException(nameof(request));
-        var platforms = request.Platform == ModPlatform.All ? new[] { ModPlatform.Modrinth, ModPlatform.CurseForge } : [request.Platform];
+        if (!Enum.IsDefined(request.Platform)) throw new ArgumentOutOfRangeException(nameof(request));
+        if (request.Kind == ModProjectKind.Map && request.Platform == ModPlatform.Modrinth)
+            throw new ArgumentException("地图仅支持 CurseForge.", nameof(request));
+        ModPlatform[] platforms = request.Kind == ModProjectKind.Map ? [ModPlatform.CurseForge]
+            : request.Platform == ModPlatform.All ? [ModPlatform.Modrinth, ModPlatform.CurseForge] : [request.Platform];
         int required = checked((request.Page + 1) * request.PageSize + 1);
         var results = await Task.WhenAll(platforms.Select(QuerySource)).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
@@ -485,7 +489,8 @@ public sealed partial class ModRepositoryClient
     private static (int Id, string Slug) CurseForgeType(ModProjectKind kind) => kind switch
     {
         ModProjectKind.Modpack => (4471, "modpacks"), ModProjectKind.DataPack => (6945, "data-packs"),
-        ModProjectKind.ResourcePack => (12, "texture-packs"), ModProjectKind.ShaderPack => (6552, "shaders"), _ => (6, "mc-mods")
+        ModProjectKind.ResourcePack => (12, "texture-packs"), ModProjectKind.ShaderPack => (6552, "shaders"),
+        ModProjectKind.Map => (17, "worlds"), _ => (6, "mc-mods")
     };
 
     private static ModProject ReadModrinthProject(JsonElement row, bool search, ModProjectKind? requestedKind = null)
@@ -521,7 +526,7 @@ public sealed partial class ModRepositoryClient
         ModProjectKind kind = requestedKind ?? (Number(row, "classId") switch
         {
             4471 => ModProjectKind.Modpack, 6945 => ModProjectKind.DataPack, 12 => ModProjectKind.ResourcePack,
-            6552 => ModProjectKind.ShaderPack, _ => ModProjectKind.Mod
+            6552 => ModProjectKind.ShaderPack, 17 => ModProjectKind.Map, _ => ModProjectKind.Mod
         });
         return new ModProject(ModPlatform.CurseForge, id, slug, Text(row, "name"), Text(row, "summary"), new Uri("https://www.curseforge.com/minecraft/" + CurseForgeType(kind).Slug + "/" + Escape(slug)),
             row.TryGetProperty("logo", out var logo) && logo.ValueKind == JsonValueKind.Object ? Url(Text(logo, "thumbnailUrl")) : null,

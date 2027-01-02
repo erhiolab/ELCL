@@ -8,6 +8,21 @@ namespace ErhioLab.Craft.Launcher.Core.Mods;
 /// <summary>读取本地 Mods 及执行文件操作, 不依赖启动器配置.</summary>
 public static class LocalModManager
 {
+    /// <summary>仅读取社区归档的文件标识, 不解压文件, 不读取图标或项目元数据.</summary>
+    public static async Task<LocalModInfo> ReadIdentityAsync(string path, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        path = Path.GetFullPath(path);
+        if ((File.GetAttributes(path) & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
+            throw new IOException("需要普通文件.");
+        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, FileOptions.Asynchronous);
+        string sha1 = Convert.ToHexStringLower(await SHA1.HashDataAsync(stream, cancellationToken).ConfigureAwait(false));
+        stream.Position = 0;
+        uint fingerprint = Fingerprint(stream, cancellationToken);
+        string name = Path.GetFileName(path);
+        return new LocalModInfo(path, name, name, null, "", [], [], !IsDisabled(path), sha1, fingerprint);
+    }
+
     /// <summary>仅枚举 Mods 文件路径, 不打开归档或计算指纹.</summary>
     public static IReadOnlyList<string> EnumerateFiles(string directory, CancellationToken cancellationToken = default)
     {
