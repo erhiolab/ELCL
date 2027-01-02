@@ -23,32 +23,28 @@
         </Grid.RowDefinitions>
         <StackPanel
             Margin="0,0,0,14">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition
-                        Width="Auto" />
-                    <ColumnDefinition
-                        Width="*" />
-                </Grid.ColumnDefinitions>
-                <ComboBox
-                    x:Name="ModSource"
-                    Width="224"
-                    Height="{Binding ActualHeight, ElementName=SearchBox}"
-                    Margin="0,0,10,0"
-                    VerticalAlignment="Center"
-                    Style="{StaticResource FormComboBoxStyle}"
-                    Visibility="Collapsed"
-                    ToolTip="{DynamicResource I18n.mods.sourceHint}"
-                    SelectionChanged="Source_Changed" />
-                <controls:VersionSearchBox
-                    Grid.Column="1"
-                    x:Name="SearchBox"
-                    ToolTip="{DynamicResource I18n.mods.localSearch}"
-                    TextChanged="Search_Changed" />
-            </Grid>
+            <controls:VersionSearchBox
+                x:Name="SearchBox"
+                ToolTip="{DynamicResource I18n.mods.localSearch}"
+                TextChanged="Search_Changed" />
             <Border
                 Style="{StaticResource VersionActionsCardStyle}">
                 <StackPanel>
+                    <DockPanel
+                        x:Name="PackHeader"
+                        Margin="0,0,0,8"
+                        Visibility="Collapsed">
+                        <Button
+                            Content="{DynamicResource I18n.mods.backToPacks}"
+                            Style="{StaticResource CompactActionButtonStyle}"
+                            Click="BackToPacks_Click" />
+                        <TextBlock
+                            x:Name="PackTitle"
+                            Margin="12,0,0,0"
+                            VerticalAlignment="Center"
+                            TextTrimming="CharacterEllipsis"
+                            ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                    </DockPanel>
                     <TextBlock
                         x:Name="PackNotice"
                         Text="{DynamicResource I18n.mods.packNotice}"
@@ -109,8 +105,7 @@
                     <RowDefinition
                         Height="*" />
                 </Grid.RowDefinitions>
-                <StackPanel
-                    Orientation="Horizontal"
+                <WrapPanel
                     Margin="0,0,0,10">
                     <RadioButton
                         x:Name="AllMods"
@@ -124,11 +119,57 @@
                         Visibility="Collapsed"
                         Style="{StaticResource GalleryTabStyle}"
                         Click="UpdateTab_Click" />
+                    <RadioButton
+                        x:Name="AutoTab"
+                        Padding="12,5"
+                        Visibility="Collapsed"
+                        Style="{StaticResource GalleryTabStyle}"
+                        Click="AutoTab_Click" />
                     <TextBlock
                         x:Name="UpdateProgress"
                         VerticalAlignment="Center"
                         Foreground="{DynamicResource TextMutedBrush}" />
-                </StackPanel>
+                </WrapPanel>
+                <ListBox
+                    x:Name="PackList"
+                    Grid.Row="1"
+                    Visibility="Collapsed"
+                    Style="{StaticResource PixelScrollingListStyle}"
+                    ItemContainerStyle="{StaticResource PlainListBoxItemStyle}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Button
+                                Style="{StaticResource SecondaryActionStyle}"
+                                HorizontalContentAlignment="Stretch"
+                                Margin="0,0,0,6"
+                                Padding="14,0"
+                                Height="52"
+                                ToolTip="{Binding Title}"
+                                Click="OpenPack_Click">
+                                <DockPanel>
+                                    <Path
+                                        Width="20"
+                                        Height="20"
+                                        Margin="0,0,12,0"
+                                        Stretch="Uniform"
+                                        Stroke="{DynamicResource TextMutedBrush}"
+                                        StrokeThickness="1.5"
+                                        Data="{x:Static icons:LauncherIcons.Modpacks}" />
+                                    <TextBlock
+                                        DockPanel.Dock="Right"
+                                        Margin="12,0,0,0"
+                                        VerticalAlignment="Center"
+                                        Foreground="{DynamicResource TextMutedBrush}"
+                                        Text="{Binding CountLabel}" />
+                                    <TextBlock
+                                        Text="{Binding Title}"
+                                        VerticalAlignment="Center"
+                                        TextTrimming="CharacterEllipsis" />
+                                </DockPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
                 <ListBox
                     Grid.Row="1"
                     x:Name="ModsList"

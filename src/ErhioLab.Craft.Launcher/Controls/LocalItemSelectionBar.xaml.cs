@@ -25,16 +25,17 @@ public partial class LocalItemSelectionBar
         _extraActions.Add((button, visible, enabled));
     }
 
-    internal void UpdateSelection(int count, string text, bool canChangeEnabled = true)
+    internal void UpdateSelection(int count, string text, bool canChangeEnabled = true, bool readOnly = false)
     {
         SelectionText.Text = text;
         LocalInfoButton.Visibility = LocalInfoRequested is not null && count == 1 ? Visibility.Visible : Visibility.Collapsed;
-        EnableButton.Visibility = EnableRequested is not null ? Visibility.Visible : Visibility.Collapsed;
-        DisableButton.Visibility = DisableRequested is not null ? Visibility.Visible : Visibility.Collapsed;
+        EnableButton.Visibility = !readOnly && EnableRequested is not null ? Visibility.Visible : Visibility.Collapsed;
+        DisableButton.Visibility = !readOnly && DisableRequested is not null ? Visibility.Visible : Visibility.Collapsed;
+        DeleteButton.Visibility = readOnly ? Visibility.Collapsed : Visibility.Visible;
         EnableButton.IsEnabled = DisableButton.IsEnabled = canChangeEnabled;
         foreach (var (button, visible, enabled) in _extraActions)
         {
-            button.Visibility = (visible?.Invoke(count) ?? count > 0) ? Visibility.Visible : Visibility.Collapsed;
+            button.Visibility = !readOnly && (visible?.Invoke(count) ?? count > 0) ? Visibility.Visible : Visibility.Collapsed;
             button.IsEnabled = enabled?.Invoke() ?? true;
         }
         SelectionReveal.IsExpanded = count > 0;

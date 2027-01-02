@@ -24,6 +24,7 @@ public partial class ModDetailsPage : IBackNavigation
 {
     private readonly ModProjectRow _row;
     private readonly ModBrowserContext _context;
+    public Visibility DownloadVisibility => _context.ReadOnlyDetails ? Visibility.Collapsed : Visibility.Visible;
     private readonly List<ModFile> _files = [];
     private CancellationTokenSource? _request;
     private readonly HashSet<CancellationTokenSource> _dependencyRequests = [];
@@ -365,7 +366,7 @@ public partial class ModDetailsPage : IBackNavigation
 
     private async void Download_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { Tag: ModFileRow row } || !CommunityArchiveTasks.CanDownload(row.File, _row.Project.Kind)) return;
+        if (_context.ReadOnlyDetails || sender is not Button { Tag: ModFileRow row } || !CommunityArchiveTasks.CanDownload(row.File, _row.Project.Kind)) return;
         try
         {
             if (_row.Project.Kind != ModProjectKind.Mod)

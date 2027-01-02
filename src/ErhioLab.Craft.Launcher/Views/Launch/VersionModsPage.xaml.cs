@@ -56,49 +56,47 @@ public partial class VersionModsPage : IBackNavigation
         };
     }
 
-    private sealed record SourceOption(string Label, AutoModpackGroup? Pack)
+    private sealed record PackRow(AutoModpackGroup Group, string Title, int Count)
     {
-        public override string ToString() => Label;
+        public string CountLabel => string.Format(CommunityMods.L("packCount"), Count);
     }
 
     private AutoModpackGroup? _pack;
-    private bool IsPack => _pack is not null;
-    private bool _bindingSources;
+    private bool IsPack { get; set; }
+    private bool ShowingPacks => IsPack && _pack is null;
+    private string _packSearch = "";
+    private string _localSearch = "";
 
-    private void BindSources(List<AutoModpackGroup> packs, AutoModpackGroup? selected)
+    private void AutoTab_Click(object sender, RoutedEventArgs e)
     {
-        List<SourceOption> options = [new(CommunityMods.L("localGroup"), null)];
-        var names = packs.CountBy(pack => pack.Name).ToDictionary();
-        foreach (var pack in packs)
-        {
-            string name = pack.Name.Length == 0 ? "AutoModpack" : pack.Name;
-            if (names[pack.Name] > 1) name += " · " + Path.GetFileName(pack.Key);
-            options.Add(new(pack.Current ? string.Format(CommunityMods.L("currentPack"), name) : name, pack));
-        }
-        _bindingSources = true;
-        try
-        {
-            ModSource.ItemsSource = options;
-            ModSource.SelectedItem = options.First(item => item.Pack == selected);
-            ModSource.Visibility = packs.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-        }
-        finally
-        {
-            _bindingSources = false;
-        }
-        SetSource(selected);
+        if (ShowingPacks) return;
+        SwitchSource(true, null);
     }
 
-    private void Source_Changed(object sender, SelectionChangedEventArgs e)
+    private void OpenPack_Click(object sender, RoutedEventArgs e)
     {
-        if (_bindingSources || ModSource.SelectedItem is not SourceOption option) return;
-        SetSource(option.Pack);
+        if (!ShowingPacks || sender is not Button { DataContext: PackRow row }) return;
+        SwitchSource(true, row.Group);
+    }
+
+    private void BackToPacks_Click(object sender, RoutedEventArgs e) => SwitchSource(true, null);
+
+    private void SwitchSource(bool browse, AutoModpackGroup? pack)
+    {
+        SetSource(browse, pack);
         _ = RefreshAsync();
     }
 
-    private void SetSource(AutoModpackGroup? pack)
+    private void SetSource(bool browse, AutoModpackGroup? pack)
     {
-        if (_pack == pack) return;
+        if (IsPack == browse && _pack?.Key == pack?.Key)
+        {
+            _pack = pack;
+            return;
+        }
+        if (ShowingPacks) _packSearch = SearchBox.Text;
+        if (!IsPack) _localSearch = SearchBox.Text;
+        IsPack = browse;
         _pack = pack;
         _lookup?.Cancel();
         ResetUpdates();
@@ -106,6 +104,15 @@ public partial class VersionModsPage : IBackNavigation
         DetailsReveal.DataContext = null;
         _rows = [];
         ModsList.ItemsSource = null;
+        PackList.ItemsSource = null;
+        PackList.Visibility = ShowingPacks ? Visibility.Visible : Visibility.Collapsed;
+        ModsList.Visibility = ShowingPacks ? Visibility.Collapsed : Visibility.Visible;
+        PackHeader.Visibility = pack is null ? Visibility.Collapsed : Visibility.Visible;
+        PackTitle.Text = pack?.Name ?? "";
+        PackNotice.Text = CommunityMods.L(ShowingPacks ? "packListHint" : "packNotice");
+        AutoTab.IsChecked = IsPack;
+        SearchBox.ToolTip = CommunityMods.L(ShowingPacks ? "packSearch" : "localSearch");
+        SearchBox.Text = ShowingPacks ? _packSearch : IsPack ? "" : _localSearch;
         ModsList.SelectionMode = IsPack ? SelectionMode.Single : SelectionMode.Extended;
         Management.Visibility = IsPack ? Visibility.Collapsed : Visibility.Visible;
         PackNotice.Visibility = IsPack ? Visibility.Visible : Visibility.Collapsed;
@@ -115,7 +122,9 @@ public partial class VersionModsPage : IBackNavigation
     internal void SetContext(ModBrowserContext context)
     {
         _context = context;
-        BindSources([], null);
+        SetSource(false, null);
+        _localSearch = _packSearch = "";
+        AutoTab.Visibility = Visibility.Collapsed;
         ResetUpdates();
         _directory = Path.Combine(context.VersionDirectory!, "mods");
         _generation++;
@@ -188,8 +197,9 @@ public partial class VersionModsPage : IBackNavigation
         App.Logger.Information("Mods", $"扫描本地 Mods: {directory}.");
         try
         {
+            bool browse = IsPack;
             string? key = _pack?.Key;
-            var (groups, selectedPack, rows) = await Task.Run(() =>
+            var (groups, selectedPack, rows, summaries) = await Task.Run(() =>
             {
                 string version = context.VersionDirectory!;
                 List<AutoModpackGroup> packs;
@@ -200,19 +210,44 @@ public partial class VersionModsPage : IBackNavigation
                 catch (Exception error) when (Caching.CacheFileTree.IsFileSystemError(error))
                 {
                     App.Logger.Error("Mods", "扫描 AutoModpack 整合包失败.", error);
-                    if (key is not null) throw;
+                    if (browse) throw;
                     packs = [];
                 }
                 var selected = packs.Find(pack => pack.Key == key);
+                if (browse && selected is null && packs.Count > 0)
+                {
+                    var counts = packs.Select(pack => AutoModpackCatalog.Files(version, pack, request.Token).Count()).ToArray();
+                    return (packs, selected, Array.Empty<LocalModRow>(), counts);
+                }
                 var items = selected is null
                     ? LocalModManager.EnumerateFiles(directory, request.Token).Select(path => new LocalModRow(path)).ToArray()
                     : AutoModpackCatalog.Files(version, selected, request.Token)
                         .OrderBy(file => file.Name, StringComparer.CurrentCultureIgnoreCase)
                         .Select(file => new LocalModRow(file.Path, file.Name)).ToArray();
-                return (packs, selected, items);
+                return (packs, selected, items, Array.Empty<int>());
             }, request.Token);
             if (!ReferenceEquals(_scan, request)) return;
-            BindSources(groups, selectedPack);
+            AutoTab.Visibility = groups.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            AutoTab.Content = string.Format(CommunityMods.L("autoTab"), groups.Count);
+            SetSource(browse && groups.Count > 0, selectedPack);
+            if (IsPack)
+            {
+                var names = groups.CountBy(group => group.Name).ToDictionary();
+                string Label(AutoModpackGroup group)
+                {
+                    string name = group.Name.Length == 0 ? "AutoModpack" : group.Name;
+                    if (names[group.Name] > 1) name += " · " + Path.GetFileName(group.Key);
+                    return group.Current ? string.Format(CommunityMods.L("currentPack"), name) : name;
+                }
+                if (ShowingPacks)
+                {
+                    PackList.ItemsSource = groups.Select((group, i) => new PackRow(group, Label(group), summaries[i])).ToArray();
+                    ApplyFilter();
+                    App.Logger.Information("Mods", $"已列出 AutoModpack 整合包: {groups.Count} 个.");
+                    return;
+                }
+                PackTitle.Text = string.Format(CommunityMods.L("packTitle"), Label(selectedPack!), rows.Length);
+            }
             string? previousDetails = DetailsReveal.IsExpanded ? (DetailsReveal.DataContext as LocalModRow)?.Mod.Path : null;
             _rows = new(rows);
             ModsList.ItemsSource = _rows;
@@ -309,8 +344,17 @@ public partial class VersionModsPage : IBackNavigation
 
     private void ApplyFilter()
     {
-        var view = CollectionViewSource.GetDefaultView(ModsList.ItemsSource);
         string query = SearchBox.Text.Trim();
+        if (ShowingPacks)
+        {
+            var packs = CollectionViewSource.GetDefaultView(PackList.ItemsSource);
+            if (packs is null) return;
+            packs.Filter = item => item is PackRow row && row.Title.Contains(query, StringComparison.CurrentCultureIgnoreCase);
+            EmptyText.Text = CommunityMods.L("noMatchingPacks");
+            EmptyText.Visibility = PackList.Items.IsEmpty ? Visibility.Visible : Visibility.Collapsed;
+            return;
+        }
+        var view = CollectionViewSource.GetDefaultView(ModsList.ItemsSource);
         bool onlyUpdates = UpdatesOnly.IsChecked == true;
         if (view is not null) view.Filter = item => item is LocalModRow row && (!onlyUpdates || row.Update is not null)
             && (query.Length == 0 || row.SearchText.Contains(query, StringComparison.CurrentCultureIgnoreCase));
@@ -359,7 +403,7 @@ public partial class VersionModsPage : IBackNavigation
     private void RefreshSelectionBar()
     {
         int count = ModsList.SelectedItems.Count;
-        SelectionBar?.UpdateSelection(IsPack ? 0 : count, string.Format(CommunityMods.L("selected"), count));
+        SelectionBar?.UpdateSelection(count, string.Format(CommunityMods.L("selected"), count), readOnly: IsPack);
     }
 
     private async void Import_Click(object sender, RoutedEventArgs e)
@@ -442,16 +486,10 @@ public partial class VersionModsPage : IBackNavigation
 
     private async Task DetailsAsync(LocalModRow row)
     {
-        if (_busy || row.IsParsing || !_rows.Contains(row)) return;
-        if (IsPack)
-        {
-            OpenLocalInfo(row);
-            return;
-        }
-        if (_lookup is not null) return;
+        if (_busy || _lookup is not null || row.IsParsing || !_rows.Contains(row)) return;
         using var request = new CancellationTokenSource();
         _lookup = request;
-        var context = _context;
+        var context = row.IsPackFile ? _context with { ReadOnlyDetails = true } : _context;
         LauncherToasts.Information(CommunityMods.L("identifying"));
         App.Logger.Information("Mods", $"查询本地 Mods 来源: {row.Mod.FileName}.");
         try
@@ -503,7 +541,13 @@ public partial class VersionModsPage : IBackNavigation
 
     private void CloseDetails_Click(object sender, RoutedEventArgs e) => DetailsReveal.IsExpanded = false;
 
-    bool IBackNavigation.TryGoBack() => BackNavigation.TryCollapse(DetailsReveal);
+    bool IBackNavigation.TryGoBack()
+    {
+        if (BackNavigation.TryCollapse(DetailsReveal)) return true;
+        if (!IsPack) return false;
+        SwitchSource(!ShowingPacks, null);
+        return true;
+    }
 
     private async void Toggle_Click(object sender, RoutedEventArgs e)
     {
@@ -565,7 +609,7 @@ public partial class VersionModsPage : IBackNavigation
     {
         if (IsPack || _busy || string.IsNullOrEmpty(_directory)) return;
         _busy = true;
-        ModSource.IsEnabled = false;
+        AutoTab.IsEnabled = false;
         _windowsDrop?.SetEnabled(false);
         if (updateList is null) IsEnabled = false;
         _lookup?.Cancel();
@@ -596,7 +640,7 @@ public partial class VersionModsPage : IBackNavigation
         finally
         {
             _busy = false;
-            ModSource.IsEnabled = true;
+            AutoTab.IsEnabled = true;
             if (updateList is null) IsEnabled = true;
             _windowsDrop?.SetEnabled(true);
             bool refresh = _refreshPending || (generation == _generation && updateList is null);

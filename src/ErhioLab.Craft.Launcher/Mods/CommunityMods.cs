@@ -20,6 +20,7 @@ namespace ErhioLab.Craft.Launcher.Mods;
 
 internal sealed record ModBrowserContext(string? GameVersion, string? Loader, string? VersionDirectory)
 {
+    internal bool ReadOnlyDetails { get; init; }
     internal string? WorldDataPacksDirectory { get; init; }
 
     internal static ModBrowserContext Current()

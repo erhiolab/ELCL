@@ -40,6 +40,7 @@
                         Style="{StaticResource CompactActionButtonStyle}"
                         Margin="8,4,0,4" />
                     <Button
+                        x:Name="DeleteButton"
                         Content="{DynamicResource I18n.mods.delete}"
                         Click="Delete_Click"
                         Style="{StaticResource CompactActionButtonStyle}"

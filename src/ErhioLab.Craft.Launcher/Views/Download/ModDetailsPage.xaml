@@ -156,6 +156,7 @@
                             Icon="{x:Static icons:LauncherIcons.Download}"
                             ToolTip="{Binding DownloadHint}"
                             ToolTipService.ShowOnDisabled="True"
+                            Visibility="{Binding DownloadVisibility, RelativeSource={RelativeSource AncestorType=local:ModDetailsPage}}"
                             Click="Download_Click"
                             Tag="{Binding}"
                             IsEnabled="{Binding CanDownload}" />

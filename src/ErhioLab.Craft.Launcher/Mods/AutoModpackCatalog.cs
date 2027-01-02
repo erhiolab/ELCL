@@ -20,7 +20,7 @@ internal static class AutoModpackCatalog
         var manifest = Field(state?.RootElement ?? default, "manifest");
         string id = Text(state?.RootElement ?? default, "modpackId") ?? Text(manifest, "modpackId") ?? "";
         if (Directory.Exists(active) && !CacheFileTree.IsLinked(active))
-            groups.Add(new("pack/" + id, Text(manifest, "modpackName") ?? id, true, active, null));
+            groups.Add(new("pack/" + id, Text(manifest, "modpackName") ?? ServerName(client, id), true, active, null));
 
         foreach (string folder in Folders(Path.Combine(client, "data", "packs")))
         {
@@ -32,7 +32,7 @@ internal static class AutoModpackCatalog
             if (head is null) continue;
             var policy = Field(head.RootElement, "policy");
             if (Field(policy, "categories").ValueKind != JsonValueKind.Object) continue;
-            groups.Add(new("pack/" + key, Text(policy, "modpackName") ?? key, false, null, path));
+            groups.Add(new("pack/" + key, Text(policy, "modpackName") ?? ServerName(client, key), false, null, path));
         }
 
         foreach (string folder in Folders(Path.Combine(root, "modpacks")))
@@ -43,6 +43,18 @@ internal static class AutoModpackCatalog
                 groups.Add(new("folder/" + Path.GetFileName(folder), Path.GetFileName(folder), false, mods, null));
         }
         return groups;
+    }
+
+    private static string ServerName(string client, string id)
+    {
+        // 活动包 ID 来自清单, 只允许单个目录名. 仅显示玩家连接时使用的地址.
+        if (id.Length == 0 || id.EndsWith('.') || id.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return "";
+        using var data = Read(Path.Combine(client, "data", "packs", id, "connection.json"));
+        string? origin = Text(Field(data?.RootElement ?? default, "connection"), "origin");
+        if (origin is not { Length: > 0 and <= 261 } || origin.Any(char.IsWhiteSpace) || origin.Any(char.IsControl)
+            || origin.IndexOfAny(['/', '\\', '@', '?', '#']) >= 0) return id;
+        return Uri.TryCreate("minecraft://" + origin, UriKind.Absolute, out var uri)
+            && uri.HostNameType is UriHostNameType.Dns or UriHostNameType.IPv4 or UriHostNameType.IPv6 ? origin : id;
     }
 
     internal static IEnumerable<PackModFile> Files(string version, AutoModpackGroup group, CancellationToken token)

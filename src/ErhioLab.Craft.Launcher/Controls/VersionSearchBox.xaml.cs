@@ -7,7 +7,11 @@ public partial class VersionSearchBox
 {
     public VersionSearchBox() => InitializeComponent();
 
-    public string Text => Input.Text;
+    public string Text
+    {
+        get => Input.Text;
+        set => Input.Text = value;
+    }
 
     public void Clear() => Input.Clear();
 

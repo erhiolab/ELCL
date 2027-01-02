@@ -341,6 +341,9 @@
         x:Key="SecondaryActionStyle"
         TargetType="Button">
         <Setter
+            Property="HorizontalContentAlignment"
+            Value="Center" />
+        <Setter
             Property="controls:ButtonChrome.HoverBackground"
             Value="{DynamicResource AccentHoverBrush}" />
         <Setter
@@ -392,7 +395,7 @@
                                 Style="{StaticResource HoverLayerStyle}" />
                             <ContentPresenter
                                 Margin="{TemplateBinding Padding}"
-                                HorizontalAlignment="Center"
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                 VerticalAlignment="Center" />
                         </Grid>
                     </Border>

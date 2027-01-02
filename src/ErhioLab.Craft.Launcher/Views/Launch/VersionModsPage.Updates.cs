@@ -22,12 +22,18 @@ public partial class VersionModsPage
     private void ResetUpdates()
     {
         CancelUpdateCheck();
-        AllMods.IsChecked = true;
+        if (IsPack) AutoTab.IsChecked = true;
+        else AllMods.IsChecked = true;
         UpdatesOnly.Visibility = Visibility.Collapsed;
     }
 
     private void UpdateTab_Click(object sender, RoutedEventArgs e)
     {
+        if (IsPack)
+        {
+            SwitchSource(false, null);
+            return;
+        }
         DetailsReveal.IsExpanded = false;
         ApplyFilter();
     }
@@ -35,10 +41,12 @@ public partial class VersionModsPage
     private void RefreshUpdateFilter()
     {
         int count = _rows.Count(row => row.Update is not null);
-        AllMods.Content = string.Format(CommunityMods.L("allLocal"), _rows.Count);
+        AllMods.Content = AutoTab.Visibility == Visibility.Visible
+            ? CommunityMods.L("localGroup")
+            : string.Format(CommunityMods.L("allLocal"), _rows.Count);
         UpdatesOnly.Content = string.Format(CommunityMods.L("updatesOnly"), count);
         UpdatesOnly.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (count == 0) AllMods.IsChecked = true;
+        if (!IsPack && count == 0) AllMods.IsChecked = true;
         ApplyFilter();
         RefreshSelectionBar();
     }
