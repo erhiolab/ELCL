@@ -5,7 +5,6 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
 using ErhioLab.Craft.Launcher.Notifications;
@@ -25,6 +24,7 @@ public partial class LaunchSettingsPage
     private bool _showAllJava;
     private int _expansionVersion;
     private bool _initializingLaunchOptions = true;
+    private LauncherSettings? _displayedSettings;
     private bool _memoryFailureLogged;
     private bool _memoryPercentDirty;
     private readonly HashSet<TextBox> _dirtyWindowSize = [];
@@ -56,14 +56,11 @@ public partial class LaunchSettingsPage
         _memoryRefreshTimer.Tick += (_, _) => RefreshMemoryUsage(animate: true);
         Loaded += (_, _) =>
         {
-            RefreshLaunchOptions();
-            RefreshSpecifiedJava();
-            UpdateMemoryTimer();
+            if (!ReferenceEquals(_displayedSettings, App.Settings)) RefreshLaunchOptions();
         };
-        IsVisibleChanged += (_, _) => UpdateMemoryTimer();
+        PageSampling.Observe(this, UpdateMemoryTimer);
         Unloaded += (_, _) =>
         {
-            _memoryRefreshTimer.Stop();
             CommitMemoryPercentage();
         };
         RefreshControls();
@@ -105,6 +102,7 @@ public partial class LaunchSettingsPage
         _initializingLaunchOptions = true;
         try
         {
+            _displayedSettings = App.Settings;
             LauncherSettings settings = CurrentSettings;
             ProcessPriorityBox.ItemsSource = new[]
             {
@@ -135,7 +133,6 @@ public partial class LaunchSettingsPage
             _initializingLaunchOptions = false;
         }
         RefreshMemoryUsage();
-        UpdateLaunchPreviews();
     }
 
     private bool SaveLaunchOptions(LauncherSettings settings, string message)
@@ -235,10 +232,10 @@ public partial class LaunchSettingsPage
         SaveLaunchOptions(CurrentSettings with { CustomMemoryPercent = percent }, $"自定义游戏内存占比已保存: 可用内存的 {percent}%.");
     }
 
-    private void UpdateMemoryTimer()
+    private void UpdateMemoryTimer(bool active)
     {
         _memoryRefreshTimer.Stop();
-        if (!IsLoaded || !IsVisible) return;
+        if (!active) return;
         RefreshMemoryUsage();
         _memoryRefreshTimer.Start();
     }
@@ -259,7 +256,7 @@ public partial class LaunchSettingsPage
                 _memoryFailureLogged = true;
             }
         }
-        UpdateMemoryDisplay(animate ? _memoryRefreshTimer.Interval : TimeSpan.Zero);
+        UpdateMemoryDisplay(animate ? Motion.SampleTransition(_memoryRefreshTimer.Interval.TotalMilliseconds) : TimeSpan.Zero);
         UpdateLaunchPreviews();
     }
 
@@ -357,21 +354,14 @@ public partial class LaunchSettingsPage
         double width = Math.Max(JavaList.ActualWidth, 300);
         MoreJavaList.Measure(new Size(width, double.PositiveInfinity));
         double targetHeight = _showAllJava ? MoreJavaList.DesiredSize.Height : 0;
-        DoubleAnimation height = new(startHeight, targetHeight, TimeSpan.FromMilliseconds(240))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
-        };
-        height.Completed += (_, _) =>
+        Motion.Move(MoreJavaClip, OpacityProperty, startOpacity, _showAllJava ? 1 : 0, 200);
+        Motion.Expand(MoreJavaClip, _showAllJava, 240, targetHeight, () =>
         {
             if (version != _expansionVersion) return;
-            MoreJavaClip.BeginAnimation(HeightProperty, null);
             MoreJavaClip.BeginAnimation(OpacityProperty, null);
-            MoreJavaClip.Height = _showAllJava ? double.NaN : 0;
             MoreJavaClip.Opacity = 1;
             if (!_showAllJava) MoreJavaClip.Visibility = Visibility.Collapsed;
-        };
-        MoreJavaClip.BeginAnimation(HeightProperty, height);
-        MoreJavaClip.BeginAnimation(OpacityProperty, new DoubleAnimation(startOpacity, _showAllJava ? 1 : 0, TimeSpan.FromMilliseconds(200)));
+        });
     }
 
     private async void RefreshButton_Click(object sender, RoutedEventArgs e) => await App.JavaCatalog.RefreshAsync(true);

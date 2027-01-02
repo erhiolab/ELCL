@@ -2,6 +2,7 @@
     x:Class="ErhioLab.Craft.Launcher.Views.Download.ModDownloadPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:icons="clr-namespace:ErhioLab.Craft.Launcher.Icons"
     xmlns:controls="clr-namespace:ErhioLab.Craft.Launcher.Controls"
     Foreground="{DynamicResource TextBrush}"
     Background="{DynamicResource PageSurfaceBrush}"
@@ -18,142 +19,134 @@
                 Height="Auto" />
         </Grid.RowDefinitions>
         <Border
-            Padding="18,16"
             Margin="0,0,0,12"
+            Padding="14,12"
             Style="{StaticResource PanelCardStyle}">
             <StackPanel>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition
-                            Width="*" />
-                        <ColumnDefinition
-                            Width="156" />
-                        <ColumnDefinition
-                            Width="88" />
-                        <ColumnDefinition
-                            Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel
-                        Margin="0,0,12,0">
-                        <TextBlock
-                            x:Name="QueryLabel"
-                            Text="{DynamicResource I18n.mods.name}"
-                            Foreground="{DynamicResource TextMutedBrush}"
-                            FontSize="{DynamicResource CaptionFontSize}"
-                            Margin="0,0,0,6" />
+                <DockPanel>
+                    <Button
+                        DockPanel.Dock="Right"
+                        Click="ResetFilters_Click"
+                        ToolTip="{DynamicResource I18n.mods.resetFilters}"
+                        AutomationProperties.Name="{DynamicResource I18n.mods.resetFilters}"
+                        Style="{StaticResource VersionActionStyle}">
+                        <Path
+                            Width="15"
+                            Height="15"
+                            Stretch="Uniform"
+                            Stroke="{DynamicResource TextMutedBrush}"
+                            StrokeThickness="1.5"
+                            Data="{x:Static icons:LauncherIcons.Reset}" />
+                    </Button>
+                    <ComboBox
+                        x:Name="SortBox"
+                        DockPanel.Dock="Right"
+                        Width="119"
+                        Margin="8,0,4,0"
+                        Style="{StaticResource FormComboBoxStyle}"
+                        ToolTip="{DynamicResource I18n.community.sortHint}"
+                        SelectionChanged="Filter_Changed">
+                        <ComboBoxItem
+                            Content="{DynamicResource I18n.mods.sortDefault}" />
+                        <ComboBoxItem
+                            Content="{DynamicResource I18n.mods.sortDownloads}" />
+                    </ComboBox>
+                    <Grid>
                         <TextBox
                             x:Name="QueryBox"
+                            Padding="36,5,10,5"
                             Style="{StaticResource FormTextBoxStyle}"
-                            KeyDown="Query_KeyDown" />
-                    </StackPanel>
-                    <StackPanel
-                        Grid.Column="1"
-                        Margin="0,0,12,0">
+                            KeyDown="Query_KeyDown"
+                            TextChanged="Query_Changed" />
                         <TextBlock
-                            Text="{DynamicResource I18n.mods.source}"
+                            x:Name="QueryLabel"
+                            Margin="37,0,8,0"
+                            IsHitTestVisible="False"
+                            VerticalAlignment="Center"
                             Foreground="{DynamicResource TextMutedBrush}"
-                            FontSize="{DynamicResource CaptionFontSize}"
-                            Margin="0,0,0,6" />
-                        <ComboBox
-                            x:Name="SourcesBox"
-                            Style="{StaticResource FormComboBoxStyle}"
-                            SelectionChanged="Filter_Changed">
-                            <ComboBoxItem
-                                Content="{DynamicResource I18n.mods.all}" />
-                            <ComboBoxItem
-                                Content="CurseForge" />
-                            <ComboBoxItem
-                                Content="Modrinth" />
-                        </ComboBox>
-                    </StackPanel>
-                    <Button
-                        x:Name="SearchButton"
-                        Grid.Column="2"
-                        VerticalAlignment="Bottom"
-                        Content="{DynamicResource I18n.mods.search}"
-                        Style="{StaticResource PrimaryActionStyle}"
-                        Click="Search_Click"
-                        Height="34" />
-                    <Button
-                        x:Name="ResetFiltersButton"
-                        Grid.Column="3"
-                        Margin="8,0,0,0"
-                        Padding="12,0"
-                        VerticalAlignment="Bottom"
-                        Content="{DynamicResource I18n.mods.resetFilters}"
-                        Style="{StaticResource SecondaryActionStyle}"
-                        Click="ResetFilters_Click"
-                        Height="34" />
-                </Grid>
-                <Grid
-                    Margin="0,12,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition
-                            Width="2*" />
-                        <ColumnDefinition
-                            Width="*" />
-                        <ColumnDefinition
-                            Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <controls:AnimatedFilterPair
-                        x:Name="LoaderPair"
-                        Margin="0,0,12,0">
-                        <StackPanel>
-                            <TextBlock
-                                Text="{DynamicResource I18n.mods.gameVersion}"
-                                Foreground="{DynamicResource TextMutedBrush}"
-                                FontSize="{DynamicResource CaptionFontSize}"
-                                Margin="0,0,0,6" />
-                            <controls:GameVersionComboBox
-                                x:Name="GameVersionBox"
-                                LostKeyboardFocus="Version_LostFocus"
-                                SelectionChanged="Version_Changed"
-                                KeyDown="Query_KeyDown" />
-                        </StackPanel>
-                        <StackPanel>
-                            <TextBlock
-                                Text="{DynamicResource I18n.mods.loader}"
-                                Foreground="{DynamicResource TextMutedBrush}"
-                                FontSize="{DynamicResource CaptionFontSize}"
-                                Margin="0,0,0,6" />
-                            <ComboBox
-                                x:Name="LoaderBox"
-                                Style="{StaticResource FormComboBoxStyle}"
-                                SelectionChanged="Filter_Changed" />
-                        </StackPanel>
-                    </controls:AnimatedFilterPair>
+                            Text="{DynamicResource I18n.mods.name}" />
+                        <Button
+                            x:Name="SearchButton"
+                            HorizontalAlignment="Left"
+                            Click="Search_Click"
+                            ToolTip="{DynamicResource I18n.mods.search}"
+                            AutomationProperties.Name="{DynamicResource I18n.mods.search}"
+                            Style="{StaticResource VersionActionStyle}">
+                            <Path
+                                Width="14"
+                                Height="14"
+                                Stretch="Uniform"
+                                Stroke="{DynamicResource TextMutedBrush}"
+                                StrokeThickness="1.5"
+                                Data="{x:Static icons:LauncherIcons.Search}" />
+                        </Button>
+                    </Grid>
+                </DockPanel>
+                <WrapPanel>
                     <StackPanel
-                        Grid.Column="1"
-                        Margin="0,0,12,0">
+                        x:Name="TargetPanel"
+                        Orientation="Horizontal"
+                        Margin="0,9,12,0">
                         <TextBlock
-                            Text="{DynamicResource I18n.mods.category}"
+                            Text="{DynamicResource I18n.community.target}"
                             Foreground="{DynamicResource TextMutedBrush}"
-                            FontSize="{DynamicResource CaptionFontSize}"
-                            Margin="0,0,0,6" />
-                        <ComboBox
-                            x:Name="CategoryBox"
-                            Style="{StaticResource FormComboBoxStyle}"
-                            SelectionChanged="Filter_Changed" />
+                            VerticalAlignment="Center"
+                            Margin="0,0,8,0" />
+                        <Grid>
+                            <Button
+                                x:Name="TargetButton"
+                                Style="{StaticResource CompactActionButtonStyle}"
+                                Height="36"
+                                Click="Target_Click">
+                                <TextBlock
+                                    x:Name="TargetName"
+                                    MaxWidth="164"
+                                    TextTrimming="CharacterEllipsis"
+                                    Text="{DynamicResource I18n.community.chooseTarget}" />
+                            </Button>
+                            <Button
+                                x:Name="ClearTarget"
+                                Visibility="Collapsed"
+                                HorizontalAlignment="Right"
+                                Margin="0,0,4,0"
+                                ToolTip="{DynamicResource I18n.community.clearTarget}"
+                                Style="{StaticResource VersionActionStyle}"
+                                Click="ClearTarget_Click">
+                                <Path
+                                    Width="10"
+                                    Height="10"
+                                    Stretch="Uniform"
+                                    Stroke="{DynamicResource TextMutedBrush}"
+                                    StrokeThickness="1.5"
+                                    Data="{x:Static icons:LauncherIcons.Close}" />
+                            </Button>
+                        </Grid>
                     </StackPanel>
-                    <StackPanel
-                        Grid.Column="2">
-                        <TextBlock
-                            Text="{DynamicResource I18n.mods.sort}"
-                            Foreground="{DynamicResource TextMutedBrush}"
-                            FontSize="{DynamicResource CaptionFontSize}"
-                            Margin="0,0,0,6" />
-                        <ComboBox
-                            x:Name="SortBox"
-                            Style="{StaticResource FormComboBoxStyle}"
-                            ToolTip="{DynamicResource I18n.community.sortHint}"
-                            SelectionChanged="Filter_Changed">
-                            <ComboBoxItem
-                                Content="{DynamicResource I18n.mods.sortDefault}" />
-                            <ComboBoxItem
-                                Content="{DynamicResource I18n.mods.sortDownloads}" />
-                        </ComboBox>
-                    </StackPanel>
-                </Grid>
+                    <controls:MultiSelectBox
+                        x:Name="GameVersionBox"
+                        Margin="0,9,7,0"
+                        MaxWidth="175"
+                        AutomationProperties.Name="{DynamicResource I18n.mods.gameVersion}"
+                        SelectionChanged="Filter_Changed" />
+                    <controls:MultiSelectBox
+                        x:Name="LoaderBox"
+                        Margin="0,9,7,0"
+                        MaxWidth="175"
+                        AutomationProperties.Name="{DynamicResource I18n.mods.loader}"
+                        SelectionChanged="Filter_Changed" />
+                    <controls:MultiSelectBox
+                        x:Name="CategoryBox"
+                        Margin="0,9,7,0"
+                        MaxWidth="175"
+                        AutomationProperties.Name="{DynamicResource I18n.mods.category}"
+                        SelectionChanged="Filter_Changed" />
+                    <controls:MultiSelectBox
+                        x:Name="SourcesBox"
+                        Margin="0,9,7,0"
+                        MaxWidth="175"
+                        AutomationProperties.Name="{DynamicResource I18n.mods.source}"
+                        SelectionChanged="Filter_Changed" />
+                </WrapPanel>
             </StackPanel>
         </Border>
         <Border
@@ -180,7 +173,37 @@
                     </ListBox.ItemContainerStyle>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <controls:ModProjectCard />
+                            <DockPanel>
+                                <Button
+                                    DockPanel.Dock="Right"
+                                    Margin="10,0,0,0"
+                                    MinWidth="74"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.Name="{Binding QuickLabel}"
+                                    IsEnabled="{Binding CanQuickInstall}"
+                                    Click="Quick_Click"
+                                    Style="{StaticResource CompactActionButtonStyle}">
+                                    <StackPanel
+                                        Orientation="Horizontal">
+                                        <Path
+                                            Width="13"
+                                            Height="13"
+                                            Margin="0,0,5,0"
+                                            Stretch="Uniform"
+                                            Data="{Binding QuickIcon}"
+                                            Stroke="{DynamicResource AccentTextBrush}"
+                                            StrokeThickness="1.5"
+                                            StrokeStartLineCap="Round"
+                                            StrokeEndLineCap="Round"
+                                            StrokeLineJoin="Round" />
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            Foreground="{DynamicResource AccentTextBrush}"
+                                            Text="{Binding QuickLabel}" />
+                                    </StackPanel>
+                                </Button>
+                                <controls:ModProjectCard />
+                            </DockPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>

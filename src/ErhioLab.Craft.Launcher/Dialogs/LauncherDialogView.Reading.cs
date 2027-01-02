@@ -100,7 +100,7 @@ public partial class LauncherDialogView
         ConfirmButton.Content = LocalizationManager.Get(buttonKey);
         SetAgreementHint(_earlyAgreementClick == 1 ? "legal.agreementReadToEnd" : "legal.agreementScrollHint");
 
-        if (SystemParameters.ClientAreaAnimation)
+        if (Motion.Enabled)
         {
             StopAgreementButtonMotion();
             switch (_earlyAgreementClick)
@@ -116,7 +116,7 @@ public partial class LauncherDialogView
                     AnimateAgreementButton(AgreementButtonScale, ScaleTransform.ScaleYProperty, 1, 0.84, 1.06, 1);
                     break;
                 case 6:
-                    Animate(ConfirmButton, OpacityProperty, 0.62, 1, 420);
+                    Motion.Play(ConfirmButton, OpacityProperty, 0.62, 1, 420);
                     break;
             }
         }
@@ -193,8 +193,8 @@ public partial class LauncherDialogView
         var current = stop.Color;
         stop.BeginAnimation(GradientStop.ColorProperty, null);
         stop.Color = target;
-        if (!SystemParameters.ClientAreaAnimation || current == target) return;
-        stop.BeginAnimation(GradientStop.ColorProperty, new ColorAnimation(current, target, TimeSpan.FromMilliseconds(260))
+        if (!Motion.Enabled || current == target) return;
+        stop.BeginAnimation(GradientStop.ColorProperty, new ColorAnimation(current, target, Motion.Duration(260))
         {
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
             FillBehavior = FillBehavior.Stop
@@ -203,7 +203,7 @@ public partial class LauncherDialogView
 
     private void StartAgreementWarnings()
     {
-        if (SystemParameters.HighContrast || !SystemParameters.ClientAreaAnimation
+        if (SystemParameters.HighContrast || !Motion.Enabled
                                           || Window.GetWindow(this) is not { IsVisible: true } owner) return;
         _agreementWarnings = AgreementWarningSequence.Start(owner);
     }
@@ -235,7 +235,7 @@ public partial class LauncherDialogView
     {
         var animation = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
         for (int i = 0; i < values.Length; i++)
-            animation.KeyFrames.Add(new EasingDoubleKeyFrame(values[i], KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(i * 62)),
+            animation.KeyFrames.Add(new EasingDoubleKeyFrame(values[i], KeyTime.FromTimeSpan(Motion.Duration(i * 62)),
                 new CubicEase { EasingMode = EasingMode.EaseOut }));
         target.BeginAnimation(property, animation);
     }

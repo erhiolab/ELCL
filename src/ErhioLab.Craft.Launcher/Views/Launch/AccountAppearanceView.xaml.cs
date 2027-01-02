@@ -5,7 +5,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Media.Animation;
 
 using ErhioLab.Craft.Launcher.Accounts;
 using ErhioLab.Craft.Launcher.Core.Accounts;
@@ -485,10 +484,6 @@ public partial class AccountAppearanceView
 
     private static void FadeIn(UIElement element)
     {
-        DoubleAnimation fade = new(0, 1, TimeSpan.FromMilliseconds(200))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-        };
-        element.BeginAnimation(UIElement.OpacityProperty, fade);
+        Motion.Move(element, UIElement.OpacityProperty, 0, 1, 200);
     }
 }

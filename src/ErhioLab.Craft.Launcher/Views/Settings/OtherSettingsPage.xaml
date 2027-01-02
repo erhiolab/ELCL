@@ -19,10 +19,14 @@
                     <WrapPanel
                         Margin="0,12,0,0">
                         <Button
+                            ToolTip="{DynamicResource I18n.settings.configurationDescription}"
+                            ToolTipService.ShowOnDisabled="True"
                             Click="ExportSettings_Click"
                             Content="{DynamicResource I18n.settings.export}"
                             Style="{StaticResource PageActionButtonStyle}" />
                         <Button
+                            ToolTip="{DynamicResource I18n.settings.configurationDescription}"
+                            ToolTipService.ShowOnDisabled="True"
                             Click="ImportSettings_Click"
                             Content="{DynamicResource I18n.settings.import}"
                             Style="{StaticResource PageActionButtonStyle}" />
@@ -41,10 +45,14 @@
                     <WrapPanel
                         Margin="0,12,0,0">
                         <Button
+                            ToolTip="{DynamicResource I18n.settings.accountsBackupDescription}"
+                            ToolTipService.ShowOnDisabled="True"
                             Click="ExportAccounts_Click"
                             Content="{DynamicResource I18n.settings.accountsExport}"
                             Style="{StaticResource PageActionButtonStyle}" />
                         <Button
+                            ToolTip="{DynamicResource I18n.settings.accountsBackupDescription}"
+                            ToolTipService.ShowOnDisabled="True"
                             Click="ImportAccounts_Click"
                             Content="{DynamicResource I18n.settings.accountsImport}"
                             Style="{StaticResource PageActionButtonStyle}" />
@@ -68,6 +76,8 @@
                     <WrapPanel
                         Margin="0,16,0,0">
                         <Button
+                            ToolTip="{DynamicResource I18n.fileAssociation.description}"
+                            ToolTipService.ShowOnDisabled="True"
                             MinWidth="112"
                             Height="36"
                             Margin="0,0,10,0"
@@ -75,6 +85,8 @@
                             Content="{DynamicResource I18n.fileAssociation.bind}"
                             Style="{StaticResource SecondaryActionStyle}" />
                         <Button
+                            ToolTip="{DynamicResource I18n.fileAssociation.description}"
+                            ToolTipService.ShowOnDisabled="True"
                             x:Name="UnbindMrpackButton"
                             MinWidth="112"
                             Height="36"
@@ -83,6 +95,8 @@
                             Content="{DynamicResource I18n.fileAssociation.unbind}"
                             Style="{StaticResource SecondaryActionStyle}" />
                         <Button
+                            ToolTip="{DynamicResource I18n.fileAssociation.description}"
+                            ToolTipService.ShowOnDisabled="True"
                             MinWidth="128"
                             Height="36"
                             Click="DefaultApps_Click"

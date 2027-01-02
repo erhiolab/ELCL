@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media.Animation;
 
 namespace ErhioLab.Craft.Launcher.Controls;
 
@@ -26,15 +25,7 @@ public sealed class AnimatedFilterPair : Panel
     private static void ExpandedChanged(DependencyObject target, DependencyPropertyChangedEventArgs args)
     {
         var panel = (AnimatedFilterPair)target;
-        double current = panel.Progress;
-        panel.BeginAnimation(ProgressProperty, null);
-        panel.SetValue(ProgressProperty, panel.IsExpanded ? 1d : 0d);
-        if (!panel.IsLoaded) return;
-        panel.BeginAnimation(ProgressProperty, new DoubleAnimation(current, panel.IsExpanded ? 1 : 0, TimeSpan.FromMilliseconds(240))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-            FillBehavior = FillBehavior.Stop
-        });
+        Motion.Move(panel, ProgressProperty, panel.Progress, panel.IsExpanded ? 1 : 0, panel.IsLoaded ? 240 : 0);
     }
 
     protected override Size MeasureOverride(Size availableSize)

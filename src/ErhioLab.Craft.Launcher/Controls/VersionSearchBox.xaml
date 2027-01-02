@@ -1,0 +1,55 @@
+<UserControl
+    x:Class="ErhioLab.Craft.Launcher.Controls.VersionSearchBox"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:icons="clr-namespace:ErhioLab.Craft.Launcher.Icons"
+    x:Name="Root">
+    <Border
+        Padding="12,6"
+        Style="{StaticResource PanelCardStyle}">
+        <DockPanel>
+            <Path
+                Width="16"
+                Height="16"
+                Margin="2,0,10,0"
+                Data="{x:Static icons:LauncherIcons.Search}"
+                Stroke="{DynamicResource TextMutedBrush}"
+                StrokeThickness="1.5"
+                Stretch="Uniform" />
+            <Grid>
+                <TextBox
+                    x:Name="Input"
+                    Style="{StaticResource FormTextBoxStyle}"
+                    Padding="2,0"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    AutomationProperties.Name="{Binding ToolTip, ElementName=Root}" />
+                <TextBlock
+                    Text="{Binding ToolTip, ElementName=Root}"
+                    TextTrimming="CharacterEllipsis"
+                    Foreground="{DynamicResource TextMutedBrush}"
+                    VerticalAlignment="Center"
+                    Margin="2,0"
+                    IsHitTestVisible="False">
+                    <TextBlock.Style>
+                        <Style
+                            TargetType="TextBlock">
+                            <Setter
+                                Property="Visibility"
+                                Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger
+                                    Binding="{Binding Text, ElementName=Input}"
+                                    Value="">
+                                    <Setter
+                                        Property="Visibility"
+                                        Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+        </DockPanel>
+    </Border>
+</UserControl>

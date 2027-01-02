@@ -5,7 +5,6 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
@@ -24,13 +23,6 @@ namespace ErhioLab.Craft.Launcher;
 /// <summary>承载自绘窗口/顶部导航及当前页面的侧栏和主体.</summary>
 public partial class MainWindow
 {
-    // GridLength 不能直接使用 DoubleAnimation, 因此用依赖属性驱动侧栏列宽.
-    private static readonly DependencyProperty SidebarWidthProperty = DependencyProperty.Register(
-        nameof(SidebarWidth),
-        typeof(double),
-        typeof(MainWindow),
-        new PropertyMetadata(310.0, OnSidebarWidthChanged));
-
     private const int DwmwaNcRenderingPolicy = 2;
     private const int DwmncrpDisabled = 1;
     private const int DwmwaBorderColor = 34;
@@ -41,59 +33,36 @@ public partial class MainWindow
     private const int WmExitSizeMove = 0x0232;
     private const int HitTestCaption = 2;
     private const uint MonitorDefaultToNearest = 2;
-    private const double MinSidebarWidth = 135;
-    private readonly IReadOnlyDictionary<ShellSection, ShellRoute> _routes;
-    private readonly VersionSelectionView _versionSelectionPage;
-    private readonly VersionSettingsView _versionSettingsPage;
-    private readonly ShellRoute _versionSelectionRoute;
-    private readonly ShellRoute _versionSettingsRoute;
+    private readonly IReadOnlyDictionary<ShellSection, Lazy<ShellRoute>> _routes;
+    private readonly Lazy<ShellRoute> _versionSelectionRoute;
+    private readonly Lazy<ShellRoute> _versionSettingsRoute;
     private readonly SemaphoreSlim _dialogGate = new(1, 1);
     private ShellRoute? _activeRoute;
     private int _routeVersion;
     private bool _navigationIndicatorReady;
-    private int _sidebarAnimationVersion;
     private int _themeTransitionVersion;
     private int _secondaryPageTransitionVersion;
     private bool _taskManagerClosing;
     private RadioButton? _selectedNavigationButton;
     private Point? _maximizedDragStart;
 
-    private double SidebarWidth
-    {
-        get => (double)GetValue(SidebarWidthProperty);
-        set => SetValue(SidebarWidthProperty, value);
-    }
-
     /// <summary>初始化窗口并打开启动页.</summary>
     public MainWindow()
     {
         InitializeComponent();
-        TaskManagerPage.GameLogClosed += OnTasksChanged;
         ApplyContentOpacity(App.Settings.WindowOpacity);
         ApplyTitleBar(App.Settings.TitleBarMode, App.Settings.TitleBarText ?? string.Empty);
         ApplyAdministratorModeIcon(App.Settings.HideAdministratorModeIcon);
 
         _routes = ShellRouteCatalog.Create();
-        _versionSelectionPage = new VersionSelectionView();
-        _versionSettingsPage = new VersionSettingsView();
-        _versionSelectionRoute = new ShellRoute(260, _versionSelectionPage.Sidebar, _versionSelectionPage);
-        var launchSidebar = (LaunchSidebarView)_routes[ShellSection.Launch].Sidebar;
-        _versionSelectionPage.EditionChanged += () =>
-        {
-            UpdateModpackDropTarget();
-            launchSidebar.RefreshLaunchState();
-        };
-        _versionSettingsRoute = new ShellRoute(0, _versionSettingsPage.Sidebar, _versionSettingsPage);
+        _versionSelectionRoute = new(CreateVersionSelectionRoute);
+        _versionSettingsRoute = new(CreateVersionSettingsRoute);
         InitializeVersionSettings();
-        _versionSelectionPage.VersionChosen += OnVersionChosen;
-        _versionSelectionPage.BedrockVersionChosen += OnBedrockVersionChosen;
-        _versionSelectionPage.BedrockSelectionChanged += launchSidebar.ShowSelectedBedrockVersion;
-        _versionSelectionPage.VersionSelectionChanged += _ => launchSidebar.RefreshLaunchState();
-        _versionSelectionPage.VersionSelectionCleared += launchSidebar.RefreshLaunchState;
         App.Tasks.Tasks.CollectionChanged += (_, _) => OnTasksChanged();
         LaunchNavigation.IsChecked = true;
         InitializeModpackImport();
         InitializeFeatureVisibility();
+        InitializeIdleCleanup(this);
     }
 
     /// <summary>在透明窗口的内容层应用不透明度, 使桌面真正透出.</summary>
@@ -106,20 +75,24 @@ public partial class MainWindow
         WindowRoot.Opacity = opacity;
         RenderOptions.SetClearTypeHint(WindowRoot, opacity >= 0.999 ? ClearTypeHint.Enabled : ClearTypeHint.Auto);
         TextOptions.SetTextRenderingMode(WindowRoot, opacity >= 0.999 ? TextRenderingMode.ClearType : TextRenderingMode.Grayscale);
-        UpdateWindowClip();
     }
 
     /// <summary>在替换主题资源前保留一帧旧画面, 供切换后淡出.</summary>
     internal void CaptureThemeTransition()
     {
         _themeTransitionVersion++;
-        if (!IsLoaded || WindowState == WindowState.Minimized || WindowRoot.ActualWidth <= 0 || WindowRoot.ActualHeight <= 0)
+        if (!Motion.Enabled || !IsLoaded || WindowState == WindowState.Minimized || WindowRoot.ActualWidth <= 0 || WindowRoot.ActualHeight <= 0)
         {
             ClearThemeTransition();
             return;
         }
 
         Matrix scale = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice ?? Matrix.Identity;
+        // 限制主题过渡截图的像素数, 避免高分屏上同时持有两张全尺寸图像.
+        ClearThemeTransition();
+        double pixels = WindowRoot.ActualWidth * WindowRoot.ActualHeight * scale.M11 * scale.M22;
+        double ratio = Math.Min(1, Math.Sqrt(2_073_600d / pixels));
+        scale.Scale(ratio, ratio);
         int width = (int)Math.Ceiling(WindowRoot.ActualWidth * scale.M11);
         int height = (int)Math.Ceiling(WindowRoot.ActualHeight * scale.M22);
         if (width <= 0 || height <= 0)
@@ -156,20 +129,10 @@ public partial class MainWindow
         }
 
         int version = _themeTransitionVersion;
-        DoubleAnimation fade = new(1, 0, TimeSpan.FromMilliseconds(350))
+        Motion.FadeOut(ThemeTransitionImage, 350, () =>
         {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
-        };
-        fade.Completed += (_, _) =>
-        {
-            if (version != _themeTransitionVersion)
-            {
-                return;
-            }
-
-            ClearThemeTransition();
-        };
-        ThemeTransitionImage.BeginAnimation(OpacityProperty, fade);
+            if (version == _themeTransitionVersion) ClearThemeTransition();
+        });
     }
 
     private void ClearThemeTransition()
@@ -205,17 +168,17 @@ public partial class MainWindow
     /// <summary>从启动页打开本地游戏版本选择.</summary>
     internal void OpenVersionSelection()
     {
-        if (ReferenceEquals(_activeRoute, _routes[ShellSection.Launch])) ShowVersionSelection();
+        if (ReferenceEquals(_activeRoute, _routes[ShellSection.Launch].Value)) ShowVersionSelection();
     }
 
-    private void ShowVersionSelection(bool back = false)
+    private void ShowVersionSelection()
     {
-        _versionSelectionPage.PrepareForOpen();
-        ApplyShellRoute(_versionSelectionRoute, back);
+        VersionSelector.PrepareForOpen();
+        ApplyShellRoute(_versionSelectionRoute.Value);
         int routeVersion = _routeVersion;
         _ = Dispatcher.InvokeAsync(() =>
         {
-            if (routeVersion == _routeVersion) _ = _versionSelectionPage.LoadForRouteAsync();
+            if (routeVersion == _routeVersion) _ = VersionSelector.LoadForRouteAsync();
         }, DispatcherPriority.Background);
         App.Logger.Information("Navigation", "打开版本选择.");
     }
@@ -223,7 +186,7 @@ public partial class MainWindow
     /// <summary>从启动页打开账户管理.</summary>
     internal void OpenAccountManagement()
     {
-        AccountManagementPage.FocusCurrentAccount();
+        AccountsView.FocusCurrentAccount();
         OpenSecondaryPage(AccountManagementPage, AccountManagementTitle, "账户管理");
     }
 
@@ -240,27 +203,11 @@ public partial class MainWindow
         PrimaryTitle.Visibility = Visibility.Collapsed;
         TopNavigationHost.Visibility = Visibility.Collapsed;
         title.Visibility = Visibility.Visible;
-        title.BeginAnimation(OpacityProperty, null);
         title.Opacity = 1;
-        title.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(190))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-        });
+        Motion.Play(title, OpacityProperty, 0, 1, 190);
         page.Visibility = Visibility.Visible;
         UpdateVisiblePageLayers();
-        page.BeginAnimation(OpacityProperty, null);
-        page.Opacity = 0;
-        page.RenderTransform = new TranslateTransform(0, 14);
-        DoubleAnimation entrance = new(0, 1, TimeSpan.FromMilliseconds(220))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-        };
-        page.BeginAnimation(OpacityProperty, entrance);
-        page.RenderTransform.BeginAnimation(TranslateTransform.YProperty,
-            new DoubleAnimation(14, 0, TimeSpan.FromMilliseconds(220))
-            {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-            });
+        Motion.Enter(page);
         UpdateTaskManagerButton();
         App.Logger.Information("Navigation", $"打开{name}.");
     }
@@ -271,8 +218,8 @@ public partial class MainWindow
 
     private void CloseVersionSelection()
     {
-        if (!ReferenceEquals(_activeRoute, _versionSelectionRoute)) return;
-        ApplyShellRoute(_routes[ShellSection.Launch], back: true);
+        if (!IsSelectingVersion) return;
+        ApplyShellRoute(_routes[ShellSection.Launch].Value);
         App.Logger.Information("Navigation", "关闭版本选择.");
     }
 
@@ -287,12 +234,9 @@ public partial class MainWindow
         page.IsHitTestVisible = false;
         UpdateTaskManagerButton();
         int version = ++_secondaryPageTransitionVersion;
-        title.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(170)));
-        DoubleAnimation fade = new(1, 0, TimeSpan.FromMilliseconds(190))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
-        };
-        fade.Completed += (_, _) =>
+        Motion.Move(title, OpacityProperty, title.Opacity, 0, 170);
+        Motion.Play(page.RenderTransform, TranslateTransform.YProperty, 0, -8, 190);
+        Motion.FadeOut(page, 190, () =>
         {
             if (version != _secondaryPageTransitionVersion)
             {
@@ -308,27 +252,24 @@ public partial class MainWindow
             title.BeginAnimation(OpacityProperty, null);
             title.Visibility = Visibility.Collapsed;
             UpdateShellRouteTitle();
-            PrimaryTitle.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(170)));
+            Motion.Play(PrimaryTitle, OpacityProperty, 0, 1, 170);
             if (TopNavigationHost.Visibility == Visibility.Visible)
-                TopNavigationHost.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(170)));
+                Motion.Play(TopNavigationHost, OpacityProperty, 0, 1, 170);
             UpdateTaskManagerButton();
-        };
-        page.BeginAnimation(OpacityProperty, fade);
-        page.RenderTransform.BeginAnimation(TranslateTransform.YProperty,
-            new DoubleAnimation(0, -8, TimeSpan.FromMilliseconds(190)));
+        });
         App.Logger.Information("Navigation", $"关闭{name}.");
     }
 
     private void OnVersionChosen(LocalMinecraftVersion version)
     {
-        if (!ReferenceEquals(_activeRoute, _versionSelectionRoute) || !_versionSelectionPage.IsVisible) return;
+        if (!IsSelectingVersion || !VersionSelector.IsVisible) return;
 
         CloseVersionSelection();
     }
 
     private void OnBedrockVersionChosen(BedrockInstalledPackage package)
     {
-        if (!ReferenceEquals(_activeRoute, _versionSelectionRoute) || !_versionSelectionPage.IsVisible) return;
+        if (!IsSelectingVersion || !VersionSelector.IsVisible) return;
 
         App.Logger.Information("Bedrock", $"已选择基岩版: {package.Name}, 包版本={package.PackageVersion}.");
         CloseVersionSelection();
@@ -344,7 +285,7 @@ public partial class MainWindow
     private void OnTasksChanged()
     {
         UpdateTaskManagerButton();
-        if (App.Tasks.Tasks.Count == 0 && TaskManagerPage.Visibility == Visibility.Visible && !TaskManagerPage.IsShowingGameLog)
+        if (App.Tasks.Tasks.Count == 0 && TaskManagerPage.Visibility == Visibility.Visible && !TasksView.IsShowingGameLog)
         {
             CloseTaskManager();
         }
@@ -359,19 +300,10 @@ public partial class MainWindow
         VersionSelectionTitle.Visibility = Visibility.Collapsed;
         VersionSettingsTitle.Visibility = Visibility.Collapsed;
         TaskTitle.Visibility = Visibility.Visible;
+        _ = TasksView;
         TaskManagerPage.Visibility = Visibility.Visible;
         UpdateVisiblePageLayers();
-        TaskManagerPage.Opacity = 0;
-        TaskManagerPage.RenderTransform = new TranslateTransform(0, 14);
-        TaskManagerPage.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-        });
-        TaskManagerPage.RenderTransform.BeginAnimation(TranslateTransform.YProperty,
-            new DoubleAnimation(14, 0, TimeSpan.FromMilliseconds(220))
-            {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-            });
+        Motion.Enter(TaskManagerPage);
         App.Logger.Information("Navigation", "打开任务管理.");
     }
 
@@ -379,7 +311,7 @@ public partial class MainWindow
 
     private void BackFromTaskManager()
     {
-        if (TaskManagerPage.IsShowingGameLog) TaskManagerPage.CloseGameLog();
+        if (TasksView.IsShowingGameLog) TasksView.CloseGameLog();
         else CloseTaskManager();
     }
 
@@ -391,8 +323,7 @@ public partial class MainWindow
         }
 
         _taskManagerClosing = true;
-        DoubleAnimation fade = new(1, 0, TimeSpan.FromMilliseconds(170));
-        fade.Completed += (_, _) =>
+        Motion.FadeOut(TaskManagerPage, 170, () =>
         {
             TaskManagerPage.BeginAnimation(OpacityProperty, null);
             TaskManagerPage.Visibility = Visibility.Collapsed;
@@ -402,15 +333,15 @@ public partial class MainWindow
             UpdateShellRouteTitle();
             _taskManagerClosing = false;
             UpdateTaskManagerButton();
-        };
-        TaskManagerPage.BeginAnimation(OpacityProperty, fade);
+        });
         App.Logger.Information("Navigation", "关闭任务管理.");
     }
 
     /// <summary>在主窗口内显示弹窗, 并等待用户确认或取消.</summary>
     internal async Task<bool> ShowDialogAsync(string title, string message, LauncherDialogLevel level,
         bool requiresConfirmation, string confirmText, string? inputText = null, Func<string, string?>? inputValidator = null,
-        Action<string>? inputConfirmed = null, IReadOnlyList<LauncherDialogAction>? actions = null, CancellationToken cancellationToken = default)
+        Action<string>? inputConfirmed = null, IReadOnlyList<LauncherDialogAction>? actions = null, CancellationToken cancellationToken = default,
+        FrameworkElement? body = null, Action<LauncherDialogView>? configureBody = null)
     {
         await _dialogGate.WaitAsync(cancellationToken);
         try
@@ -419,25 +350,33 @@ public partial class MainWindow
             TaskCompletionSource<bool> completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
             void Complete(bool confirmed) => completion.TrySetResult(confirmed);
             void OnDialogWindowClosed(object? sender, EventArgs e) => completion.TrySetResult(false);
-            DialogOverlay.Completed += Complete;
+            var dialog = GetOverlay<LauncherDialogView>(DialogOverlay);
+            dialog.Completed += Complete;
             Closed += OnDialogWindowClosed;
             try
             {
-                DialogOverlay.Configure(title, message, level, requiresConfirmation, confirmText, inputText, inputValidator, actions);
+                dialog.Configure(title, message, level, requiresConfirmation, confirmText, inputText, inputValidator, actions);
                 TopNavigationHost.IsHitTestVisible = false;
                 WindowControls.IsHitTestVisible = false;
                 DialogOverlay.Visibility = Visibility.Visible;
-                DialogOverlay.Open();
+                if (body is ListBox list) dialog.CustomList.Content = list;
+                else dialog.CustomBody.Content = body;
+                configureBody?.Invoke(dialog);
+                dialog.DialogScroll.ScrollToTop();
+                dialog.Open();
                 bool confirmed = await completion.Task.WaitAsync(cancellationToken);
-                if (confirmed) inputConfirmed?.Invoke(DialogOverlay.InputValue);
+                if (confirmed) inputConfirmed?.Invoke(dialog.InputValue);
                 return confirmed;
             }
             finally
             {
-                DialogOverlay.Completed -= Complete;
+                dialog.CancelButton.SetResourceReference(ContentControl.ContentProperty, "I18n.common.cancel");
+                dialog.CustomList.Content = null;
+                dialog.CustomBody.Content = null;
+                dialog.Completed -= Complete;
                 Closed -= OnDialogWindowClosed;
                 DialogOverlay.Visibility = Visibility.Collapsed;
-                DialogOverlay.SetActions(null);
+                dialog.SetActions(null);
                 TopNavigationHost.IsHitTestVisible = true;
                 WindowControls.IsHitTestVisible = true;
             }
@@ -453,14 +392,14 @@ public partial class MainWindow
         if (
             sender is not RadioButton { Tag: string sectionName, Visibility: Visibility.Visible } button ||
             !Enum.TryParse(sectionName, out ShellSection section) ||
-            !_routes.TryGetValue(section, out ShellRoute? route)
+            !_routes.TryGetValue(section, out Lazy<ShellRoute>? route)
         )
         {
             return;
         }
 
         _selectedNavigationButton = button;
-        ApplyShellRoute(route);
+        ApplyShellRoute(route.Value);
         App.Logger.Information("Navigation", $"打开主页面: {section}");
 
         if (_navigationIndicatorReady && TopNavigationHost.IsVisible)
@@ -472,8 +411,8 @@ public partial class MainWindow
     private void UpdateShellRouteTitle()
     {
         bool showRoute = TaskManagerPage.Visibility != Visibility.Visible && AccountManagementPage.Visibility != Visibility.Visible;
-        bool selecting = ReferenceEquals(_activeRoute, _versionSelectionRoute);
-        bool settings = ReferenceEquals(_activeRoute, _versionSettingsRoute);
+        bool selecting = IsSelectingVersion;
+        bool settings = IsEditingVersion;
         VersionSelectionTitle.Visibility = showRoute && selecting ? Visibility.Visible : Visibility.Collapsed;
         VersionSettingsTitle.Visibility = showRoute && settings ? Visibility.Visible : Visibility.Collapsed;
         bool showPrimaryTitle = showRoute && !selecting && !settings;
@@ -481,63 +420,25 @@ public partial class MainWindow
         TopNavigationHost.Visibility = ToVisibility(showPrimaryTitle && HasExtraPrimaryPages);
     }
 
-    private void ApplyShellRoute(ShellRoute route, bool back = false)
+    private void ApplyShellRoute(ShellRoute route)
     {
         if (ReferenceEquals(_activeRoute, route)) return;
-        bool first = _activeRoute is null;
-        bool versionNavigation = ReferenceEquals(_activeRoute, _versionSelectionRoute) || ReferenceEquals(_activeRoute, _versionSettingsRoute)
-            || ReferenceEquals(route, _versionSelectionRoute) || ReferenceEquals(route, _versionSettingsRoute);
-        if (ReferenceEquals(_activeRoute, _versionSelectionRoute)) _versionSelectionPage.CancelPendingScan();
+        if (IsSelectingVersion) VersionSelector.CancelPendingScan();
         _activeRoute = route;
         _routeVersion++;
 
-        PageHost.ClearValue(WidthProperty);
+        PrimaryPageLayer.SetSidebarWidth(route.SidebarWidth);
         SidebarHost.Content = route.Sidebar;
         PageHost.Content = route.Page;
         UpdateShellRouteTitle();
         UpdateModpackDropTarget();
-        if (!first && ReferenceEquals(route, _versionSettingsRoute))
-        {
-            // 新侧栏的列表模板加载后才能取得真实宽度, 先保持切换前的列宽.
-            double current = SidebarColumn.ActualWidth;
-            int version = ++_sidebarAnimationVersion;
-            BeginAnimation(SidebarWidthProperty, null);
-            SidebarColumn.Width = new GridLength(current);
-            ShellPageOffset.BeginAnimation(TranslateTransform.XProperty, null);
-            ShellPageOffset.X = 10;
-            _ = Dispatcher.InvokeAsync(() =>
-            {
-                if (version != _sidebarAnimationVersion || !ReferenceEquals(_activeRoute, route)) return;
-                double target = Math.Max(MinSidebarWidth, MeasureSidebarWidth(route.Sidebar));
-                // 按最终宽度排版一次, 过渡时由外层视口裁剪, 避免每帧重排概览.
-                PageHost.Width = Math.Max(0, PrimaryPageLayer.ActualWidth - target);
-                AnimateSidebarWidth(route, target);
-                SlideShellPage(true, back);
-            }, DispatcherPriority.Loaded);
-            return;
-        }
-
-        if (first) SetInitialSidebarWidth(route);
-        else AnimateSidebarWidth(route);
-        SlideShellPage(versionNavigation, back);
-    }
-
-    private void SlideShellPage(bool versionNavigation, bool back)
-    {
-        ShellPageOffset.X = 0;
-        DoubleAnimation? slide = versionNavigation ? new DoubleAnimation(back ? -10 : 10, 0, TimeSpan.FromMilliseconds(230))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-            FillBehavior = FillBehavior.Stop
-        } : null;
-        ShellPageOffset.BeginAnimation(TranslateTransform.XProperty, slide);
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
         UpdateWindowClip();
         InitializeLauncherBackground();
-        _ = _versionSelectionPage.RestoreBedrockSelectionAsync();
+        if (App.Settings.IsBedrockSelected) _ = VersionSelector.RestoreBedrockSelectionAsync();
         _navigationIndicatorReady = true;
         if (TopNavigationHost.IsVisible) MoveNavigationIndicator(_selectedNavigationButton ?? LaunchNavigation, false);
     }
@@ -546,15 +447,15 @@ public partial class MainWindow
 
     private void UpdateWindowClip()
     {
-        if (WindowRoot is null)
+        // 外层统一裁剪内容和覆盖层, 最大化时无需额外裁剪.
+        if (WindowState == WindowState.Maximized)
         {
+            ShellRoot.Clip = null;
             return;
         }
-
-        // 分层窗口由 WPF 绘制圆角, 最大化时保持完整的矩形工作区.
-        double radius = WindowState == WindowState.Maximized ? 0 : 10;
-        WindowRoot.Clip = new RectangleGeometry(new Rect(0, 0, WindowRoot.ActualWidth, WindowRoot.ActualHeight), radius, radius);
-        ShellRoot.Clip = new RectangleGeometry(new Rect(0, 0, ShellRoot.ActualWidth, ShellRoot.ActualHeight), radius, radius);
+        var bounds = new Rect(0, 0, ShellRoot.ActualWidth, ShellRoot.ActualHeight);
+        if (ShellRoot.Clip is RectangleGeometry clip) clip.Rect = bounds;
+        else ShellRoot.Clip = new RectangleGeometry(bounds, 10, 10);
     }
 
     private void TopNavigationHost_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -569,7 +470,7 @@ public partial class MainWindow
     {
         double targetX = button.TransformToAncestor(TopNavigationHost).Transform(new Point(button.ActualWidth / 2, 0)).X - NavigationIndicator.Width / 2;
 
-        if (!animate)
+        if (!animate || !Motion.Enabled)
         {
             NavigationIndicatorOffset.BeginAnimation(TranslateTransform.XProperty, null);
             NavigationIndicatorOffset.X = targetX;
@@ -577,85 +478,7 @@ public partial class MainWindow
             return;
         }
 
-        double currentX = NavigationIndicatorOffset.X;
-        NavigationIndicatorOffset.BeginAnimation(TranslateTransform.XProperty, null);
-        NavigationIndicatorOffset.X = targetX;
-        NavigationIndicatorOffset.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation
-        {
-            From = currentX,
-            To = targetX,
-            Duration = TimeSpan.FromMilliseconds(300),
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-            FillBehavior = FillBehavior.Stop
-        });
-    }
-
-    private void SetInitialSidebarWidth(ShellRoute route)
-    {
-        if (route.SidebarWidth == 0)
-        {
-            SidebarColumn.Width = GridLength.Auto;
-            return;
-        }
-
-        SidebarWidth = Math.Max(MinSidebarWidth, route.SidebarWidth);
-    }
-
-    private void AnimateSidebarWidth(ShellRoute route, double? measuredWidth = null)
-    {
-        double currentWidth = SidebarColumn.ActualWidth;
-        bool autoWidth = route.SidebarWidth == 0;
-        double targetWidth = measuredWidth ?? Math.Max(MinSidebarWidth, autoWidth ? MeasureSidebarWidth(route.Sidebar) : route.SidebarWidth);
-        int animationVersion = ++_sidebarAnimationVersion;
-        BeginAnimation(SidebarWidthProperty, null);
-        if (Math.Abs(currentWidth - targetWidth) < 0.5)
-        {
-            SidebarWidth = targetWidth;
-            SidebarColumn.Width = autoWidth ? GridLength.Auto : new GridLength(targetWidth);
-            PageHost.ClearValue(WidthProperty);
-            return;
-        }
-
-        // 自动宽度先按内容测量并过渡, 动画结束后恢复 Auto 以响应字体和内容变化.
-        SidebarWidth = targetWidth;
-        DoubleAnimation animation = new()
-        {
-            From = currentWidth,
-            To = targetWidth,
-            Duration = TimeSpan.FromMilliseconds(360),
-            // 固定宽度的概览不能随侧栏回弹拉伸, 收拢到内容宽度即停止.
-            EasingFunction = measuredWidth.HasValue
-                ? new CubicEase { EasingMode = EasingMode.EaseOut }
-                : new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.55 },
-            FillBehavior = FillBehavior.Stop
-        };
-        if (autoWidth)
-        {
-            animation.Completed += (_, _) =>
-            {
-                if (animationVersion == _sidebarAnimationVersion)
-                {
-                    SidebarColumn.Width = GridLength.Auto;
-                    PageHost.ClearValue(WidthProperty);
-                }
-            };
-        }
-
-        BeginAnimation(SidebarWidthProperty, animation);
-    }
-
-    private double MeasureSidebarWidth(FrameworkElement sidebar)
-    {
-        sidebar.Measure(new Size(double.PositiveInfinity, Math.Max(0, ActualHeight - 54)));
-        return sidebar.DesiredSize.Width + 1;
-    }
-
-    private static void OnSidebarWidthChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
-    {
-        if (sender is MainWindow window && window.SidebarColumn is not null)
-        {
-            window.SidebarColumn.Width = new GridLength((double)e.NewValue);
-        }
+        Motion.Select(NavigationIndicatorOffset, TranslateTransform.XProperty, targetX);
     }
 
     private void Window_SourceInitialized(object? sender, EventArgs e)

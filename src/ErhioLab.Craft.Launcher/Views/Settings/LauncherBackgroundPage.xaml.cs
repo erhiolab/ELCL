@@ -6,7 +6,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
 using ErhioLab.Craft.Launcher.Controls;
@@ -226,11 +225,7 @@ public partial class LauncherBackgroundPage : IBackNavigation
         UpdateFileState();
         if (animate)
         {
-            Gallery.BeginAnimation(OpacityProperty, new DoubleAnimation(0.3, 1, TimeSpan.FromMilliseconds(180))
-            {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-                FillBehavior = FillBehavior.Stop
-            });
+            Motion.Play(Gallery, OpacityProperty, 0.3, 1, 180);
         }
 
         if (_tiles.All(tile => tile.ThumbnailResolved)) return;

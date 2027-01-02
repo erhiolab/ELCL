@@ -9,45 +9,6 @@
     Foreground="{DynamicResource TextBrush}"
     Loaded="Page_Loaded"
     Unloaded="Page_Unloaded">
-    <UserControl.Resources>
-        <Style
-            x:Key="LobbyPanelStyle"
-            TargetType="Border">
-            <Setter
-                Property="Background"
-                Value="{DynamicResource ControlSurfaceBrush}" />
-            <Setter
-                Property="CornerRadius"
-                Value="8" />
-            <Setter
-                Property="Padding"
-                Value="12" />
-        </Style>
-        <Style
-            x:Key="LobbyPrimaryButtonStyle"
-            TargetType="Button"
-            BasedOn="{StaticResource CompactActionButtonStyle}">
-            <Setter
-                Property="Background"
-                Value="{DynamicResource PrimaryActionSurfaceBrush}" />
-            <Setter
-                Property="BorderBrush"
-                Value="{DynamicResource AccentBrush}" />
-            <Setter
-                Property="Foreground"
-                Value="{DynamicResource AccentForegroundBrush}" />
-        </Style>
-        <Style
-            x:Key="LobbyHintStyle"
-            TargetType="TextBlock">
-            <Setter
-                Property="Foreground"
-                Value="{DynamicResource TextMutedBrush}" />
-            <Setter
-                Property="TextWrapping"
-                Value="Wrap" />
-        </Style>
-    </UserControl.Resources>
     <ScrollViewer
         VerticalScrollBarVisibility="Auto">
         <StackPanel

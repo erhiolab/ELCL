@@ -23,6 +23,8 @@
                     Source="Styles/FormStyles.xaml" />
                 <ResourceDictionary
                     Source="Styles/AccountStyles.xaml" />
+                <ResourceDictionary
+                    Source="Styles/ComponentStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

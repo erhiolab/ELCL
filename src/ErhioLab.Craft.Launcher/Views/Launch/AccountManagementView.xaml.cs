@@ -5,7 +5,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 
 using ErhioLab.Craft.Launcher.Accounts;
 using ErhioLab.Craft.Launcher.Core.Accounts;
@@ -32,7 +31,6 @@ public partial class AccountManagementView
     private bool _microsoftPanelOpen;
     private bool _refreshingAccounts;
     private bool _appearanceVisible;
-    private int _appearanceTransition;
     private CancellationTokenSource? _loginCancellation;
     private MicrosoftDeviceAuthorization? _deviceAuthorization;
     private string? _microsoftStatusKey;
@@ -147,7 +145,6 @@ public partial class AccountManagementView
     {
         if (_appearanceVisible == visible) return;
         _appearanceVisible = visible;
-        int transition = ++_appearanceTransition;
         AppearanceView.IsHitTestVisible = visible;
         if (visible) AppearanceHost.Visibility = Visibility.Visible;
 
@@ -165,27 +162,14 @@ public partial class AccountManagementView
             AppearanceView.Measure(new Size(width, double.PositiveInfinity));
         }
 
-        // 第二行贴在窗口底部. 增加行高会把抽屉的上边缘向上推, 同时缩小账户列表的空间.
-        double currentHeight = AppearanceHost.ActualHeight;
-        AppearanceHost.BeginAnimation(HeightProperty, null);
-        AppearanceHost.Height = currentHeight;
-        var drawer = new DoubleAnimation(currentHeight, visible ? AppearanceView.DesiredSize.Height : 0,
-            TimeSpan.FromMilliseconds(320))
+        Motion.Expand(AppearanceHost, visible, 320, AppearanceView.DesiredSize.Height, () =>
         {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-        };
-        drawer.Completed += (_, _) =>
-        {
-            if (transition != _appearanceTransition) return;
-            AppearanceHost.BeginAnimation(HeightProperty, null);
-            AppearanceHost.Height = _appearanceVisible ? double.NaN : 0;
             if (!_appearanceVisible)
             {
                 AppearanceHost.Visibility = Visibility.Collapsed;
                 AppearanceView.ShowAccount(null);
             }
-        };
-        AppearanceHost.BeginAnimation(HeightProperty, drawer);
+        });
     }
 
     private void AccountsList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
@@ -251,7 +235,7 @@ public partial class AccountManagementView
         if (_microsoftPanelOpen) return;
         _microsoftPanelOpen = true;
         MicrosoftLoginPanel.Measure(new Size(MicrosoftLoginHost.ActualWidth, double.PositiveInfinity));
-        AnimateHeight(MicrosoftLoginHost, MicrosoftLoginPanel.DesiredSize.Height, () => _microsoftPanelOpen);
+        Motion.Expand(MicrosoftLoginHost, _microsoftPanelOpen, 230, MicrosoftLoginPanel.DesiredSize.Height);
         AnimatePanel(MicrosoftLoginPanel, 1, 0);
     }
 
@@ -259,7 +243,7 @@ public partial class AccountManagementView
     {
         if (!_microsoftPanelOpen) return;
         _microsoftPanelOpen = false;
-        AnimateHeight(MicrosoftLoginHost, 0, () => _microsoftPanelOpen);
+        Motion.Expand(MicrosoftLoginHost, _microsoftPanelOpen, 230, 0);
         AnimatePanel(MicrosoftLoginPanel, 0, -6);
     }
 
@@ -352,35 +336,15 @@ public partial class AccountManagementView
         ValidationText.Visibility = Visibility.Collapsed;
     }
 
-    private void AnimateFormHeight(double targetHeight) => AnimateHeight(AddFormHost, targetHeight, () => _addFormOpen);
-
-    private static void AnimateHeight(Border host, double targetHeight, Func<bool> isOpen)
-    {
-        double currentHeight = host.ActualHeight;
-        host.BeginAnimation(HeightProperty, null);
-        host.Height = currentHeight;
-        var animation = new DoubleAnimation(currentHeight, targetHeight, TimeSpan.FromMilliseconds(230))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
-        };
-        animation.Completed += (_, _) =>
-        {
-            host.BeginAnimation(HeightProperty, null);
-            host.Height = isOpen() ? double.NaN : 0;
-        };
-        host.BeginAnimation(HeightProperty, animation);
-    }
+    private void AnimateFormHeight(double targetHeight) => Motion.Expand(AddFormHost, _addFormOpen, 230, targetHeight);
 
     private void AnimateForm(double opacity, double offset) => AnimatePanel(AddForm, opacity, offset);
 
     private static void AnimatePanel(StackPanel panel, double opacity, double offset)
     {
-        Duration duration = new(TimeSpan.FromMilliseconds(210));
-        var fade = new DoubleAnimation(opacity, duration) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
-        panel.BeginAnimation(OpacityProperty, fade);
-        ((TranslateTransform)panel.RenderTransform).BeginAnimation(TranslateTransform.YProperty,
-            new DoubleAnimation(offset, duration) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } }
-        );
+        var shift = (TranslateTransform)panel.RenderTransform;
+        Motion.Move(panel, OpacityProperty, panel.Opacity, opacity, 210);
+        Motion.Move(shift, TranslateTransform.YProperty, shift.Y, offset, 210);
     }
 
     private void UserNameBox_KeyDown(object sender, KeyEventArgs e)

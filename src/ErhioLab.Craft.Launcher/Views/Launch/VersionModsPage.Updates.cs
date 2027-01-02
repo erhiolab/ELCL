@@ -16,17 +16,17 @@ public partial class VersionModsPage
     {
         _checking?.Cancel();
         _checking = null;
-        CheckUpdatesButton.SetResourceReference(ContentControl.ContentProperty, "I18n.mods.checkUpdates");
+        UpdateProgress.Text = "";
     }
 
     private void ResetUpdates()
     {
         CancelUpdateCheck();
-        UpdatesOnly.IsChecked = false;
+        AllMods.IsChecked = true;
         UpdatesOnly.Visibility = Visibility.Collapsed;
     }
 
-    private void UpdatesOnly_Click(object sender, RoutedEventArgs e)
+    private void UpdateTab_Click(object sender, RoutedEventArgs e)
     {
         DetailsReveal.IsExpanded = false;
         ApplyFilter();
@@ -35,29 +35,19 @@ public partial class VersionModsPage
     private void RefreshUpdateFilter()
     {
         int count = _rows.Count(row => row.Update is not null);
+        AllMods.Content = string.Format(CommunityMods.L("allLocal"), _rows.Count);
         UpdatesOnly.Content = string.Format(CommunityMods.L("updatesOnly"), count);
         UpdatesOnly.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (count == 0) UpdatesOnly.IsChecked = false;
+        if (count == 0) AllMods.IsChecked = true;
         ApplyFilter();
         RefreshSelectionBar();
     }
 
-    private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
+    private async Task CheckUpdatesAsync()
     {
-        if (_checking is not null)
-        {
-            _checking.Cancel();
-            return;
-        }
-        await CheckUpdatesAsync(automatic: false);
-    }
-
-    private async Task CheckUpdatesAsync(bool automatic)
-    {
-        if (_busy || _rows.Count == 0 || _checking is not null) return;
+        if (IsPack || _busy || _rows.Count == 0 || _checking is not null) return;
         if (_context.GameVersion is not { Length: > 0 } game || _context.Loader is not { Length: > 0 } loader)
         {
-            if (!automatic) LauncherToasts.Error(CommunityMods.L("updateUnknownTarget"));
             return;
         }
 
@@ -69,11 +59,10 @@ public partial class VersionModsPage
         void Report(int count)
         {
             if (ReferenceEquals(_checking, request))
-                CheckUpdatesButton.Content = string.Format(CommunityMods.L("cancelCheck"), count, total);
+                UpdateProgress.Text = string.Format(CommunityMods.L("updateProgress"), count, total);
         }
         Report(0);
         App.Logger.Information("Mods", $"开始检查 Mods 更新: {game}, {loader}, 文件={mods.Length}.");
-        if (!automatic) LauncherToasts.Information(CommunityMods.L("checkingUpdates"));
         try
         {
             var client = CommunityMods.Client();
@@ -91,9 +80,6 @@ public partial class VersionModsPage
             int available = _rows.Count(row => results.GetValueOrDefault(row.Mod.Sha1) is not null);
             int unknown = _rows.Count(row => !results.ContainsKey(row.Mod.Sha1));
             App.Logger.Information("Mods", $"检查 Mods 更新完成: 可更新={available}, 无法确认={unknown}.");
-            if (automatic) return;
-            if (unknown > 0) LauncherToasts.Information(string.Format(CommunityMods.L("updatePartial"), available, unknown));
-            else LauncherToasts.Success(available == 0 ? CommunityMods.L("upToDate") : string.Format(CommunityMods.L("updatesFound"), available));
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested)
         {
@@ -102,7 +88,7 @@ public partial class VersionModsPage
         catch (Exception error)
         {
             App.Logger.Error("Mods", "检查 Mods 更新失败.", error);
-            if (!automatic) LauncherToasts.Error(CommunityMods.L("updateFailed"));
+            if (ReferenceEquals(_checking, request)) LauncherToasts.Error(CommunityMods.L("updateFailed"));
         }
         finally
         {
@@ -117,7 +103,7 @@ public partial class VersionModsPage
 
     private void UpdateMods(LocalModRow[] rows)
     {
-        if (_busy) return;
+        if (IsPack || _busy) return;
         var requests = rows.Where(row => row.Update is not null && !row.IsDeleted && _rows.Contains(row))
             .Select(row => new ModInstallTasks.Request(row.Update!, row.Mod)).ToArray();
         if (requests.Length == 0) return;

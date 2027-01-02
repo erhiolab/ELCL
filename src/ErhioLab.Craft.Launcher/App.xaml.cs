@@ -273,6 +273,7 @@ public partial class App
             return false;
         }
 
+        bool opacityChanged = Settings.WindowOpacity != normalized.WindowOpacity;
         bool themeChanged = Settings.Theme != normalized.Theme;
         bool languageChanged = Settings.Language != normalized.Language;
         bool paletteChanged = themeChanged || !string.Equals(Settings.AccentColor, normalized.AccentColor, StringComparison.OrdinalIgnoreCase);
@@ -285,7 +286,9 @@ public partial class App
             window?.CaptureThemeTransition();
         }
 
+        bool motionChanged = Settings.AnimationDurationMs != normalized.AnimationDurationMs;
         Settings = normalized;
+        if (motionChanged) Motion.NotifyChanged();
         if (languageChanged)
         {
             LocalizationManager.Apply(Settings.Language);
@@ -297,7 +300,7 @@ public partial class App
 
         if (window is not null)
         {
-            window.ApplyContentOpacity(Settings.WindowOpacity);
+            if (opacityChanged) window.ApplyContentOpacity(Settings.WindowOpacity);
             if (paletteChanged) window.ApplyLauncherBackground(BackgroundSettings);
             if (titleChanged)
             {
@@ -322,7 +325,7 @@ public partial class App
             Logger.Information("Settings", $"已保存管理员模式图标隐藏偏好: {Settings.HideAdministratorModeIcon}.");
         }
 
-        Logger.Information("Settings", $"设置已更新, 主题: {Settings.Theme}, 主题色: {Settings.AccentColor}, 不透明度: {Settings.WindowOpacity:P0}, 标题栏: {Settings.TitleBarMode}, 内存单位: {Settings.MemoryUnit}, 版本列表源: {Settings.VersionListSource}, 最大连接数: {Settings.DownloadMaxConnections}, 限速: {Settings.DownloadSpeedLimitMiBPerSecond} MiB/s.");
+        Logger.Information("Settings", $"设置已更新, 主题: {Settings.Theme}, 主题色: {Settings.AccentColor}, 不透明度: {Settings.WindowOpacity:P0}, 动效: {Settings.AnimationDurationMs} ms, 标题栏: {Settings.TitleBarMode}, 内存单位: {Settings.MemoryUnit}, 版本列表源: {Settings.VersionListSource}, 最大连接数: {Settings.DownloadMaxConnections}, 限速: {Settings.DownloadSpeedLimitMiBPerSecond} MiB/s.");
         return true;
     }
 

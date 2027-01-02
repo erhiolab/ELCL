@@ -27,6 +27,7 @@ namespace ErhioLab.Craft.Launcher.Views.Launch;
 public partial class VersionPacksPage : IBackNavigation
 {
     private readonly MinecraftPackKind _kind;
+    private readonly CommunityInstallState _inventory = new();
     private LocalMinecraftVersion? _version;
     private string _gameDirectory = "";
     private string _directory = "";
@@ -36,6 +37,7 @@ public partial class VersionPacksPage : IBackNavigation
     private IReadOnlyList<LocalMinecraftPackRow> _rows = [];
     private WindowsFileDropTarget? _windowsDrop;
     private bool _busy;
+    private readonly HashSet<string> _updating = new(StringComparer.OrdinalIgnoreCase);
     private int _generation;
 
     internal event Action<ModProjectKind, ModBrowserContext>? BrowseRequested;
@@ -62,15 +64,13 @@ public partial class VersionPacksPage : IBackNavigation
     {
         _kind = kind;
         InitializeComponent();
-        HeaderCard.SetResourceReference(HeaderedContentControl.HeaderProperty,
-            kind == MinecraftPackKind.ResourcePack ? "I18n.community.resourcePacks" : "I18n.community.shaderPacks");
         BrowseButton.SetResourceReference(ContentControl.ContentProperty, "I18n.localPacks." + (kind switch
         {
             MinecraftPackKind.ResourcePack => "downloadResourcePacks",
             MinecraftPackKind.ShaderPack => "downloadShaderPacks",
             _ => "downloadDataPacks"
         }));
-        PageHint.SetResourceReference(TextBlock.TextProperty, "I18n.localPacks." + (kind switch
+        ImportButton.SetResourceReference(ToolTipProperty, "I18n.localPacks." + (kind switch
         {
             MinecraftPackKind.ResourcePack => "resourcePacksHint",
             MinecraftPackKind.ShaderPack => "shaderPacksHint",
@@ -78,6 +78,7 @@ public partial class VersionPacksPage : IBackNavigation
         }));
         if (IsDataPack)
         {
+            UpdateTabs.Visibility = Visibility.Collapsed;
             WorldBackButton.Visibility = Visibility.Visible;
         }
         SelectionBar.EnableRequested += () => _ = ChangeAsync(SelectedRows(), true);
@@ -88,6 +89,9 @@ public partial class VersionPacksPage : IBackNavigation
         {
             if (PackList.SelectedItem is LocalMinecraftPackRow row) OpenLocalInfo(row);
         };
+        if (!IsDataPack)
+            SelectionBar.AddAction("mods.update", () => _ = UpdatePacksAsync(SelectedRows()),
+                enabled: () => PackList.SelectedItems.OfType<LocalMinecraftPackRow>().Any(CanUpdate));
         if (_kind == MinecraftPackKind.ShaderPack)
         {
             SelectionBar.AddAction("localPacks.importShaderConfig", () => TransferSelectedShaderConfig(importing: true), count => count == 1);
@@ -107,7 +111,8 @@ public partial class VersionPacksPage : IBackNavigation
 
     internal void SetWorldContext(string gameDirectory, LocalMinecraftVersion version, LocalMinecraftWorld world)
     {
-        HeaderCard.Header = string.Format(LocalizationManager.Get("worlds.dataPacksTitle"), world.Name);
+        WorldTitle.Visibility = Visibility.Visible;
+        WorldTitle.Text = string.Format(LocalizationManager.Get("worlds.dataPacksTitle"), world.Name);
         SetDirectory(gameDirectory, version, Path.Combine(world.DirectoryPath, "datapacks"));
     }
 
@@ -127,6 +132,8 @@ public partial class VersionPacksPage : IBackNavigation
         DetailsReveal.DataContext = null;
         _rows = [];
         PackList.ItemsSource = null;
+        AllPacks.IsChecked = true;
+        UpdateTabs.Visibility = Visibility.Collapsed;
         SearchBox.Clear();
         if (IsLoaded) _ = RefreshAsync();
     }
@@ -180,6 +187,7 @@ public partial class VersionPacksPage : IBackNavigation
         string directory = _directory;
         string gameDirectory = _gameDirectory;
         string? previousDetails = DetailsReveal.IsExpanded ? (DetailsReveal.DataContext as LocalMinecraftPackRow)?.Path : null;
+        UpdateProgress.Text = "";
         ShowStatus("reading");
         App.Logger.Information("Packs", $"扫描本地包: 类型={_kind}, 目录={directory}.");
         try
@@ -218,6 +226,13 @@ public partial class VersionPacksPage : IBackNavigation
             token.ThrowIfCancellationRequested();
             _rows = rows;
             PackList.ItemsSource = _rows;
+            if (!IsDataPack)
+            {
+                UpdateTabs.Visibility = Visibility.Visible;
+                AllPacks.Content = string.Format(CommunityMods.L("allLocal"), rows.Length);
+                UpdatesOnly.Visibility = Visibility.Collapsed;
+                AllPacks.IsChecked = true;
+            }
             ApplyFilter();
             if (previousDetails is not null && _rows.FirstOrDefault(row => row.Path == previousDetails) is { } details)
                 OpenLocalInfo(details);
@@ -242,6 +257,8 @@ public partial class VersionPacksPage : IBackNavigation
                     row.SetClientFormat(format);
             ApplyFilter();
             App.Logger.Information("Packs", $"本地包扫描完成: 类型={_kind}, 数量={_rows.Count}.");
+            if (!IsDataPack && rows.Length > 0 && !string.IsNullOrWhiteSpace(version.GameVersion))
+                await CheckPackUpdatesAsync(rows, directory, BrowserContext(version), token);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -254,7 +271,11 @@ public partial class VersionPacksPage : IBackNavigation
         }
         finally
         {
-            if (ReferenceEquals(_scan, request)) _scan = null;
+            if (ReferenceEquals(_scan, request))
+            {
+                _scan = null;
+                UpdateProgress.Text = "";
+            }
         }
     }
 
@@ -277,6 +298,102 @@ public partial class VersionPacksPage : IBackNavigation
         }
     }
 
+    private async Task CheckPackUpdatesAsync(LocalMinecraftPackRow[] rows, string directory, ModBrowserContext target, CancellationToken token)
+    {
+        UpdateProgress.Text = L("checkingUpdates");
+        App.Logger.Information("Packs", $"开始检查包更新: {_kind}, 游戏版本={target.GameVersion}.");
+        try
+        {
+            var updates = await Task.Run(() => _inventory.CheckPacksAsync(directory, ProjectKind, target, token), token);
+            token.ThrowIfCancellationRequested();
+            int count = 0;
+            foreach (var row in rows)
+            {
+                if (!updates.TryGetValue(row.Path, out var update)) continue;
+                row.SetUpdate(update);
+                count++;
+            }
+            UpdatesOnly.Content = string.Format(CommunityMods.L("updatesOnly"), count);
+            UpdatesOnly.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            RefreshSelectionBar();
+            App.Logger.Information("Packs", $"包更新检查完成: {_kind}, 可更新={count}.");
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception error)
+        {
+            App.Logger.Error("Packs", "检查包更新失败.", error);
+            if (!token.IsCancellationRequested) LauncherToasts.Error(L("checkFailed"));
+        }
+    }
+
+    private void UpdateTab_Click(object sender, RoutedEventArgs e)
+    {
+        DetailsReveal.IsExpanded = false;
+        ApplyFilter();
+    }
+
+    private bool CanUpdate(LocalMinecraftPackRow row) => row.Update is not null && !_updating.Contains(row.Path);
+
+    private async void UpdatePack_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: LocalMinecraftPackRow row }) await UpdatePacksAsync([row]);
+    }
+
+    private async Task UpdatePacksAsync(LocalMinecraftPackRow[] selection)
+    {
+        if (_busy || IsDataPack || _version is not { } version) return;
+        var rows = selection.Where(CanUpdate).ToArray();
+        if (rows.Length == 0)
+        {
+            if (selection.Any(row => _updating.Contains(row.Path)))
+                LauncherToasts.Information(CommunityResourceCatalog.L("downloadBusy"));
+            return;
+        }
+        var source = _rows;
+        string directory = _directory;
+        var tasks = new List<LauncherTask>();
+        foreach (var row in rows) _updating.Add(row.Path);
+        RefreshSelectionBar();
+        try
+        {
+            EnsureGameStopped(version);
+            string message = string.Join("\n\n", rows.Select(row =>
+                $"{row.Update!.Project.Name}\n{row.UpdateDescription}\n" +
+                string.Format(CommunityResourceCatalog.L("replaceArchive"), row.FileName)));
+            string title = selection.Length == 1 ? CommunityMods.L("update") :
+                string.Format(L("confirmUpdates"), rows.Length, selection.Length);
+            if (!await LauncherDialogs.ConfirmAsync(title, message, LauncherDialogLevel.Warning)) return;
+            if (!IsLoaded || _busy || version != _version || !ReferenceEquals(source, _rows)) return;
+            EnsureGameStopped(version);
+            foreach (var row in rows)
+            {
+                LocalPackFiles.ValidatePack(directory, row.Path);
+                if (App.Tasks.Tasks.Any(task => task.IsActive && string.Equals(task.TargetPath, row.Path, StringComparison.OrdinalIgnoreCase)))
+                    throw new IOException(CommunityResourceCatalog.L("downloadBusy"));
+            }
+            foreach (var row in rows)
+            {
+                var update = row.Update!;
+                tasks.Add(CommunityArchiveTasks.Start(update.Project, update.Next, row.Path, update.Original, notifyInstalled: false));
+            }
+            LauncherToasts.Information(CommunityResourceCatalog.L("queued"));
+        }
+        catch (Exception error)
+        {
+            App.Logger.Error("Packs", $"创建包更新任务失败: {directory}, 已创建={tasks.Count}.", error);
+            LauncherToasts.Error(string.Format(CommunityMods.L("operationFailed"), error.Message));
+        }
+        finally
+        {
+            // 整批结束后只通知一次, 避免每完成一个 ZIP 就重扫目录和查询来源.
+            await Task.WhenAll(tasks.Select(task => task.Completion));
+            foreach (var row in rows) _updating.Remove(row.Path);
+            RefreshSelectionBar();
+            if (tasks.Any(task => task.Status == LauncherTaskStatus.Completed))
+                CommunityMods.NotifyInstalled(directory);
+        }
+    }
+
     private void Search_Changed(object sender, TextChangedEventArgs e)
     {
         if (PackList is not null) ApplyFilter();
@@ -286,8 +403,10 @@ public partial class VersionPacksPage : IBackNavigation
     {
         if (PackList.ItemsSource is null) return;
         string query = SearchBox.Text.Trim();
-        CollectionViewSource.GetDefaultView(PackList.ItemsSource).Filter = query.Length > 0
-            ? item => item is LocalMinecraftPackRow row && row.Matches(query)
+        bool onlyUpdates = UpdatesOnly.IsChecked == true;
+        CollectionViewSource.GetDefaultView(PackList.ItemsSource).Filter = query.Length > 0 || onlyUpdates
+            ? item => item is LocalMinecraftPackRow row && (!onlyUpdates || row.Update is not null)
+                && (query.Length == 0 || row.Matches(query))
             : null;
         if (PackList.Items.Count == 0) ShowStatus(_rows.Count == 0 ? IsDataPack ? "noDataPacks" : "empty" : "noResults");
         else EmptyText.Visibility = Visibility.Collapsed;
@@ -307,11 +426,17 @@ public partial class VersionPacksPage : IBackNavigation
     private LocalMinecraftPackRow[] SelectedRows() => PackList.SelectedItems.Cast<LocalMinecraftPackRow>().ToArray();
     private void SelectAll_Click(object sender, RoutedEventArgs e) => PackList.SelectAll();
 
-    private void Selection_Changed(object sender, SelectionChangedEventArgs e)
+    private void RefreshSelectionBar()
     {
         int count = PackList.SelectedItems.Count;
         SelectionBar?.UpdateSelection(count, string.Format(L("selected"), count),
             !IsDataPack || SelectedRows().All(row => row.CanToggle));
+    }
+
+    private void Selection_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        RefreshSelectionBar();
+        int count = PackList.SelectedItems.Count;
         if (DetailsReveal is not null && (count != 1 || !ReferenceEquals(DetailsReveal.DataContext, PackList.SelectedItem)))
             DetailsReveal.IsExpanded = false;
     }

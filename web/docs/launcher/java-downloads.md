@@ -2,7 +2,7 @@
 
 打开 **下载 → Java**，选择发行平台、Java 主版本，再从下面选一个具体版本。
 
-ELCL 会按当前设备筛选下载。可选 Mojang、Adoptium Temurin、Azul Zulu 和 IBM Semeru Open；**刷新全部平台** 会同时更新四家的目录，侧栏 Java 右侧的双箭头也可以刷新。
+卡片标题显示当前系统和处理器架构。ELCL 会据此筛选 Mojang、Adoptium Temurin、Azul Zulu 和 IBM Semeru Open 的下载包。需要更新目录时，将鼠标移到侧栏的 **Java** 上，点击右侧的双箭头即可刷新全部平台。
 
 ## 选择哪个包
 

@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
 namespace ErhioLab.Craft.Launcher.Controls;
@@ -46,13 +45,9 @@ public static class ComboBoxAssist
             owner.SetBackgroundPlaybackPaused(comboBox, true);
         }
 
-        if (SystemParameters.ClientAreaAnimation && GetPopup(comboBox)?.Child is FrameworkElement surface)
+        if (Motion.Enabled && GetPopup(comboBox)?.Child is FrameworkElement surface)
         {
-            surface.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.65, 1, TimeSpan.FromMilliseconds(110))
-            {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-                FillBehavior = FillBehavior.Stop
-            });
+            Motion.Play(surface, UIElement.OpacityProperty, 0.65, 1, 110);
         }
     }
 

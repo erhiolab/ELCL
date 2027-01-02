@@ -43,7 +43,7 @@ internal sealed class AgreementWarningSequence
             _icon = Imaging.CreateBitmapSourceFromHIcon(iconHandle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
         _timer = new DispatcherTimer(DispatcherPriority.Background, owner.Dispatcher)
         {
-            Interval = TimeSpan.FromMilliseconds(95)
+            Interval = Motion.Duration(95)
         };
         _timer.Tick += OnTick;
         _owner.Closed += OnOwnerClosed;
@@ -51,6 +51,7 @@ internal sealed class AgreementWarningSequence
 
     internal static AgreementWarningSequence? Start(Window owner)
     {
+        if (!Motion.Enabled) return null;
         nint handle = new WindowInteropHelper(owner).Handle;
         nint monitor = MonitorFromWindow(handle, MonitorDefaultToNearest);
         var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
@@ -75,7 +76,7 @@ internal sealed class AgreementWarningSequence
 
     private void OnTick(object? sender, EventArgs e)
     {
-        if (!_owner.IsVisible || SystemParameters.HighContrast || !SystemParameters.ClientAreaAnimation)
+        if (!_owner.IsVisible || SystemParameters.HighContrast || !Motion.Enabled)
         {
             Stop();
             return;
@@ -91,7 +92,7 @@ internal sealed class AgreementWarningSequence
 
         CloseLast();
         if (_windows.Count == 0) Stop();
-        else _timer.Interval = TimeSpan.FromMilliseconds(90);
+        else _timer.Interval = Motion.Duration(90);
     }
 
     private void ShowWarning(int column, int row)

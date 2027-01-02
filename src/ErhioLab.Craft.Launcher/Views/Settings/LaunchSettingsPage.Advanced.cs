@@ -180,6 +180,16 @@ public partial class LaunchSettingsPage
     private void UpdateLaunchPreviews()
     {
         if (_initializingLaunchOptions) return;
+        string title = GameWindowTitleBox.Text;
+        string template = _placeholderPreviewSource?.Text ?? "";
+        bool show = template.Contains('{');
+        WaitForCommandReveal.IsExpanded = !string.IsNullOrWhiteSpace(PreLaunchCommandBox.Text);
+        PlaceholderPreviewReveal.IsExpanded = show;
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            GameWindowTitlePreview.Text = LocalizationManager.Get("launchSettings.defaultWindowTitle");
+            if (!show) return;
+        }
         LauncherSettings previewSettings = CurrentSettings;
         if (IsVersionMode) previewSettings = previewSettings with
         {
@@ -191,14 +201,8 @@ public partial class LaunchSettingsPage
             ? App.JavaCatalog.Installations.Where(java => string.Equals(java.Path, _versionOptions.JavaPath, StringComparison.OrdinalIgnoreCase)).ToArray()
             : App.JavaCatalog.Installations;
         MinecraftLaunchPlaceholderContext context = LaunchPlaceholderPreview.Create(_placeholderVersion, previewSettings, javaInstallations: javaInstallations);
-        string title = GameWindowTitleBox.Text;
-        GameWindowTitlePreview.Text = string.IsNullOrWhiteSpace(title)
-            ? LocalizationManager.Get("launchSettings.defaultWindowTitle")
-            : string.Format(LocalizationManager.Get("launchSettings.windowTitlePreview"), MinecraftLaunchPlaceholders.Expand(title, context));
-        WaitForCommandReveal.IsExpanded = !string.IsNullOrWhiteSpace(PreLaunchCommandBox.Text);
-        string template = _placeholderPreviewSource?.Text ?? "";
-        bool show = template.Contains('{');
-        PlaceholderPreviewReveal.IsExpanded = show;
+        if (!string.IsNullOrWhiteSpace(title))
+            GameWindowTitlePreview.Text = string.Format(LocalizationManager.Get("launchSettings.windowTitlePreview"), MinecraftLaunchPlaceholders.Expand(title, context));
         if (!show) return;
         string expanded = MinecraftLaunchPlaceholders.Expand(template, context);
         PlaceholderPreviewBox.Text = expanded;

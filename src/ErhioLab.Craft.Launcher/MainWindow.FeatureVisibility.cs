@@ -37,8 +37,16 @@ public partial class MainWindow
     private void ApplyFeatureVisibility()
     {
         var features = App.FeatureVisibility;
-        bool settingsAvailable = ((SectionSidebarView)_routes[ShellSection.Settings].Sidebar).ApplyFeatureVisibility(features);
-        bool moreAvailable = ((SectionSidebarView)_routes[ShellSection.More].Sidebar).ApplyFeatureVisibility(features);
+        bool Available(ShellSection section, LauncherHiddenFeatures parent)
+        {
+            var route = _routes[section];
+            return route.IsValueCreated
+                ? ((SectionSidebarView)route.Value.Sidebar).ApplyFeatureVisibility(features)
+                : features.HasVisibleChild(parent);
+        }
+
+        bool settingsAvailable = Available(ShellSection.Settings, LauncherHiddenFeatures.Settings);
+        bool moreAvailable = Available(ShellSection.More, LauncherHiddenFeatures.More);
         bool downloadVisible = !features.IsHidden(LauncherHiddenFeatures.Download);
         bool versionManagementVisible = !features.IsHidden(LauncherHiddenFeatures.VersionManagement);
 
@@ -47,9 +55,9 @@ public partial class MainWindow
         SettingsNavigation.Visibility = ToVisibility(settingsAvailable && !features.IsHidden(LauncherHiddenFeatures.Settings));
         MoreNavigation.Visibility = ToVisibility(moreAvailable && !features.IsHidden(LauncherHiddenFeatures.More));
         Resources["VersionManagementVisibility"] = ToVisibility(versionManagementVisible);
-        ((LaunchSidebarView)_routes[ShellSection.Launch].Sidebar).ApplyFeatureVisibility(downloadVisible, versionManagementVisible);
+        ((LaunchSidebarView)_routes[ShellSection.Launch].Value.Sidebar).ApplyFeatureVisibility(downloadVisible, versionManagementVisible);
 
-        if (!versionManagementVisible && ReferenceEquals(_activeRoute, _versionSettingsRoute)) CloseVersionSettings();
+        if (!versionManagementVisible && IsEditingVersion) CloseVersionSettings();
         if (_selectedNavigationButton?.Visibility == Visibility.Collapsed) LaunchNavigation.IsChecked = true;
         UpdateShellRouteTitle();
 

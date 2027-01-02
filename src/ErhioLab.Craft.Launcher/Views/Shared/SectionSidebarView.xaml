@@ -57,7 +57,6 @@
                                 Cursor="Hand"
                                 FocusVisualStyle="{x:Null}"
                                 Style="{StaticResource SidebarResetButtonStyle}"
-                                Tag="{Binding Item}"
                                 ToolTip="{Binding ActionToolTip}"
                                 Visibility="Collapsed">
                                 <Path

@@ -44,15 +44,21 @@ public partial class VersionLogsPage
         if (Application.Current is { } app) app.Exit += (_, _) => Deactivate();
     }
 
+    private void Search_Changed(object sender, TextChangedEventArgs e) => ApplySearch();
+
+    private void ApplySearch() =>
+        SearchBox.Filter<VersionLogListItem>(FilesList, EmptyText, (row, query) =>
+            row.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase));
+
     internal void SetVersionDirectory(string versionDirectory)
     {
         string directory = Path.Combine(versionDirectory, "logs");
         if (string.Equals(directory, _directory, StringComparison.OrdinalIgnoreCase)) return;
         Deactivate();
         _directory = directory;
-        DirectoryText.Text = directory;
-        DirectoryText.ToolTip = directory;
+        FolderButton.ToolTip = directory;
         FilesList.ItemsSource = null;
+        SearchBox.Clear();
         EmptyText.SetResourceReference(TextBlock.TextProperty, "I18n.versionLogs.empty");
         EmptyText.Visibility = Visibility.Visible;
         if (IsLoaded && IsVisible) _ = RefreshAsync();
@@ -71,9 +77,11 @@ public partial class VersionLogsPage
             cancellation.Token.ThrowIfCancellationRequested();
             var items = files.Select(file => new VersionLogListItem(file)).ToArray();
             FilesList.ItemsSource = items;
-            FilesList.SelectedItem = items.FirstOrDefault(item => selected is not null && item.File.Path == selected.Path && item.File.EntryIndex == selected.EntryIndex) ?? items.FirstOrDefault();
             EmptyText.SetResourceReference(TextBlock.TextProperty, "I18n.versionLogs.empty");
             EmptyText.Visibility = items.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            ApplySearch();
+            var visible = FilesList.Items.OfType<VersionLogListItem>();
+            FilesList.SelectedItem = visible.FirstOrDefault(item => selected is not null && item.File.Path == selected.Path && item.File.EntryIndex == selected.EntryIndex) ?? visible.FirstOrDefault();
             App.Logger.Information("GameLogs", $"版本日志扫描完成: {directory}, 共 {files.Count} 项.");
             if (notify) LauncherToasts.Success(string.Format(L("versionLogs.refreshed"), files.Count));
         }

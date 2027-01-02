@@ -25,10 +25,10 @@ public partial class MainWindow
         && !AccountManagementPage.IsVisible && !TaskManagerPage.IsVisible && !DialogOverlay.IsVisible;
 
     private bool IsModpackDropPage => IsFileDropSurfaceActive
-        && ((ReferenceEquals(_activeRoute, _versionSelectionRoute) && _versionSelectionPage.IsJavaEdition) || _activeRoute?.Page is LaunchPage);
+        && ((IsSelectingVersion && VersionSelector.IsJavaEdition) || _activeRoute?.Page is LaunchPage);
 
     internal static bool IsVersionFileDropAllowed(Window window) => window is MainWindow main && main.IsFileDropSurfaceActive
-        && ReferenceEquals(main._activeRoute, main._versionSettingsRoute);
+        && main.IsEditingVersion;
 
     private void InitializeModpackImport()
     {
@@ -47,14 +47,13 @@ public partial class MainWindow
             _modpackDrop?.Dispose();
             ModpackInstallTasks.Imported -= ModpackImported;
         };
-        _versionSelectionPage.ImportModpackRequested += () => _ = ImportModpackAsync();
         ModpackInstallTasks.Imported += ModpackImported;
     }
 
     private void ModpackImported(string directory)
     {
         App.Logger.Information("Modpacks", $"整合包导入完成: {directory}.");
-        if (ReferenceEquals(_activeRoute, _versionSelectionRoute)) _ = _versionSelectionPage.ReloadAsync();
+        if (IsSelectingVersion) _ = VersionSelector.ReloadAsync();
     }
 
     private void UpdateModpackDropTarget()

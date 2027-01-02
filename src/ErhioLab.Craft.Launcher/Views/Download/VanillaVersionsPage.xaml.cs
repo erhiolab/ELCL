@@ -9,7 +9,6 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 
 using ErhioLab.Craft.Launcher.Core.Minecraft;
 using ErhioLab.Craft.Launcher.Icons;
@@ -22,7 +21,6 @@ public partial class VanillaVersionsPage
 {
     private static readonly HttpClient HttpClient = CreateHttpClient();
 
-    private readonly Dictionary<FrameworkElement, int> _groupAnimationVersions = [];
     private readonly CancellationTokenSource _pageCancellation = new();
     private MinecraftVersionCatalog? _catalog;
     private bool _manualRefreshing;
@@ -144,7 +142,6 @@ public partial class VanillaVersionsPage
         }
 
         string query = VersionSearchBox.Text.Trim();
-        _groupAnimationVersions.Clear();
         if (query.Length == 0)
         {
             EmptySearchText.Visibility = Visibility.Collapsed;
@@ -176,28 +173,7 @@ public partial class VanillaVersionsPage
         }
 
         bool expanding = header.IsChecked == true;
-        double currentHeight = content.ActualHeight;
-        content.BeginAnimation(HeightProperty, null);
-        content.Height = double.NaN;
-        content.Measure(new Size(Math.Max(content.ActualWidth, 100), double.PositiveInfinity));
-        double targetHeight = expanding ? content.DesiredSize.Height : 0;
-        content.Height = currentHeight;
-
-        int version = _groupAnimationVersions.GetValueOrDefault(content) + 1;
-        _groupAnimationVersions[content] = version;
-        DoubleAnimation animation = new(currentHeight, targetHeight, TimeSpan.FromMilliseconds(280))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-            FillBehavior = FillBehavior.Stop
-        };
-        animation.Completed += (_, _) =>
-        {
-            if (_groupAnimationVersions.GetValueOrDefault(content) == version)
-            {
-                content.Height = expanding ? double.NaN : 0;
-            }
-        };
-        content.BeginAnimation(HeightProperty, animation);
+        Motion.Expand(content, expanding, 280);
     }
 
     private void VersionList_SelectionChanged(object sender, SelectionChangedEventArgs e)

@@ -7,7 +7,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 
 using ErhioLab.Craft.Launcher.Core.Minecraft;
 using ErhioLab.Craft.Launcher.Dialogs;
@@ -30,7 +29,6 @@ public partial class VanillaVersionDetailsPage : IBackNavigation
     private readonly MinecraftLoaderVersionClient _loaderClient = new(HttpClient);
     private readonly CancellationTokenSource _pageCancellation = new();
     private readonly Dictionary<LoaderSection, (ToggleButton Header, FrameworkElement Content)> _sectionControls = [];
-    private readonly Dictionary<FrameworkElement, int> _animationVersions = [];
     private Window? _ownerWindow;
     private bool _started;
     private bool _updatingSelections;
@@ -358,28 +356,7 @@ public partial class VanillaVersionDetailsPage : IBackNavigation
 
     private void AnimateContent(FrameworkElement content, bool expanding)
     {
-        double currentHeight = content.ActualHeight;
-        content.BeginAnimation(HeightProperty, null);
-        content.Height = double.NaN;
-        content.Measure(new Size(Math.Max(content.ActualWidth, 100), double.PositiveInfinity));
-        double targetHeight = expanding ? content.DesiredSize.Height : 0;
-        content.Height = currentHeight;
-
-        int version = _animationVersions.GetValueOrDefault(content) + 1;
-        _animationVersions[content] = version;
-        DoubleAnimation animation = new(currentHeight, targetHeight, TimeSpan.FromMilliseconds(260))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-            FillBehavior = FillBehavior.Stop
-        };
-        animation.Completed += (_, _) =>
-        {
-            if (_animationVersions.GetValueOrDefault(content) == version)
-            {
-                content.Height = expanding ? double.NaN : 0;
-            }
-        };
-        content.BeginAnimation(HeightProperty, animation);
+        Motion.Expand(content, expanding, 260);
     }
 
     private void BackButton_Click(object sender, RoutedEventArgs e) => BackNavigation.TryGoBack(this);

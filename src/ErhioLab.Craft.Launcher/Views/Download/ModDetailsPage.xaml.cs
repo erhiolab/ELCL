@@ -1,6 +1,5 @@
 using System.IO;
 using System.ComponentModel;
-using System.Windows.Media.Animation;
 using System.Net.Http;
 using System.Text.Json;
 using System.Windows;
@@ -353,11 +352,10 @@ public partial class ModDetailsPage : IBackNavigation
     private void TimelineRow_Loaded(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement element || Environment.TickCount64 > _entryUntil) return;
-        element.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)) { FillBehavior = FillBehavior.Stop });
+        Motion.Play(element, OpacityProperty, 0, 1, 160);
         var offset = new TranslateTransform();
         element.RenderTransform = offset;
-        offset.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(200))
-            { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop });
+        Motion.Play(offset, TranslateTransform.YProperty, 8, 0, 200);
     }
 
     private void Dependency_Click(object sender, MouseButtonEventArgs e)
@@ -406,13 +404,25 @@ public partial class ModDetailsPage : IBackNavigation
         ModProject project = _row.Project;
         string archiveName = CommunityArchiveTasks.ArchiveName(file, project.Kind);
         var owner = Window.GetWindow(this);
-        if (project.Kind == ModProjectKind.Modpack)
+        if (project.Kind is ModProjectKind.Modpack or ModProjectKind.Map)
         {
             string gameDirectory = ModpackInstallTasks.CurrentGameDirectory;
-            string folderName = ModpackInstallDialog.GetGameFolderDisplayName(gameDirectory);
-            int? choice = await LauncherDialogs.ChooseAsync(CommunityResourceCatalog.L("modpackChoice"),
-                string.Format(CommunityResourceCatalog.L("modpackChoiceHint"), project.Name, folderName),
-                CommunityResourceCatalog.L("downloadOnly"), CommunityResourceCatalog.L("installModpack"));
+            int? choice;
+            if (project.Kind == ModProjectKind.Map)
+            {
+                choice = _context.VersionDirectory is { } target
+                    ? await LauncherDialogs.ChooseAsync(CommunityResourceCatalog.L("mapChoice"),
+                        string.Format(CommunityResourceCatalog.L("mapConfirm"), project.Name, file.Name, Path.GetFileName(target)),
+                        CommunityResourceCatalog.L("downloadOnly"), CommunityResourceCatalog.L("installMap"))
+                    : 0;
+            }
+            else
+            {
+                string folderName = ModpackInstallDialog.GetGameFolderDisplayName(gameDirectory);
+                choice = await LauncherDialogs.ChooseAsync(CommunityResourceCatalog.L("modpackChoice"),
+                    string.Format(CommunityResourceCatalog.L("modpackChoiceHint"), project.Name, folderName),
+                    CommunityResourceCatalog.L("downloadOnly"), CommunityResourceCatalog.L("installModpack"));
+            }
             if (choice == 0)
             {
                 string extension = Path.GetExtension(archiveName);
@@ -423,6 +433,8 @@ public partial class ModDetailsPage : IBackNavigation
                     throw new InvalidDataException(CommunityResourceCatalog.L("invalidArchive"));
                 CommunityArchiveTasks.Start(project, file, picker.FileName);
             }
+            else if (choice == 1 && project.Kind == ModProjectKind.Map)
+                CommunityArchiveTasks.StartMap(project, file, _context.VersionDirectory!);
             else if (choice == 1)
             {
                 string? name = await ModpackInstallDialog.PromptVersionNameAsync(project.Name, gameDirectory);

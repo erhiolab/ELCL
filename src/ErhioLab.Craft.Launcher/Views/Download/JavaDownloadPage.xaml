@@ -19,30 +19,9 @@
         </Grid.RowDefinitions>
         <controls:LauncherCard
             Margin="0,0,0,14"
-            Header="{DynamicResource I18n.javaDownload.title}">
+            x:Name="JavaCard">
             <StackPanel>
                 <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition
-                            Width="*" />
-                        <ColumnDefinition
-                            Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock
-                        x:Name="DeviceText"
-                        VerticalAlignment="Center"
-                        Foreground="{DynamicResource TextMutedBrush}"
-                        TextWrapping="Wrap" />
-                    <Button
-                        x:Name="RefreshButton"
-                        Grid.Column="1"
-                        Margin="12,0,0,0"
-                        Click="Refresh_Click"
-                        Content="{DynamicResource I18n.javaDownload.refresh}"
-                        Style="{StaticResource CompactActionButtonStyle}" />
-                </Grid>
-                <Grid
-                    Margin="0,16,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition
                             Width="*" />
@@ -91,6 +70,8 @@
                 </Grid>
                 <TextBlock
                     x:Name="SourceStateText"
+                    Text="{DynamicResource I18n.javaDownload.sourceFailed}"
+                    Visibility="Collapsed"
                     Margin="0,10,0,0"
                     Foreground="{DynamicResource TextMutedBrush}"
                     TextWrapping="Wrap" />

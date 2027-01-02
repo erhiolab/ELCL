@@ -11,25 +11,6 @@
     IsHitTestVisibleChanged="DropTarget_Changed"
     Loaded="Page_Loaded"
     Unloaded="Page_Unloaded">
-    <UserControl.Resources>
-        <Style
-            x:Key="ShaderConfigActionStyle"
-            TargetType="controls:IconButton"
-            BasedOn="{StaticResource VersionListActionButtonStyle}">
-            <Setter
-                Property="Visibility"
-                Value="Collapsed" />
-            <Style.Triggers>
-                <DataTrigger
-                    Binding="{Binding IsShaderPack}"
-                    Value="True">
-                    <Setter
-                        Property="Visibility"
-                        Value="Visible" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-    </UserControl.Resources>
     <Grid
         x:Name="ContentRoot"
         Margin="{StaticResource FormPageContentMargin}">
@@ -41,67 +22,70 @@
             <RowDefinition
                 Height="Auto" />
         </Grid.RowDefinitions>
-        <controls:LauncherCard
-            x:Name="HeaderCard"
+        <StackPanel
             Margin="0,0,0,14">
-            <StackPanel>
-                <Button
-                    x:Name="WorldBackButton"
-                    Margin="0,0,0,12"
-                    HorizontalAlignment="Left"
-                    Style="{StaticResource CompactActionButtonStyle}"
-                    Click="WorldBack_Click"
-                    Visibility="Collapsed">
-                    <StackPanel
-                        Orientation="Horizontal">
-                        <Path
-                            Width="13"
-                            Height="13"
-                            Margin="0,0,7,0"
-                            Data="{x:Static icons:LauncherIcons.Back}"
-                            Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                            StrokeThickness="1.5"
-                            Stretch="Uniform" />
-                        <TextBlock
-                            Text="{DynamicResource I18n.worlds.back}" />
-                    </StackPanel>
-                </Button>
-                <TextBlock
-                    x:Name="PageHint"
-                    Foreground="{DynamicResource TextMutedBrush}"
-                    TextWrapping="Wrap"
-                    Margin="0,0,0,12" />
-                <WrapPanel>
+            <controls:VersionSearchBox
+                x:Name="SearchBox"
+                ToolTip="{DynamicResource I18n.localPacks.search}"
+                TextChanged="Search_Changed" />
+            <Border
+                Style="{StaticResource VersionActionsCardStyle}">
+                <StackPanel>
                     <Button
-                        x:Name="BrowseButton"
+                        x:Name="WorldBackButton"
+                        Margin="0,0,0,12"
+                        HorizontalAlignment="Left"
                         Style="{StaticResource CompactActionButtonStyle}"
-                        Click="Browse_Click"
-                        Margin="0,0,8,8" />
-                    <Button
-                        x:Name="ImportButton"
-                        Content="{DynamicResource I18n.mods.installFromFile}"
-                        Style="{StaticResource CompactActionButtonStyle}"
-                        Click="Import_Click"
-                        Margin="0,0,8,8" />
-                    <Button
-                        Content="{DynamicResource I18n.localPacks.openFolder}"
-                        Style="{StaticResource CompactActionButtonStyle}"
-                        Click="Folder_Click"
-                        Margin="0,0,8,8" />
-                    <Button
-                        x:Name="SelectAllButton"
-                        Content="{DynamicResource I18n.mods.selectAll}"
-                        Style="{StaticResource CompactActionButtonStyle}"
-                        Click="SelectAll_Click"
-                        Margin="0,0,0,8" />
-                </WrapPanel>
-                <TextBox
-                    x:Name="SearchBox"
-                    Style="{StaticResource FormTextBoxStyle}"
-                    ToolTip="{DynamicResource I18n.localPacks.search}"
-                    TextChanged="Search_Changed" />
-            </StackPanel>
-        </controls:LauncherCard>
+                        Click="WorldBack_Click"
+                        Visibility="Collapsed">
+                        <StackPanel
+                            Orientation="Horizontal">
+                            <Path
+                                Width="13"
+                                Height="13"
+                                Margin="0,0,7,0"
+                                Data="{x:Static icons:LauncherIcons.Back}"
+                                Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                StrokeThickness="1.5"
+                                Stretch="Uniform" />
+                            <TextBlock
+                                Text="{DynamicResource I18n.worlds.back}" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock
+                        x:Name="WorldTitle"
+                        Visibility="Collapsed"
+                        TextWrapping="Wrap"
+                        Margin="0,0,0,10"
+                        Foreground="{DynamicResource TextBrush}" />
+                    <WrapPanel
+                        Margin="0,0,0,-8">
+                        <Button
+                            x:Name="BrowseButton"
+                            Style="{StaticResource CompactActionButtonStyle}"
+                            Click="Browse_Click"
+                            Margin="0,0,8,8" />
+                        <Button
+                            x:Name="ImportButton"
+                            Content="{DynamicResource I18n.mods.installFromFile}"
+                            Style="{StaticResource CompactActionButtonStyle}"
+                            Click="Import_Click"
+                            Margin="0,0,8,8" />
+                        <Button
+                            Content="{DynamicResource I18n.localPacks.openFolder}"
+                            Style="{StaticResource CompactActionButtonStyle}"
+                            Click="Folder_Click"
+                            Margin="0,0,8,8" />
+                        <Button
+                            x:Name="SelectAllButton"
+                            Content="{DynamicResource I18n.mods.selectAll}"
+                            Style="{StaticResource CompactActionButtonStyle}"
+                            Click="SelectAll_Click"
+                            Margin="0,0,0,8" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
         <Border
             x:Name="ListCard"
             Grid.Row="1"
@@ -122,7 +106,35 @@
                 </Style>
             </Border.Style>
             <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition
+                        Height="Auto" />
+                    <RowDefinition
+                        Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel
+                    x:Name="UpdateTabs"
+                    Orientation="Horizontal"
+                    Margin="0,0,0,10">
+                    <RadioButton
+                        x:Name="AllPacks"
+                        IsChecked="True"
+                        Padding="12,5"
+                        Style="{StaticResource GalleryTabStyle}"
+                        Click="UpdateTab_Click" />
+                    <RadioButton
+                        x:Name="UpdatesOnly"
+                        Padding="12,5"
+                        Visibility="Collapsed"
+                        Style="{StaticResource GalleryTabStyle}"
+                        Click="UpdateTab_Click" />
+                    <TextBlock
+                        x:Name="UpdateProgress"
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource TextMutedBrush}" />
+                </StackPanel>
                 <ListBox
+                    Grid.Row="1"
                     x:Name="PackList"
                     Style="{StaticResource PixelScrollingListStyle}"
                     SelectionMode="Extended"
@@ -194,10 +206,31 @@
                                     VerticalAlignment="Center"
                                     Margin="0,0,12,0"
                                     ToolTip="{Binding FileName}">
-                                    <TextBlock
-                                        Text="{Binding Name}"
-                                        FontWeight="SemiBold"
-                                        TextTrimming="CharacterEllipsis" />
+                                    <Grid
+                                        HorizontalAlignment="Left">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition
+                                                Width="*" />
+                                            <ColumnDefinition
+                                                Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            Text="{Binding Name}"
+                                            FontWeight="SemiBold"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <Path
+                                            Grid.Column="1"
+                                            Width="13"
+                                            Height="13"
+                                            Margin="5,0,0,0"
+                                            VerticalAlignment="Center"
+                                            Data="{x:Static icons:LauncherIcons.ArrowUp}"
+                                            Stretch="Uniform"
+                                            Stroke="{DynamicResource AccentBrush}"
+                                            StrokeThickness="1.6"
+                                            Visibility="{Binding UpdateVisibility}"
+                                            ToolTip="{Binding UpdateDescription}" />
+                                    </Grid>
                                     <controls:MinecraftDescriptionTextBlock
                                         Spans="{Binding Description}"
                                         Foreground="{DynamicResource TextMutedBrush}"
@@ -215,6 +248,14 @@
                                     Orientation="Horizontal"
                                     VerticalAlignment="Center"
                                     Style="{StaticResource VersionListActionsStyle}">
+                                    <controls:IconButton
+                                        Style="{StaticResource VersionListActionButtonStyle}"
+                                        Visibility="{Binding UpdateVisibility}"
+                                        Icon="{x:Static icons:LauncherIcons.ArrowUp}"
+                                        AutomationProperties.Name="{DynamicResource I18n.mods.update}"
+                                        ToolTip="{Binding UpdateDescription}"
+                                        Tag="{Binding}"
+                                        Click="UpdatePack_Click" />
                                     <controls:IconButton
                                         Style="{StaticResource VersionListActionButtonStyle}"
                                         Icon="{x:Static icons:LauncherIcons.Info}"
@@ -260,6 +301,7 @@
                 </ListBox>
                 <TextBlock
                     x:Name="EmptyText"
+                    Grid.Row="1"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     TextAlignment="Center"

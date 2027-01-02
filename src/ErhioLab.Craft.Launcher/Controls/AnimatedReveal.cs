@@ -42,23 +42,19 @@ public sealed class AnimatedReveal : Decorator
         reveal.SetValue(ProgressProperty, expanded ? 1d : 0d);
         reveal.IsHitTestVisible = expanded;
         KeyboardNavigation.SetTabNavigation(reveal, expanded ? KeyboardNavigationMode.Continue : KeyboardNavigationMode.None);
-        if (!reveal.IsLoaded)
+        if (!Motion.Enabled || !reveal.IsLoaded)
         {
             reveal.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
             return;
         }
 
         reveal.Visibility = Visibility.Visible;
-        DoubleAnimation animation = new(from, expanded ? 1 : 0, TimeSpan.FromMilliseconds(240))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-            FillBehavior = FillBehavior.Stop
-        };
+        DoubleAnimation animation = Motion.Transition(from, expanded ? 1 : 0, 240);
         animation.Completed += (_, _) =>
         {
             if (version == reveal._animationVersion && !expanded) reveal.Visibility = Visibility.Collapsed;
         };
-        reveal.BeginAnimation(ProgressProperty, animation);
+        Motion.Start(reveal, ProgressProperty, animation);
     }
 
     protected override Size MeasureOverride(Size constraint)

@@ -121,8 +121,6 @@ internal sealed class LauncherTaskContext(LauncherTask task, LauncherTaskStage s
         foreach (var next in stages) task.Stages.Add(next);
         task.RefreshProgress();
     }
-    private long _previousBytes;
-    private long _previousTicks = Environment.TickCount64;
     private long _plannedTotalBytes;
     private long _alreadyCompleteBytes;
     internal CancellationToken CancellationToken => task.Cancellation.Token;
@@ -160,12 +158,28 @@ internal sealed class LauncherTaskContext(LauncherTask task, LauncherTaskStage s
 
     internal async Task DownloadAsync(DownloadTaskRequest request, DownloadOptions options)
     {
-        Progress<DownloadProgress> progress = new(UpdateDownloadProgress);
-        DownloadTaskHandle handle = App.Downloads.Enqueue(request, options, progress, task.Cancellation.Token);
-        await handle.Completion;
+        // 同一阶段可能分批下载, 忽略上一批已经排入 UI 队列的回调.
+        bool active = true;
+        long previousBytes = 0;
+        long previousTicks = Environment.TickCount64;
+        Progress<DownloadProgress> progress = new(value =>
+        {
+            if (active) UpdateDownloadProgress(value, ref previousBytes, ref previousTicks);
+        });
+        try
+        {
+            DownloadTaskHandle handle = App.Downloads.Enqueue(request, options, progress, task.Cancellation.Token);
+            await handle.Completion;
+        }
+        finally
+        {
+            active = false;
+            task.SpeedBytesPerSecond = 0;
+            task.RemainingFiles = 0;
+        }
     }
 
-    private void UpdateDownloadProgress(DownloadProgress progress)
+    private void UpdateDownloadProgress(DownloadProgress progress, ref long previousBytes, ref long previousTicks)
     {
         if (task.Status != LauncherTaskStatus.Running || stage.Status != LauncherTaskStatus.Running)
         {
@@ -185,12 +199,13 @@ internal sealed class LauncherTaskContext(LauncherTask task, LauncherTaskStage s
         }
 
         long now = Environment.TickCount64;
-        long elapsed = now - _previousTicks;
-        if (elapsed >= 500)
+        long elapsed = now - previousTicks;
+        if (task.RemainingFiles == 0) task.SpeedBytesPerSecond = 0;
+        else if (elapsed >= 500)
         {
-            task.SpeedBytesPerSecond = Math.Max(0, (progress.BytesReceived - _previousBytes) * 1000 / elapsed);
-            _previousBytes = progress.BytesReceived;
-            _previousTicks = now;
+            task.SpeedBytesPerSecond = Math.Max(0, (progress.BytesReceived - previousBytes) * 1000 / elapsed);
+            previousBytes = progress.BytesReceived;
+            previousTicks = now;
         }
     }
 }

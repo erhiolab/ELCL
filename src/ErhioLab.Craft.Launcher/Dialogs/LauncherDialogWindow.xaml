@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:ErhioLab.Craft.Launcher.Dialogs"
     Icon="../Assets/Brand/ELCL.ico"
-    Width="500"
+    Width="600"
     Height="270"
     AllowsTransparency="True"
     Background="Transparent"

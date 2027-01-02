@@ -18,16 +18,8 @@ public partial class DebugSettingsPage
 
     private static string DebugText(string key) => LocalizationManager.Get("debug." + key);
 
-    private void PreviewAction_Click(object sender, RoutedEventArgs e) => LauncherToasts.Information(DebugText("previewActionFeedback"));
-
-    private void ResetPreview_Click(object sender, RoutedEventArgs e)
-    {
-        PreviewEnabled.IsChecked = true;
-        PreviewText.Clear();
-        PreviewSelector.SelectedIndex = 0;
-        PreviewProgressSlider.Value = 40;
-        PreviewIndeterminate.IsChecked = false;
-    }
+    internal event Action? PreviewRequested;
+    private void OpenPreview_Click(object sender, RoutedEventArgs e) => PreviewRequested?.Invoke();
 
     private void InterfaceTools_Loaded(object sender, RoutedEventArgs e)
     {

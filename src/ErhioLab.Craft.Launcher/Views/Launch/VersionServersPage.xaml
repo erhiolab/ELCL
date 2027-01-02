@@ -18,77 +18,76 @@
             <RowDefinition
                 Height="Auto" />
         </Grid.RowDefinitions>
-        <controls:LauncherCard
-            Margin="0,0,0,14"
-            Header="{DynamicResource I18n.servers.title}">
-            <StackPanel>
-                <WrapPanel>
+        <StackPanel
+            Margin="0,0,0,14">
+            <controls:VersionSearchBox
+                x:Name="SearchBox"
+                ToolTip="{DynamicResource I18n.servers.search}"
+                TextChanged="Search_Changed" />
+            <Border
+                Style="{StaticResource VersionActionsCardStyle}">
+                <StackPanel>
                     <Button
-                        Margin="0,0,8,0"
+                        HorizontalAlignment="Left"
                         Click="OpenAdd_Click"
                         Content="{DynamicResource I18n.servers.add}"
                         Style="{StaticResource CompactActionButtonStyle}" />
-                    <Button
-                        x:Name="RefreshAllButton"
-                        Click="RefreshAll_Click"
-                        Content="{DynamicResource I18n.servers.refreshAll}"
-                        Style="{StaticResource CompactActionButtonStyle}" />
-                </WrapPanel>
-                <controls:AnimatedReveal
-                    x:Name="AddForm">
-                    <StackPanel>
-                        <Grid
-                            Style="{StaticResource FormFollowingSettingRowStyle}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition
-                                    Width="155" />
-                                <ColumnDefinition
-                                    Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock
-                                VerticalAlignment="Center"
-                                Text="{DynamicResource I18n.servers.name}" />
-                            <TextBox
-                                x:Name="NameBox"
-                                Grid.Column="1"
-                                MaxLength="128"
-                                Style="{StaticResource FormTextBoxStyle}" />
-                        </Grid>
-                        <Grid
-                            Style="{StaticResource FormFollowingSettingRowStyle}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition
-                                    Width="155" />
-                                <ColumnDefinition
-                                    Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock
-                                VerticalAlignment="Center"
-                                Text="{DynamicResource I18n.servers.address}" />
-                            <TextBox
-                                x:Name="AddressBox"
-                                Grid.Column="1"
-                                MaxLength="320"
-                                Style="{StaticResource FormTextBoxStyle}"
-                                ToolTip="{DynamicResource I18n.servers.addressHint}" />
-                        </Grid>
-                        <WrapPanel
-                            HorizontalAlignment="Right"
-                            Margin="{StaticResource FormSectionSpacing}">
-                            <Button
-                                Margin="0,0,8,0"
-                                Click="CancelAdd_Click"
-                                Content="{DynamicResource I18n.common.cancel}"
-                                Style="{StaticResource CompactActionButtonStyle}" />
-                            <Button
-                                Click="SaveAdd_Click"
-                                Content="{DynamicResource I18n.servers.add}"
-                                Style="{StaticResource CompactActionButtonStyle}" />
-                        </WrapPanel>
-                    </StackPanel>
-                </controls:AnimatedReveal>
-            </StackPanel>
-        </controls:LauncherCard>
+                    <controls:AnimatedReveal
+                        x:Name="AddForm">
+                        <StackPanel>
+                            <Grid
+                                Style="{StaticResource FormFollowingSettingRowStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="155" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Text="{DynamicResource I18n.servers.name}" />
+                                <TextBox
+                                    x:Name="NameBox"
+                                    Grid.Column="1"
+                                    MaxLength="128"
+                                    Style="{StaticResource FormTextBoxStyle}" />
+                            </Grid>
+                            <Grid
+                                Style="{StaticResource FormFollowingSettingRowStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="155" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Text="{DynamicResource I18n.servers.address}" />
+                                <TextBox
+                                    x:Name="AddressBox"
+                                    Grid.Column="1"
+                                    MaxLength="320"
+                                    Style="{StaticResource FormTextBoxStyle}"
+                                    ToolTip="{DynamicResource I18n.servers.addressHint}" />
+                            </Grid>
+                            <WrapPanel
+                                HorizontalAlignment="Right"
+                                Margin="{StaticResource FormSectionSpacing}">
+                                <Button
+                                    Margin="0,0,8,0"
+                                    Click="CancelAdd_Click"
+                                    Content="{DynamicResource I18n.common.cancel}"
+                                    Style="{StaticResource CompactActionButtonStyle}" />
+                                <Button
+                                    Click="SaveAdd_Click"
+                                    Content="{DynamicResource I18n.servers.add}"
+                                    Style="{StaticResource CompactActionButtonStyle}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </controls:AnimatedReveal>
+                </StackPanel>
+            </Border>
+        </StackPanel>
         <Border
             Grid.Row="1"
             Padding="12"

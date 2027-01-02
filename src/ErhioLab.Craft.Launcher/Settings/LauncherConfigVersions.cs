@@ -31,29 +31,28 @@ internal static class LauncherConfigVersions
             [(LauncherDataKind.Settings, 1)] = document => document[nameof(LauncherSettings.IsBedrockSelected)] = false,
             [(LauncherDataKind.Settings, 2)] = AddBedrockUpdateOptions,
             [(LauncherDataKind.Settings, 3)] = AddModDownloadOptions,
-            [(LauncherDataKind.SettingsBackup, 1)] = document =>
-            {
-                if (document[nameof(LauncherSettingsBackup.Settings)] is not JsonObject settings)
-                    throw new JsonException(LocalizationManager.Get("settings.backupInvalidObject"));
-                AddBedrockUpdateOptions(settings);
-            },
-            [(LauncherDataKind.SettingsBackup, 2)] = document =>
-            {
-                if (document[nameof(LauncherSettingsBackup.Settings)] is not JsonObject settings)
-                    throw new JsonException(LocalizationManager.Get("settings.backupInvalidObject"));
-                AddModDownloadOptions(settings);
-            }
+            [(LauncherDataKind.Settings, 4)] = AddAnimationDuration,
+            [(LauncherDataKind.SettingsBackup, 1)] = document => AddBedrockUpdateOptions(BackupSettings(document)),
+            [(LauncherDataKind.SettingsBackup, 2)] = document => AddModDownloadOptions(BackupSettings(document)),
+            [(LauncherDataKind.SettingsBackup, 3)] = document => AddAnimationDuration(BackupSettings(document))
         }.ToFrozenDictionary();
 
     private static (string Name, int Version, bool AllowUnversioned) Describe(LauncherDataKind kind) => kind switch
     {
-        LauncherDataKind.Settings => ("elcl-settings", 4, false),
+        LauncherDataKind.Settings => ("elcl-settings", 5, false),
         LauncherDataKind.Background => ("elcl-background", 1, true),
         LauncherDataKind.Accounts => ("elcl-accounts", 1, true),
-        LauncherDataKind.SettingsBackup => ("elcl-settings-backup", 3, false),
+        LauncherDataKind.SettingsBackup => ("elcl-settings-backup", 4, false),
         LauncherDataKind.AccountsBackup => ("elcl-accounts-backup", 1, false),
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
+
+    private static JsonObject BackupSettings(JsonObject document) =>
+        document[nameof(LauncherSettingsBackup.Settings)] as JsonObject
+        ?? throw new JsonException(LocalizationManager.Get("settings.backupInvalidObject"));
+
+    private static void AddAnimationDuration(JsonObject settings) =>
+        settings[nameof(LauncherSettings.AnimationDurationMs)] = LauncherSettings.DefaultAnimationDurationMs;
 
     private static void AddBedrockUpdateOptions(JsonObject settings)
     {

@@ -17,7 +17,7 @@
 | `ELCL/cache/version-json/`、`ELCL/cache/version_catalog.json` | Java 版的单版本清单和下载列表，可离线读取。 |
 | `ELCL/cache/bedrock-catalog/` | 基岩版的下载列表，按 GDK／UWP 和设备架构分别缓存。 |
 | `ELCL/cache/runtime/` | 按原生库内容和 Java 架构复用的原生库，以及按内容复用的兼容补丁。 |
-| `ELCL/cache/work/` | 安装、整合包及压缩日志查看的临时工作目录。正常结束后清理。 |
+| `ELCL/cache/work/` | 安装、整合包、地图导入及压缩日志查看的临时工作目录。地图 ZIP 暂存于 `map-download/`，完成、失败或取消后清理，异常退出的遗留文件由过期扫描回收。 |
 | `ELCL/logs/Log1.txt` 至 `Log5.txt` | `Log1.txt` 是本次启动器日志，`Log2.txt` 至 `Log5.txt` 是历史日志。按 **F12** 显示默认隐藏的 **设置 → 调试** 后可查看。 |
 | `ELCL/logs/game/` | 每次游戏进程的独立输出日志。 |
 | `ELCL/running-games/` | Java 版游戏的运行记录，包括进程 ID、启动时间、Java 路径、游戏名称和版本目录。记录由 Windows 当前用户保护，不含账户令牌。游戏退出后由运行中的 ELCL 清理，启动器已关闭时在下次打开后清理。 |
@@ -56,6 +56,7 @@ Java 列表只从 `java.json` 读取；文件不存在时新建空列表并尝�
 | --- | --- |
 | `versions/<名称>/<名称>.json`、同名 `.jar` | 已安装版本的启动元数据与客户端。 |
 | `versions/<名称>/ELCL/settings.json` | 版本描述及独立启动设置，未覆盖的项目跟随全局。 |
+| `versions/<名称>/ELCL/modpack-source.json` | 在线整合包的来源和已装文件标识，用于判断是否有新版本。 |
 | `versions/<名称>/ELCL/export-runtime/` | 导出脚本使用的本地库和补丁。 |
 | `versions/<名称>/saves`、`mods`、`config` 等 | 隔离后的游戏数据。 |
 | `libraries/`、`assets/` | 各版本共享的支持库与游戏资源。 |

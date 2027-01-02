@@ -26,6 +26,7 @@ public partial class VersionServersPage : IBackNavigation
     private LocalMinecraftVersion? _version;
     private CancellationTokenSource? _scope;
     private bool _saving;
+    private bool _refreshing;
 
     internal event Func<MinecraftServerAddress, Task>? JoinRequested;
 
@@ -39,12 +40,20 @@ public partial class VersionServersPage : IBackNavigation
         SelectionBar.DeselectRequested += () => ServerList.SelectedItem = null;
     }
 
+    private void Search_Changed(object sender, TextChangedEventArgs e) => ApplySearch();
+
+    private void ApplySearch() =>
+        SearchBox.Filter<ServerRow>(ServerList, ListStatus, (row, query) =>
+            row.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)
+            || row.Server.Address.Contains(query, StringComparison.CurrentCultureIgnoreCase));
+
     internal void SetVersion(LocalMinecraftVersion version)
     {
         StopQueries();
         CloseAdd();
         _version = version;
         ServerList.ItemsSource = null;
+        SearchBox.Clear();
         if (IsLoaded) _ = RefreshAsync(null);
     }
 
@@ -63,19 +72,17 @@ public partial class VersionServersPage : IBackNavigation
         _scope = null;
     }
 
-    private async void RefreshAll_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
-
     internal async Task RefreshAsync()
     {
-        if (!IsLoaded || !RefreshAllButton.IsEnabled) return;
-        RefreshAllButton.IsEnabled = false;
+        if (!IsLoaded || _refreshing) return;
+        _refreshing = true;
         try
         {
             await RefreshAsync((ServerList.SelectedItem as ServerRow)?.Server.Index, notify: true);
         }
         finally
         {
-            RefreshAllButton.IsEnabled = true;
+            _refreshing = false;
         }
     }
 
@@ -94,9 +101,10 @@ public partial class VersionServersPage : IBackNavigation
             rows = await Task.Run(() => ReadRowsAsync(version.FolderPath, token), token);
             token.ThrowIfCancellationRequested();
             ServerList.ItemsSource = rows;
-            ServerList.SelectedItem = rows.FirstOrDefault(row => row.Server.Index == selectIndex);
+            ApplySearch();
+            ServerList.SelectedItem = ServerList.Items.OfType<ServerRow>().FirstOrDefault(row => row.Server.Index == selectIndex);
             if (ServerList.SelectedItem is { } selected) ServerList.ScrollIntoView(selected);
-            SetStatus(rows.Length == 0 ? "empty" : null);
+            if (rows.Length == 0) SetStatus("empty");
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {

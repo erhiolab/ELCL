@@ -6,38 +6,6 @@
     xmlns:settings="clr-namespace:ErhioLab.Craft.Launcher.Settings"
     Loaded="Card_Loaded"
     Unloaded="Card_Unloaded">
-    <UserControl.Resources>
-        <Style
-            x:Key="VisibilityOptionStyle"
-            BasedOn="{StaticResource FormCheckBoxStyle}"
-            TargetType="CheckBox">
-            <Setter
-                Property="MinWidth"
-                Value="120" />
-            <Setter
-                Property="MinHeight"
-                Value="32" />
-            <Setter
-                Property="Margin"
-                Value="0,0,12,0" />
-            <EventSetter
-                Event="Click"
-                Handler="Option_Click" />
-        </Style>
-        <Style
-            x:Key="VisibilityGroupLabelStyle"
-            TargetType="TextBlock">
-            <Setter
-                Property="Margin"
-                Value="0,7,0,0" />
-            <Setter
-                Property="VerticalAlignment"
-                Value="Top" />
-            <Setter
-                Property="TextWrapping"
-                Value="Wrap" />
-        </Style>
-    </UserControl.Resources>
     <controls:LauncherCard
         x:Name="Card"
         Header="{DynamicResource I18n.featureVisibility.title}">
@@ -48,6 +16,7 @@
                 Text="{DynamicResource I18n.featureVisibility.hint}"
                 TextWrapping="Wrap" />
             <Grid
+                ToolTip="{DynamicResource I18n.multi.hidden}"
                 Style="{StaticResource FormFollowingSettingRowStyle}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition
@@ -58,27 +27,27 @@
                 <TextBlock
                     Style="{StaticResource VisibilityGroupLabelStyle}"
                     Text="{DynamicResource I18n.featureVisibility.mainPages}" />
-                <WrapPanel
+                <controls:MultiSelectBox
+                    SelectionChanged="Option_Click"
                     Grid.Column="1">
-                    <CheckBox
-                        Content="{DynamicResource I18n.mainWindow.online}"
-                        Style="{StaticResource VisibilityOptionStyle}"
-                        Tag="{x:Static settings:LauncherHiddenFeatures.Online}" />
-                    <CheckBox
-                        Content="{DynamicResource I18n.mainWindow.download}"
-                        Style="{StaticResource VisibilityOptionStyle}"
-                        Tag="{x:Static settings:LauncherHiddenFeatures.Download}" />
-                    <CheckBox
-                        Content="{DynamicResource I18n.mainWindow.settings}"
-                        Style="{StaticResource VisibilityOptionStyle}"
-                        Tag="{x:Static settings:LauncherHiddenFeatures.Settings}" />
-                    <CheckBox
-                        Content="{DynamicResource I18n.mainWindow.more}"
-                        Style="{StaticResource VisibilityOptionStyle}"
-                        Tag="{x:Static settings:LauncherHiddenFeatures.More}" />
-                </WrapPanel>
+                    <controls:MultiSelectBox.Options>
+                        <CheckBox
+                            Content="{DynamicResource I18n.mainWindow.online}"
+                            Tag="{x:Static settings:LauncherHiddenFeatures.Online}" />
+                        <CheckBox
+                            Content="{DynamicResource I18n.mainWindow.download}"
+                            Tag="{x:Static settings:LauncherHiddenFeatures.Download}" />
+                        <CheckBox
+                            Content="{DynamicResource I18n.mainWindow.settings}"
+                            Tag="{x:Static settings:LauncherHiddenFeatures.Settings}" />
+                        <CheckBox
+                            Content="{DynamicResource I18n.mainWindow.more}"
+                            Tag="{x:Static settings:LauncherHiddenFeatures.More}" />
+                    </controls:MultiSelectBox.Options>
+                </controls:MultiSelectBox>
             </Grid>
             <Grid
+                ToolTip="{DynamicResource I18n.multi.children}"
                 Style="{StaticResource FormFollowingSettingRowStyle}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition
@@ -89,35 +58,33 @@
                 <TextBlock
                     Style="{StaticResource VisibilityGroupLabelStyle}"
                     Text="{DynamicResource I18n.featureVisibility.settingsPages}" />
-                <WrapPanel
+                <controls:MultiSelectBox
+                    SelectionChanged="Option_Click"
                     Grid.Column="1">
-                    <CheckBox
-                        Content="{DynamicResource I18n.sidebar.launch}"
-                        Style="{StaticResource VisibilityOptionStyle}"
-                        Tag="{x:Static settings:LauncherHiddenFeatures.LaunchSettings}" />
-                    <CheckBox
-                        Content="{DynamicResource I18n.sidebar.download}"
-                        Style="{StaticResource VisibilityOptionStyle}"
-                        Tag="{x:Static settings:LauncherHiddenFeatures.DownloadSettings}" />
-                    <CheckBox
-                        Content="{DynamicResource I18n.sidebar.personalization}"
-                        Style="{StaticResource VisibilityOptionStyle}"
-                        Tag="{x:Static settings:LauncherHiddenFeatures.Personalization}" />
-                    <CheckBox
-                        Content="{DynamicResource I18n.sidebar.launcher}"
-                        Style="{StaticResource VisibilityOptionStyle}"
-                        Tag="{x:Static settings:LauncherHiddenFeatures.LauncherSettings}" />
-                    <CheckBox
-                        Content="{DynamicResource I18n.sidebar.other}"
-                        Style="{StaticResource VisibilityOptionStyle}"
-                        Tag="{x:Static settings:LauncherHiddenFeatures.OtherSettings}" />
-                    <CheckBox
-                        Content="{DynamicResource I18n.sidebar.debug}"
-                        Style="{StaticResource VisibilityOptionStyle}"
-                        Tag="{x:Static settings:LauncherHiddenFeatures.Debug}" />
-                </WrapPanel>
+                    <controls:MultiSelectBox.Options>
+                        <CheckBox
+                            Content="{DynamicResource I18n.sidebar.launch}"
+                            Tag="{x:Static settings:LauncherHiddenFeatures.LaunchSettings}" />
+                        <CheckBox
+                            Content="{DynamicResource I18n.sidebar.download}"
+                            Tag="{x:Static settings:LauncherHiddenFeatures.DownloadSettings}" />
+                        <CheckBox
+                            Content="{DynamicResource I18n.sidebar.personalization}"
+                            Tag="{x:Static settings:LauncherHiddenFeatures.Personalization}" />
+                        <CheckBox
+                            Content="{DynamicResource I18n.sidebar.launcher}"
+                            Tag="{x:Static settings:LauncherHiddenFeatures.LauncherSettings}" />
+                        <CheckBox
+                            Content="{DynamicResource I18n.sidebar.other}"
+                            Tag="{x:Static settings:LauncherHiddenFeatures.OtherSettings}" />
+                        <CheckBox
+                            Content="{DynamicResource I18n.sidebar.debug}"
+                            Tag="{x:Static settings:LauncherHiddenFeatures.Debug}" />
+                    </controls:MultiSelectBox.Options>
+                </controls:MultiSelectBox>
             </Grid>
             <Grid
+                ToolTip="{DynamicResource I18n.multi.children}"
                 Style="{StaticResource FormFollowingSettingRowStyle}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition
@@ -128,23 +95,24 @@
                 <TextBlock
                     Style="{StaticResource VisibilityGroupLabelStyle}"
                     Text="{DynamicResource I18n.featureVisibility.morePages}" />
-                <WrapPanel
+                <controls:MultiSelectBox
+                    SelectionChanged="Option_Click"
                     Grid.Column="1">
-                    <CheckBox
-                        Content="{DynamicResource I18n.sidebar.about}"
-                        Style="{StaticResource VisibilityOptionStyle}"
-                        Tag="{x:Static settings:LauncherHiddenFeatures.About}" />
-                    <CheckBox
-                        Content="{DynamicResource I18n.sidebar.toolbox}"
-                        Style="{StaticResource VisibilityOptionStyle}"
-                        Tag="{x:Static settings:LauncherHiddenFeatures.Toolbox}" />
-                    <CheckBox
-                        Content="{DynamicResource I18n.sidebar.performance}"
-                        Style="{StaticResource VisibilityOptionStyle}"
-                        Tag="{x:Static settings:LauncherHiddenFeatures.Performance}" />
-                </WrapPanel>
+                    <controls:MultiSelectBox.Options>
+                        <CheckBox
+                            Content="{DynamicResource I18n.sidebar.about}"
+                            Tag="{x:Static settings:LauncherHiddenFeatures.About}" />
+                        <CheckBox
+                            Content="{DynamicResource I18n.sidebar.toolbox}"
+                            Tag="{x:Static settings:LauncherHiddenFeatures.Toolbox}" />
+                        <CheckBox
+                            Content="{DynamicResource I18n.sidebar.performance}"
+                            Tag="{x:Static settings:LauncherHiddenFeatures.Performance}" />
+                    </controls:MultiSelectBox.Options>
+                </controls:MultiSelectBox>
             </Grid>
             <Grid
+                ToolTip="{DynamicResource I18n.multi.hidden}"
                 Style="{StaticResource FormFollowingSettingRowStyle}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition
@@ -155,17 +123,18 @@
                 <TextBlock
                     Style="{StaticResource VisibilityGroupLabelStyle}"
                     Text="{DynamicResource I18n.featureVisibility.features}" />
-                <WrapPanel
+                <controls:MultiSelectBox
+                    SelectionChanged="Option_Click"
                     Grid.Column="1">
-                    <CheckBox
-                        Content="{DynamicResource I18n.featureVisibility.versionManagement}"
-                        Style="{StaticResource VisibilityOptionStyle}"
-                        Tag="{x:Static settings:LauncherHiddenFeatures.VersionManagement}" />
-                    <CheckBox
-                        Content="{DynamicResource I18n.featureVisibility.title}"
-                        Style="{StaticResource VisibilityOptionStyle}"
-                        Tag="{x:Static settings:LauncherHiddenFeatures.FeatureVisibility}" />
-                </WrapPanel>
+                    <controls:MultiSelectBox.Options>
+                        <CheckBox
+                            Content="{DynamicResource I18n.featureVisibility.versionManagement}"
+                            Tag="{x:Static settings:LauncherHiddenFeatures.VersionManagement}" />
+                        <CheckBox
+                            Content="{DynamicResource I18n.featureVisibility.title}"
+                            Tag="{x:Static settings:LauncherHiddenFeatures.FeatureVisibility}" />
+                    </controls:MultiSelectBox.Options>
+                </controls:MultiSelectBox>
             </Grid>
         </StackPanel>
     </controls:LauncherCard>

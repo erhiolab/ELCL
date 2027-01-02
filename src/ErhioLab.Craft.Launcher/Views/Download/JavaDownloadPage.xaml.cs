@@ -40,10 +40,10 @@ public partial class JavaDownloadPage
         SourcesBox.SelectedIndex = 0;
         VersionsList.ItemsSource = _rows;
         _binding = false;
-        RefreshDeviceText();
+        RefreshTitle();
         LocalizationManager.Changed += (_, _) =>
         {
-            RefreshDeviceText();
+            RefreshTitle();
             SourcesBox.Items.Refresh();
             MajorsBox.Items.Refresh();
             VersionsList.Items.Refresh();
@@ -67,15 +67,18 @@ public partial class JavaDownloadPage
         await RefreshCatalogsAsync(false);
     }
 
-    private void RefreshDeviceText() => DeviceText.Text = string.Format(L("javaDownload.device"), _platform.OperatingSystem, _platform.Architecture);
+    private void RefreshTitle()
+    {
+        string system = _platform.OperatingSystem == "windows" ? "Windows" : _platform.OperatingSystem;
+        JavaCard.Header = string.Format(L("javaDownload.device"), system, _platform.Architecture);
+    }
+
     internal void RefreshCatalogs() => _ = RefreshCatalogsAsync(true);
-    private void Refresh_Click(object sender, RoutedEventArgs e) => RefreshCatalogs();
 
     private async Task RefreshCatalogsAsync(bool notify)
     {
         if (_catalogLoading || _lifetime.IsCancellationRequested) return;
         _catalogLoading = true;
-        RefreshButton.IsEnabled = false;
         if (notify) LauncherToasts.Information(L("javaDownload.refreshing"));
         App.Logger.Information("Java", $"刷新 Java 发行目录: 设备={_platform}.");
         try
@@ -97,7 +100,7 @@ public partial class JavaDownloadPage
                 {
                     provider.Failed = true;
                     App.Logger.Error("Java", $"Java 目录获取失败: {provider.Distribution}.", error);
-                    if (ReferenceEquals(SourcesBox.SelectedItem, provider)) SourceStateText.SetResourceReference(TextBlock.TextProperty, "I18n.javaDownload.sourceFailed");
+                    if (ReferenceEquals(SourcesBox.SelectedItem, provider)) SourceStateText.Visibility = Visibility.Visible;
                 }
             }));
             if (_lifetime.IsCancellationRequested) return;
@@ -121,7 +124,6 @@ public partial class JavaDownloadPage
         finally
         {
             _catalogLoading = false;
-            RefreshButton.IsEnabled = true;
         }
     }
 
@@ -138,7 +140,7 @@ public partial class JavaDownloadPage
         var options = provider.Majors.Select(value => new JavaMajorOption(value)).ToArray();
         MajorsBox.ItemsSource = options;
         MajorsBox.SelectedItem = options.FirstOrDefault(option => option.Major == previous) ?? options.FirstOrDefault();
-        SourceStateText.SetResourceReference(TextBlock.TextProperty, "I18n." + (provider.Failed ? "javaDownload.sourceFailed" : "javaDownload.selectionHint"));
+        SourceStateText.Visibility = provider.Failed ? Visibility.Visible : Visibility.Collapsed;
         _binding = false;
         _ = LoadVersionsAsync(false);
     }

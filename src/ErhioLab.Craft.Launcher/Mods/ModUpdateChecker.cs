@@ -5,7 +5,7 @@ namespace ErhioLab.Craft.Launcher.Mods;
 internal static class ModUpdateChecker
 {
     // 只比较同一来源的发布时间, 不猜测作者自定义版本号的顺序.
-    private static int Channel(string type) => type switch { "alpha" => 2, "beta" => 1, "release" => 0, _ => -1 };
+    internal static int Channel(string type) => type switch { "alpha" => 2, "beta" => 1, "release" => 0, _ => -1 };
 
     internal static async Task<Dictionary<string, ModDownloadItem?>> CheckAsync(ModRepositoryClient client,
         LocalModInfo[] mods, string gameVersion, string loader, IProgress<int> progress, CancellationToken token)

@@ -52,6 +52,7 @@ internal sealed class TerracottaGameServers : ContentControl
         {
             var (directory, version) = await ResolveCurrentAsync();
             if (request != _generation || !IsLoaded) return;
+            bool sameVersion = version is not null && string.Equals(_version?.FolderPath, version.FolderPath, StringComparison.OrdinalIgnoreCase);
             (_directory, _version) = (directory, version);
             if (version is null)
             {
@@ -59,6 +60,11 @@ internal sealed class TerracottaGameServers : ContentControl
                 return;
             }
 
+            if (sameVersion && _servers.IsLoaded)
+            {
+                await _servers.RefreshAsync();
+                return;
+            }
             _servers.SetVersion(version);
             Content = _servers;
         }

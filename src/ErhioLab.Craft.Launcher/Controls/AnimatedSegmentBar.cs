@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 
 namespace ErhioLab.Craft.Launcher.Controls;
 
@@ -22,7 +21,6 @@ public sealed class AnimatedSegmentBar : FrameworkElement
     private bool _hasValues;
     private double _targetFirst;
     private double _targetSecond;
-    private int _transitionVersion;
 
     /// <summary>第一段在当前动画帧中的右边缘位置, 单位为 WPF 逻辑像素.</summary>
     public double FirstBoundaryOffset => Math.Clamp(FirstBoundary, 0, 1) * ActualWidth;
@@ -69,46 +67,22 @@ public sealed class AnimatedSegmentBar : FrameworkElement
         double total = first + second + third;
         double targetFirst = total > 0 && double.IsFinite(total) ? first / total : 0;
         double targetSecond = total > 0 && double.IsFinite(total) ? (first + second) / total : 0;
-        if (_hasValues && Math.Abs(targetFirst - _targetFirst) < 1e-9 && Math.Abs(targetSecond - _targetSecond) < 1e-9) return;
+        bool animate = Motion.Enabled && _hasValues && IsLoaded && IsVisible && transition > TimeSpan.Zero;
+        if (animate && Math.Abs(targetFirst - _targetFirst) < 1e-9 && Math.Abs(targetSecond - _targetSecond) < 1e-9) return;
 
         // 新数据到来时从屏幕上的当前位置继续, 避免中断上一段动画后跳回旧目标.
         double fromFirst = FirstBoundary;
         double fromSecond = SecondBoundary;
-        bool animate = _hasValues && IsLoaded && IsVisible && transition > TimeSpan.Zero;
         _targetFirst = targetFirst;
         _targetSecond = targetSecond;
-        int version = ++_transitionVersion;
-        BeginAnimation(FirstBoundaryProperty, null);
-        BeginAnimation(SecondBoundaryProperty, null);
-        SetValue(FirstBoundaryProperty, animate ? fromFirst : targetFirst);
-        SetValue(SecondBoundaryProperty, animate ? fromSecond : targetSecond);
         _hasValues = true;
-        if (!animate) return;
-
-        SineEase easing = new() { EasingMode = EasingMode.EaseInOut };
-        AnimateBoundary(FirstBoundaryProperty, fromFirst, targetFirst, transition, easing, version);
-        AnimateBoundary(SecondBoundaryProperty, fromSecond, targetSecond, transition, easing, version);
-    }
-
-    private void AnimateBoundary(DependencyProperty property, double from, double to, TimeSpan duration,
-        IEasingFunction easing, int version)
-    {
-        DoubleAnimation animation = new(from, to, duration)
-        {
-            EasingFunction = easing
-        };
-        animation.Completed += (_, _) =>
-        {
-            if (version != _transitionVersion) return;
-            SetValue(property, to);
-            BeginAnimation(property, null);
-        };
-        BeginAnimation(property, animation);
+        int milliseconds = animate ? (int)transition.TotalMilliseconds : 0;
+        Motion.Move(this, FirstBoundaryProperty, animate ? fromFirst : targetFirst, targetFirst, milliseconds);
+        Motion.Move(this, SecondBoundaryProperty, animate ? fromSecond : targetSecond, targetSecond, milliseconds);
     }
 
     private void StopTransition()
     {
-        _transitionVersion++;
         SetValue(FirstBoundaryProperty, _targetFirst);
         SetValue(SecondBoundaryProperty, _targetSecond);
         BeginAnimation(FirstBoundaryProperty, null);

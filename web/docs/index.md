@@ -44,7 +44,7 @@ import { withBase } from 'vitepress'
         <div class="showcase-body">
           <span class="home-kicker">02 · 社区资源</span>
           <h3>挑几样想带进游戏的东西。</h3>
-          <p>在 CurseForge 和 Modrinth 之间查找 Mods、整合包、数据包、资源包和光影包。也能直接拖入下载好的整合包。</p>
+          <p>在 CurseForge 和 Modrinth 之间查找 Mods、整合包、数据包、资源包和光影包。也能从 CurseForge 下载地图，或直接拖入下载好的整合包。</p>
           <a class="home-link" href="./launcher/mods">获取社区资源 <span aria-hidden="true">↗</span></a>
         </div>
       </article>

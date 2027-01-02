@@ -46,11 +46,11 @@ public static class LauncherIcons
     /// <summary>返回.</summary>
     public static readonly Geometry Back = Parse("M 9,2 L 3,8 L 9,14 M 3,8 L 16,8");
 
+    /// <summary>折叠地图.</summary>
+    public static readonly Geometry Map = Parse("M 2,4 L 7,2 L 11,4 L 16,2 V 14 L 11,16 L 7,14 L 2,16 Z M 7,2 V 14 M 11,4 V 16");
+
     /// <summary>向上移动.</summary>
     public static readonly Geometry ArrowUp = Parse("M 9,16 V 2 M 3,8 L 9,2 L 15,8");
-
-    /// <summary>升级.</summary>
-    public static readonly Geometry Upgrade = Parse("M 3,7 L 9,2 L 15,7 M 3,12 L 9,7 L 15,12 M 9,7 V 16");
 
     /// <summary>向下移动.</summary>
     public static readonly Geometry ArrowDown = Parse("M 9,2 V 16 M 3,10 L 9,16 L 15,10");

@@ -7,66 +7,6 @@
     Background="{DynamicResource PageSurfaceBrush}"
     Loaded="PersonalizationPage_Loaded"
     Unloaded="PersonalizationPage_Unloaded">
-    <UserControl.Resources>
-        <!-- 选项卡的悬停层覆盖整个卡片, 不挤占内容空间. -->
-        <Style
-            x:Key="ThemeChoiceStyle"
-            TargetType="RadioButton">
-            <Setter
-                Property="Width"
-                Value="145" />
-            <Setter
-                Property="Height"
-                Value="54" />
-            <Setter
-                Property="Margin"
-                Value="0,0,10,0" />
-            <Setter
-                Property="Cursor"
-                Value="Hand" />
-            <Setter
-                Property="Foreground"
-                Value="{DynamicResource TextBrush}" />
-            <Setter
-                Property="Template">
-                <Setter.Value>
-                    <ControlTemplate
-                        TargetType="RadioButton">
-                        <Border
-                            x:Name="Root"
-                            Background="{DynamicResource ButtonSurfaceBrush}"
-                            BorderBrush="{DynamicResource ButtonBorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="7">
-                            <Grid>
-                                <Border
-                                    Background="{DynamicResource AccentHoverBrush}"
-                                    CornerRadius="6"
-                                    Style="{StaticResource HoverLayerStyle}" />
-                                <ContentPresenter
-                                    Margin="14,0"
-                                    VerticalAlignment="Center" />
-                            </Grid>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger
-                                Property="IsChecked"
-                                Value="True">
-                                <Setter
-                                    TargetName="Root"
-                                    Property="BorderBrush"
-                                    Value="{DynamicResource AccentBrush}" />
-                                <Setter
-                                    TargetName="Root"
-                                    Property="Background"
-                                    Value="{DynamicResource AccentMutedBrush}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-    </UserControl.Resources>
 
     <ScrollViewer
         VerticalScrollBarVisibility="Auto">
@@ -77,6 +17,7 @@
                 <StackPanel>
 
                     <Grid
+                        ToolTip="{DynamicResource I18n.tip.OpacitySlider}"
                         Style="{StaticResource FormSettingRowStyle}"
                         MinHeight="42">
                         <Grid.ColumnDefinitions>
@@ -85,7 +26,7 @@
                             <ColumnDefinition
                                 Width="*" />
                             <ColumnDefinition
-                                Width="48" />
+                                Width="80" />
                         </Grid.ColumnDefinitions>
                         <StackPanel
                             VerticalAlignment="Center">
@@ -99,6 +40,8 @@
                                 Text="40% - 100%" />
                         </StackPanel>
                         <Slider
+                            ToolTip="{DynamicResource I18n.tip.OpacitySlider}"
+                            ToolTipService.ShowOnDisabled="True"
                             x:Name="OpacitySlider"
                             Grid.Column="1"
                             Margin="0,0,16,0"
@@ -117,9 +60,55 @@
                             Foreground="{DynamicResource AccentTextBrush}"
                             TextAlignment="Right" />
                     </Grid>
-
+                    <Grid
+                        ToolTip="{DynamicResource I18n.tip.MotionSlider}"
+                        Style="{StaticResource FormFollowingSettingRowStyle}"
+                        MinHeight="42">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition
+                                Width="155" />
+                            <ColumnDefinition
+                                Width="*" />
+                            <ColumnDefinition
+                                Width="80" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel
+                            VerticalAlignment="Center">
+                            <TextBlock
+                                FontSize="{DynamicResource LabelFontSize}"
+                                Text="{DynamicResource I18n.personalization.motion}" />
+                            <TextBlock
+                                Margin="0,2,0,0"
+                                FontSize="{DynamicResource SmallFontSize}"
+                                Foreground="{DynamicResource TextMutedBrush}"
+                                Text="{DynamicResource I18n.personalization.motionHint}" />
+                        </StackPanel>
+                        <Slider
+                            ToolTip="{DynamicResource I18n.tip.MotionSlider}"
+                            ToolTipService.ShowOnDisabled="True"
+                            x:Name="MotionSlider"
+                            Grid.Column="1"
+                            Margin="0,0,16,0"
+                            VerticalAlignment="Center"
+                            IsSnapToTickEnabled="True"
+                            Minimum="0"
+                            TickFrequency="20"
+                            SmallChange="20"
+                            LargeChange="100"
+                            AutomationProperties.Name="{DynamicResource I18n.personalization.motion}"
+                            ValueChanged="MotionSlider_ValueChanged" />
+                        <TextBlock
+                            x:Name="MotionValueText"
+                            Grid.Column="2"
+                            VerticalAlignment="Center"
+                            FontFamily="{StaticResource MonoFont}"
+                            FontSize="{DynamicResource LabelFontSize}"
+                            Foreground="{DynamicResource AccentTextBrush}"
+                            TextAlignment="Right" />
+                    </Grid>
 
                     <Grid
+                        ToolTip="{DynamicResource I18n.tip.DayThemeButton}"
                         Style="{StaticResource FormFollowingSettingRowStyle}"
                         MinHeight="54">
                         <Grid.ColumnDefinitions>
@@ -136,6 +125,8 @@
                             Grid.Column="1"
                             Orientation="Horizontal">
                             <RadioButton
+                                ToolTip="{DynamicResource I18n.tip.DayThemeButton}"
+                                ToolTipService.ShowOnDisabled="True"
                                 x:Name="DayThemeButton"
                                 Checked="ThemeButton_Checked"
                                 GroupName="LauncherTheme"
@@ -160,6 +151,8 @@
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton
+                                ToolTip="{DynamicResource I18n.tip.DayThemeButton}"
+                                ToolTipService.ShowOnDisabled="True"
                                 x:Name="NightThemeButton"
                                 Checked="ThemeButton_Checked"
                                 GroupName="LauncherTheme"
@@ -186,8 +179,8 @@
                         </StackPanel>
                     </Grid>
 
-
                     <Grid
+                        ToolTip="{DynamicResource I18n.tip.AccentPicker}"
                         Style="{StaticResource FormFollowingSettingRowStyle}"
                         MinHeight="38">
                         <Grid.ColumnDefinitions>
@@ -201,12 +194,15 @@
                             FontSize="{DynamicResource LabelFontSize}"
                             Text="{DynamicResource I18n.personalization.accentColor}" />
                         <controls:AccentColorPicker
+                            ToolTip="{DynamicResource I18n.tip.AccentPicker}"
+                            ToolTipService.ShowOnDisabled="True"
                             x:Name="AccentPicker"
                             Grid.Column="1"
                             VerticalAlignment="Center" />
                     </Grid>
 
                     <Grid
+                        ToolTip="{DynamicResource I18n.tip.LanguageComboBox}"
                         Style="{StaticResource FormFollowingSettingRowStyle}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition
@@ -219,11 +215,11 @@
                             FontSize="{DynamicResource LabelFontSize}"
                             Text="{DynamicResource I18n.personalization.interfaceLanguage}" />
                         <ComboBox
+                            ToolTip="{DynamicResource I18n.tip.LanguageComboBox}"
+                            ToolTipService.ShowOnDisabled="True"
                             x:Name="LanguageComboBox"
                             Grid.Column="1"
-                            Width="220"
-                            Height="34"
-                            HorizontalAlignment="Left"
+                            Style="{StaticResource FormComboBoxStyle}"
                             DisplayMemberPath="Value"
                             SelectedValuePath="Key"
                             SelectionChanged="LanguageComboBox_SelectionChanged" />
@@ -235,6 +231,7 @@
                 Header="{DynamicResource I18n.personalization.titleBar}">
                 <StackPanel>
                     <Grid
+                        ToolTip="{DynamicResource I18n.tip.NoTitleButton}"
                         Style="{StaticResource FormSettingRowStyle}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition
@@ -245,12 +242,16 @@
                                 Width="*" />
                         </Grid.ColumnDefinitions>
                         <RadioButton
+                            ToolTip="{DynamicResource I18n.tip.NoTitleButton}"
+                            ToolTipService.ShowOnDisabled="True"
                             x:Name="NoTitleButton"
                             VerticalAlignment="Center"
                             Checked="TitleBarModeButton_Checked"
                             Content="{DynamicResource I18n.common.none}"
                             GroupName="TitleBarMode" />
                         <RadioButton
+                            ToolTip="{DynamicResource I18n.tip.NoTitleButton}"
+                            ToolTipService.ShowOnDisabled="True"
                             x:Name="DefaultTitleButton"
                             Grid.Column="1"
                             VerticalAlignment="Center"
@@ -258,6 +259,8 @@
                             Content="{DynamicResource I18n.personalization.defaultTitle}"
                             GroupName="TitleBarMode" />
                         <RadioButton
+                            ToolTip="{DynamicResource I18n.tip.NoTitleButton}"
+                            ToolTipService.ShowOnDisabled="True"
                             x:Name="CustomTitleButton"
                             Grid.Column="2"
                             VerticalAlignment="Center"
@@ -266,6 +269,7 @@
                             GroupName="TitleBarMode" />
                     </Grid>
                     <Grid
+                        ToolTip="{DynamicResource I18n.tip.TitleTextBox}"
                         x:Name="TitleTextRow"
                         Style="{StaticResource FormFollowingSettingRowStyle}"
                         Visibility="Collapsed">
@@ -280,16 +284,20 @@
                             FontSize="{DynamicResource LabelFontSize}"
                             Text="{DynamicResource I18n.personalization.titleBarText}" />
                         <TextBox
+                            ToolTip="{DynamicResource I18n.tip.TitleTextBox}"
+                            ToolTipService.ShowOnDisabled="True"
                             x:Name="TitleTextBox"
                             Grid.Column="1"
-                            Height="34"
                             Style="{StaticResource FormTextBoxStyle}"
                             MaxLength="40"
                             TextChanged="TitleTextBox_TextChanged" />
                     </Grid>
                     <Grid
+                        ToolTip="{DynamicResource I18n.tip.HideAdministratorModeIconBox}"
                         Style="{StaticResource FormFollowingSettingRowStyle}">
                         <CheckBox
+                            ToolTip="{DynamicResource I18n.tip.HideAdministratorModeIconBox}"
+                            ToolTipService.ShowOnDisabled="True"
                             x:Name="HideAdministratorModeIconBox"
                             HorizontalAlignment="Left"
                             VerticalAlignment="Center"
@@ -303,6 +311,7 @@
                 Margin="{StaticResource FormSectionSpacing}"
                 Header="{DynamicResource I18n.background.title}">
                 <Grid
+                    ToolTip="{DynamicResource I18n.tip.BackgroundEnabledBox}"
                     Style="{StaticResource FormSettingRowStyle}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition
@@ -311,6 +320,8 @@
                             Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <CheckBox
+                        ToolTip="{DynamicResource I18n.tip.BackgroundEnabledBox}"
+                        ToolTipService.ShowOnDisabled="True"
                         x:Name="BackgroundEnabledBox"
                         VerticalAlignment="Center"
                         Checked="BackgroundEnabled_Changed"
@@ -321,10 +332,14 @@
                         Grid.Column="1"
                         Orientation="Horizontal">
                         <Button
+                            ToolTip="{DynamicResource I18n.tip.OpenFolderButton}"
+                            ToolTipService.ShowOnDisabled="True"
                             Click="OpenBackgroundFolder_Click"
                             Content="{DynamicResource I18n.background.openLocalFolder}"
                             Style="{StaticResource PageActionButtonStyle}" />
                         <Button
+                            ToolTip="{DynamicResource I18n.tip.BackgroundManagement}"
+                            ToolTipService.ShowOnDisabled="True"
                             Click="BackgroundManagement_Click"
                             Content="{DynamicResource I18n.background.manage}"
                             Style="{StaticResource PageActionButtonStyle}" />
@@ -337,6 +352,8 @@
                 Header="{DynamicResource I18n.personalization.memoryUnit}">
                 <StackPanel>
                     <ComboBox
+                        ToolTip="{DynamicResource I18n.personalization.memoryUnitHint}"
+                        ToolTipService.ShowOnDisabled="True"
                         x:Name="MemoryUnitBox"
                         HorizontalAlignment="Stretch"
                         SelectionChanged="MemoryUnitBox_SelectionChanged"
@@ -368,6 +385,7 @@
                         Checked="ModTranslation_Changed"
                         Unchecked="ModTranslation_Changed" />
                     <Grid
+                        ToolTip="{DynamicResource I18n.tip.ModPresentationBox}"
                         Style="{StaticResource FormFollowingSettingRowStyle}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition
@@ -379,6 +397,8 @@
                             VerticalAlignment="Center"
                             Text="{DynamicResource I18n.mods.listPresentation}" />
                         <ComboBox
+                            ToolTip="{DynamicResource I18n.tip.ModPresentationBox}"
+                            ToolTipService.ShowOnDisabled="True"
                             x:Name="ModPresentationBox"
                             Grid.Column="1"
                             Style="{StaticResource FormComboBoxStyle}"

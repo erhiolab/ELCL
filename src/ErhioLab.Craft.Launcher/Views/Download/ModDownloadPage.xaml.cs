@@ -7,6 +7,11 @@ using System.Windows.Input;
 
 using ErhioLab.Craft.Launcher.Core.Mods;
 using ErhioLab.Craft.Launcher.Mods;
+using ErhioLab.Craft.Launcher.Tasks;
+using ErhioLab.Craft.Launcher.Core.Minecraft;
+using ErhioLab.Craft.Launcher.Versions;
+using ErhioLab.Craft.Launcher.Dialogs;
+using ErhioLab.Craft.Launcher.Localization;
 using ErhioLab.Craft.Launcher.Notifications;
 
 namespace ErhioLab.Craft.Launcher.Views.Download;
@@ -35,144 +40,242 @@ public partial class ModDownloadPage
     {
         _kind = kind;
         InitializeComponent();
+        if (_kind == ModProjectKind.Modpack) TargetPanel.Visibility = Visibility.Collapsed;
         if (_kind != ModProjectKind.Mod) QueryLabel.SetResourceReference(TextBlock.TextProperty, "I18n.community.name");
-        SourcesBox.SelectedIndex = 0;
-        GameVersionBox.SetVersions(new[] { "26.3", "26.2", "26.1.2", "1.21.11", "1.21.10", "1.21.8", "1.21.5", "1.21.4", "1.21.1", "1.21", "1.20.6", "1.20.4", "1.20.1", "1.19.4", "1.19.2", "1.18.2", "1.16.5", "1.12.2", "1.8.9", "1.7.10" });
-        LoaderBox.ItemsSource = CommunityResourceCatalog.LoaderOptions(_kind);
-        LoaderBox.SelectedIndex = 0;
-        CategoryBox.ItemsSource = _kind == ModProjectKind.Mod ? Categories() : CommunityResourceCatalog.Categories(_kind);
-        CategoryBox.SelectedIndex = 0;
+        SourcesBox.Placeholder = L("allSources");
+        SourcesBox.SelectAllWhenEmpty = true;
+        if (kind == ModProjectKind.Map)
+        {
+            SourcesBox.Visibility = Visibility.Collapsed;
+            SourcesBox.SetOptions([(ModPlatform.CurseForge, "CurseForge")]);
+            QueryLabel.SetResourceReference(TextBlock.TextProperty, "I18n.community.mapSearch");
+        }
+        else SourcesBox.SetOptions([(ModPlatform.CurseForge, "CurseForge"), (ModPlatform.Modrinth, "Modrinth")]);
+        GameVersionBox.Placeholder = CommunityMods.L("gameVersion");
+        GameVersionBox.AllowCustomValue = true;
+        string[] versions = ["26.4.1", "26.4", "26.3", "26.2", "26.1.2", "1.21.11", "1.21.10", "1.21.8", "1.21.5", "1.21.4", "1.21.1", "1.21", "1.20.6", "1.20.4", "1.20.1", "1.19.4", "1.19.2", "1.18.2", "1.16.5", "1.12.2", "1.8.9", "1.7.10"];
+        GameVersionBox.SetOptions(versions.Select(version => ((object)version, version)));
+        LoaderBox.Placeholder = CommunityMods.L("loader");
+        LoaderBox.Visibility = CommunityResourceCatalog.HasLoaderFilter(kind) ? Visibility.Visible : Visibility.Collapsed;
+        LoaderBox.SetOptions(CommunityResourceCatalog.LoaderOptions(kind).Skip(1).Select(option => ((object)option.Value, option.Label)));
+        CategoryBox.Placeholder = kind == ModProjectKind.Map ? L("mapTags") : CommunityMods.L("category");
+        if (kind == ModProjectKind.Map)
+            CategoryBox.SetResourceReference(System.Windows.Automation.AutomationProperties.NameProperty, "I18n.community.mapTags");
+        CategoryBox.SetOptions((kind == ModProjectKind.Mod ? Categories() : CommunityResourceCatalog.Categories(kind))
+            .Skip(1).Select(option => ((object)option.Category!, option.Label)));
         SortBox.SelectedIndex = 0;
         _ready = true;
     }
 
-    internal void SetContext(ModBrowserContext context)
+    private static string L(string key) => CommunityResourceCatalog.L(key);
+    private string? _gameDirectory;
+    private string? _launchPath;
+    private static string? LaunchPath => App.Settings.IsBedrockSelected ? null : App.Settings.SelectedVersionPath;
+    private int _generation;
+    private CancellationTokenSource? _debounce;
+
+    internal void SetContext(ModBrowserContext context) => ApplyTarget(context, true);
+
+    private void ApplyTarget(ModBrowserContext context, bool manual)
     {
-        _search?.Cancel();
-        ResetPageCache();
+        _generation++;
+        _quick?.Cancel();
+        // 整合包仅用启动版本的来源记录检查更新, 不带入目标筛选.
+        if (_kind == ModProjectKind.Modpack) context = context with { GameVersion = null, Loader = null };
         _context = context;
-        _explicitContext = true;
+        _gameDirectory = ModpackInstallTasks.CurrentGameDirectory;
+        _launchPath = LaunchPath;
+        _explicitContext = manual;
         _ready = false;
-        GameVersionBox.Version = context.GameVersion;
-        LoaderBox.SelectedIndex = Array.FindIndex((FilterOption[])LoaderBox.ItemsSource, option => option.Value == context.Loader);
-        if (LoaderBox.SelectedIndex < 0) LoaderBox.SelectedIndex = 0;
-        UpdateLoaderVisibility();
-        _lastVersion = GameVersionBox.Version ?? "";
+        bool selected = context.VersionDirectory is not null;
+        string? world = context.WorldDataPacksDirectory is { } packs ? Path.GetFileName(Path.GetDirectoryName(packs)) : null;
+        TargetName.Text = selected ? Path.GetFileName(context.VersionDirectory) + (world is null ? "" : " / " + world) : L("chooseTarget");
+        TargetName.Margin = new Thickness(0, 0, selected ? 24 : 0, 0);
+        TargetButton.ToolTip = context.WorldDataPacksDirectory ?? context.VersionDirectory ?? L("selectTarget");
+        ClearTarget.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
+        if (selected) ApplyTargetFilters(context);
+        else ResetFilters();
         _ready = true;
-        _initialized = false;
-        _page = 0;
-        if (IsLoaded)
-        {
-            _initialized = true;
-            _ = SearchAsync();
-        }
+        _initialized = IsLoaded;
+        if (IsLoaded) Refresh();
     }
 
     private async void Page_Loaded(object sender, RoutedEventArgs e)
     {
-        if (ResultsList.ItemsSource is IEnumerable<ModProjectRow> rows)
-            foreach (var row in rows) _ = row.EnrichAsync();
-        if (_initialized && (_explicitContext || _context?.VersionDirectory == App.Settings.SelectedVersionPath))
+        CommunityMods.Installed += OnInstalled;
+        if (_context is null || _gameDirectory != ModpackInstallTasks.CurrentGameDirectory || (!_explicitContext && _launchPath != LaunchPath))
         {
-            if (_pageCache is not null && _cachedSource != CommunityMods.Source) Refresh();
-            else if (_lastRequest is { } request && _lastResult is { } result) StartPrefetch(request, result);
+            int generation = ++_generation;
+            var context = await Task.Run(ModBrowserContext.Current);
+            if (generation == _generation && IsLoaded)
+            {
+                ApplyTarget(context, false);
+            }
             return;
         }
-        _initialized = true;
-        // 元数据扫描在后台执行, 不阻塞导航动画.
-        if (_context is null || !_explicitContext && _context.VersionDirectory != App.Settings.SelectedVersionPath)
+        if (!_initialized || _cachedSource != CommunityMods.Source)
         {
-            SetContext(await Task.Run(ModBrowserContext.Current));
-            _explicitContext = false;
+            _initialized = true;
+            Refresh();
+            return;
         }
-        else await SearchAsync();
+        if (ResultsList.ItemsSource is ModProjectRow[] rows)
+        {
+            foreach (var row in rows) _ = row.EnrichAsync();
+            CheckInstalled(rows);
+        }
+        if (_lastRequest is { } request && _lastResult is { } result) StartPrefetch(request, result);
     }
 
     private void Page_Unloaded(object sender, RoutedEventArgs e)
     {
+        _generation++;
+        CommunityMods.Installed -= OnInstalled;
+        _inspection?.Cancel();
+        _quick?.Cancel();
+        if (_debounce is not null || _loading) _initialized = false;
+        _debounce?.Cancel();
+        _search?.Cancel();
         CancelPrefetch();
         _pageCache?.CancelPending();
-        if (_loading)
-        {
-            _search?.Cancel();
-            _initialized = false;
-        }
     }
+
+    private async Task<T?> PickAsync<T>(string title, T[] items, T? selected, string? template = null) where T : class
+    {
+        if (Window.GetWindow(this) is not MainWindow window) return null;
+        var list = new ListBox
+        {
+            ItemsSource = items,
+            SelectedItem = selected ?? items[0],
+            Style = (Style)FindResource("PixelScrollingListStyle"),
+            ItemContainerStyle = (Style)FindResource("SelectableListRowStyle"),
+            MaxHeight = 252
+        };
+        if (template is not null) list.ItemTemplate = (DataTemplate)FindResource(template);
+        list.Loaded += (_, _) => list.ScrollIntoView(list.SelectedItem);
+        return await window.ShowDialogAsync(L(title), "", LauncherDialogLevel.Information, true,
+            LocalizationManager.Get("dialog.confirm"), body: list) ? list.SelectedItem as T : null;
+    }
+
+    private sealed record WorldChoice(string Name, string Directory)
+    {
+        public override string ToString() => $"{Name} · {Path.GetFileName(Directory)}";
+    }
+
+    private async Task<ModBrowserContext?> ChooseTargetAsync(bool onlyWorld = false)
+    {
+        string root = ModpackInstallTasks.CurrentGameDirectory;
+        var context = _context;
+        if (!onlyWorld || context?.VersionDirectory is null)
+        {
+            var versions = await Task.Run(() => LocalMinecraftVersionScanner.Scan(root).Where(version => version.IsValid)
+                .Select(version => new LocalVersionPresentation(version)).ToArray());
+            if (versions.Length == 0) throw new InvalidOperationException(L("noTarget"));
+            var selected = await PickAsync("selectTarget", versions,
+                versions.FirstOrDefault(item => item.Version.FolderPath == context?.VersionDirectory), "LocalVersionInfoTemplate");
+            if (selected is null) return null;
+            var version = selected.Version;
+            context = new(version.GameVersion, CommunityMods.Loader(version.Loader), version.FolderPath);
+        }
+        if (_kind == ModProjectKind.DataPack)
+        {
+            var worlds = (await LocalMinecraftWorldManager.ScanAsync(Path.Combine(context.VersionDirectory!, "saves")))
+                .Select(world => new WorldChoice(world.Name, world.DirectoryPath)).ToArray();
+            if (worlds.Length == 0) throw new InvalidOperationException(L("noWorld"));
+            var world = await PickAsync("selectWorld", worlds,
+                worlds.FirstOrDefault(item => Path.Combine(item.Directory, "datapacks") == _context?.WorldDataPacksDirectory));
+            if (world is null) return null;
+            context = context with { WorldDataPacksDirectory = Path.Combine(world.Directory, "datapacks") };
+        }
+        return root == ModpackInstallTasks.CurrentGameDirectory && IsLoaded ? context : null;
+    }
+
+    private async void Target_Click(object sender, RoutedEventArgs e)
+    {
+        TargetButton.IsEnabled = false;
+        try
+        {
+            if (await ChooseTargetAsync() is { } target) ApplyTarget(target, true);
+        }
+        catch (Exception error) { ReportError(error); }
+        finally { TargetButton.IsEnabled = true; }
+    }
+
+    private void ClearTarget_Click(object sender, RoutedEventArgs e) => ApplyTarget(new(null, null, null), true);
 
     internal void Refresh()
     {
+        _debounce?.Cancel();
         ResetPageCache();
-        UpdateLoaderVisibility();
         _page = 0;
         _ = SearchAsync();
     }
 
     private void Search_Click(object sender, RoutedEventArgs e) => Refresh();
 
+    private void ApplyTargetFilters(ModBrowserContext? context)
+    {
+        GameVersionBox.Select(context?.GameVersion);
+        if (GameVersionBox.Selected.FirstOrDefault() is { } current)
+        {
+            GameVersionBox.Options.Remove(current);
+            GameVersionBox.Options.Insert(0, current);
+        }
+        LoaderBox.Select(CommunityResourceCatalog.HasLoaderFilter(_kind) ? context?.Loader : null);
+    }
+
+    private void ResetFilters()
+    {
+        QueryBox.Clear();
+        SourcesBox.Select(null);
+        CategoryBox.Select(null);
+        SortBox.SelectedIndex = 0;
+        ApplyTargetFilters(_context?.VersionDirectory is not null ? _context : null);
+    }
+
     private void ResetFilters_Click(object sender, RoutedEventArgs e)
     {
         _ready = false;
-        try
-        {
-            QueryBox.Clear();
-            SourcesBox.SelectedIndex = 0;
-            GameVersionBox.SelectedIndex = 0;
-            GameVersionBox.Version = null;
-            _lastVersion = "";
-            LoaderBox.SelectedIndex = 0;
-            CategoryBox.SelectedIndex = 0;
-            SortBox.SelectedIndex = 0;
-        }
-        finally
-        {
-            _ready = true;
-        }
-
-        App.Logger.Information("Mods", $"重置社区资源搜索条件: {_kind}.");
+        ResetFilters();
+        _ready = true;
         Refresh();
     }
 
     private void Query_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter)
+        if (e.Key != Key.Enter) return;
+        e.Handled = true;
+        Refresh();
+    }
+
+    private void Query_Changed(object sender, TextChangedEventArgs e)
+    {
+        QueryLabel.Visibility = QueryBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        Filter_Changed(sender, e);
+    }
+
+    private async void Filter_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_ready || !IsLoaded) return;
+        _debounce?.Cancel();
+        _search?.Cancel();
+        _pageCache?.CancelPending();
+        CancelPrefetch();
+        using var delay = new CancellationTokenSource();
+        _debounce = delay;
+        try
         {
-            e.Handled = true;
+            await Task.Delay(330, delay.Token);
+            _debounce = null;
             Refresh();
         }
-    }
-
-    private void Filter_Changed(object sender, SelectionChangedEventArgs e)
-    {
-        if (_ready && IsLoaded) Refresh();
-    }
-
-    private void Version_Changed(object sender, SelectionChangedEventArgs e)
-    {
-        if (!_ready) return;
-        // 可编辑 ComboBox 的 Text 在 SelectionChanged 后更新.
-        Dispatcher.BeginInvoke(() => UpdateVersion());
-    }
-
-    private void Version_LostFocus(object sender, KeyboardFocusChangedEventArgs e) => UpdateVersion();
-    private string _lastVersion = "";
-
-    private void UpdateLoaderVisibility() => LoaderPair.IsExpanded = CommunityResourceCatalog.HasLoaderFilter(_kind) && GameVersionBox.Version is not null;
-
-    private void UpdateVersion()
-    {
-        if (!_ready) return;
-        string version = GameVersionBox.Version ?? "";
-        UpdateLoaderVisibility();
-        if (version != _lastVersion)
-        {
-            _lastVersion = version;
-            if (IsLoaded) Refresh();
-        }
+        catch (OperationCanceledException) { }
+        finally { if (_debounce == delay) _debounce = null; }
     }
 
     private void Previous_Click(object sender, RoutedEventArgs e)
     {
-        if (!_loading && _page > 0)
+        if (_debounce is null && !_loading && _page > 0)
         {
             _page--;
             _ = SearchAsync();
@@ -181,7 +284,7 @@ public partial class ModDownloadPage
 
     private void Next_Click(object sender, RoutedEventArgs e)
     {
-        if (_loading || _page >= 499 || !NextButton.IsEnabled) return;
+        if (_debounce is not null || _loading || _page >= 499 || !NextButton.IsEnabled) return;
         _page++;
         _ = SearchAsync();
     }
@@ -200,30 +303,36 @@ public partial class ModDownloadPage
         EmptyText.Text = CommunityMods.L("loading");
         ResultStatus.Text = "";
         PageText.Text = string.Format(CommunityMods.L("page"), _page + 1);
-        string? version = GameVersionBox.Version;
-        string? loader = !CommunityResourceCatalog.HasLoaderFilter(_kind) || version is null || LoaderBox.SelectedItem is not FilterOption { Value.Length: > 0 } selected ? null : selected.Value;
-        var category = (CategoryBox.SelectedItem as CategoryOption)?.Category;
+        _inspection?.Cancel();
+        _quick?.Cancel();
+        var filters = new CommunityFilters(GameVersionBox.Selected.Select(item => (string)item.Tag).ToArray(),
+            LoaderBox.Selected.Select(item => (string)item.Tag).ToArray(),
+            CategoryBox.Selected.Select(item => (ModCategory)item.Tag).ToArray());
         string query = QueryBox.Text.Trim();
-        ModPlatform platform = (ModPlatform)Math.Max(0, SourcesBox.SelectedIndex);
+        ModPlatform platform = SourcesBox.Selected.Count() == 1 ? (ModPlatform)SourcesBox.Selected.First().Tag : ModPlatform.All;
         ModSortOrder sort = SortBox.SelectedIndex == 1 ? ModSortOrder.Downloads : ModSortOrder.Relevance;
-        var queryRequest = new ModSearchRequest(query, platform, version, loader, category, SortOrder: sort) { Kind = _kind };
+        var queryRequest = new ModSearchRequest(query, platform, SortOrder: sort) { Kind = _kind };
         if (_pageCache is null || _cachedQuery != queryRequest || _cachedSource != CommunityMods.Source)
         {
             ResetPageCache();
             var client = CommunityMods.Client();
-            _pageCache = new ModSearchPageCache(client.SearchAsync);
+            _pageCache = new ModSearchPageCache((request, token) => filters.SearchAsync(client.SearchAsync, request, token));
             _cachedQuery = queryRequest;
             _cachedSource = CommunityMods.Source;
         }
         var cache = _pageCache;
-        App.Logger.Information("Mods", $"查询社区资源: 类型={_kind}, 来源={platform}, 排序={sort}, 游戏={version}, 加载器={loader}, 类别={category?.Id}, 页={_page + 1}.");
+        App.Logger.Information("Mods", $"查询社区资源: 类型={_kind}, 来源={platform}, 排序={sort}, 筛选组合={filters.Count}, 页={_page + 1}.");
         try
         {
-            if (_kind == ModProjectKind.Mod && CommunityMods.IsTranslationEnabled && query.Any(character => character is >= '\u4e00' and <= '\u9fff'))
+            bool translate = _kind == ModProjectKind.Mod && CommunityMods.IsTranslationEnabled;
+            string original = query;
+            query = await Task.Run(() => McModTranslationClient.PrepareSearchQuery(original, translate), cancellation.Token);
+            cancellation.Token.ThrowIfCancellationRequested();
+            if (translate && query.Any(character => character is >= '\u4e00' and <= '\u9fff'))
             {
-                var translation = await CommunityMods.TranslationAsync(query);
-                cancellation.Token.ThrowIfCancellationRequested();
-                if (translation is { EnglishName.Length: > 0 }) query = translation.EnglishName;
+                var translation = await CommunityMods.TranslationAsync(original).WaitAsync(cancellation.Token);
+                if (translation is { EnglishName.Length: > 0 })
+                    query = McModTranslationClient.PrepareSearchQuery(translation.EnglishName, false);
             }
 
             var request = queryRequest with { Query = query, Page = _page };
@@ -232,12 +341,13 @@ public partial class ModDownloadPage
             foreach (var failure in result.SourceErrors) App.Logger.Error("Mods", $"Mods 来源暂不可用: {failure.Key}.", failure.Value);
             var rows = result.Projects.Select(project => new ModProjectRow(project)).ToArray();
             ResultsList.ItemsSource = rows;
+            CheckInstalled(rows);
             if (rows.Length > 0) ResultsList.ScrollIntoView(rows[0]);
             EmptyText.Visibility = rows.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             EmptyText.Text = _kind == ModProjectKind.Mod ? CommunityMods.L("empty") : CommunityResourceCatalog.L("empty");
             ResultStatus.Text = result.FailedPlatforms.Count > 0
                 ? string.Format(CommunityMods.L("partialFailure"), string.Join("、", result.FailedPlatforms))
-                : string.Format(CommunityMods.L("results"), result.Total);
+                : filters.Count > 1 ? L("merged") : string.Format(CommunityMods.L("results"), result.Total);
             PreviousButton.IsEnabled = _page > 0;
             NextButton.IsEnabled = result.HasMore && _page < 499;
             foreach (var row in rows) _ = row.EnrichAsync();
@@ -328,6 +438,9 @@ public partial class ModDownloadPage
 
     private void Result_Click(object sender, MouseButtonEventArgs e)
     {
+        for (var node = e.OriginalSource as DependencyObject; node is System.Windows.Media.Visual && node != ResultsList;
+             node = System.Windows.Media.VisualTreeHelper.GetParent(node))
+            if (node is Button) return;
         if (ResultsList.SelectedItem is ModProjectRow row && e.OriginalSource is DependencyObject source
             && ItemsControl.ContainerFromElement(ResultsList, source) is ListBoxItem)
             Open(row);
@@ -335,6 +448,7 @@ public partial class ModDownloadPage
 
     private void Result_KeyDown(object sender, KeyEventArgs e)
     {
+        if (Keyboard.FocusedElement is Button) return;
         if (e.Key == Key.Enter && ResultsList.SelectedItem is ModProjectRow row)
         {
             e.Handled = true;
@@ -344,9 +458,9 @@ public partial class ModDownloadPage
 
     private void Open(ModProjectRow row)
     {
-        string? version = GameVersionBox.Version;
-        string? loader = version is null || !CommunityResourceCatalog.HasLoaderFilter(_kind) ? null : (LoaderBox.SelectedItem as FilterOption)?.Value;
-        ProjectSelected?.Invoke(row, new ModBrowserContext(version, string.IsNullOrEmpty(loader) ? null : loader, _context?.VersionDirectory)
+        string? version = GameVersionBox.Selected.Count() == 1 ? (string)GameVersionBox.Selected.First().Tag : null;
+        string? loader = LoaderBox.Selected.Count() == 1 ? (string)LoaderBox.Selected.First().Tag : null;
+        ProjectSelected?.Invoke(row, new ModBrowserContext(version, loader, _context?.VersionDirectory)
         {
             WorldDataPacksDirectory = _context?.WorldDataPacksDirectory
         });

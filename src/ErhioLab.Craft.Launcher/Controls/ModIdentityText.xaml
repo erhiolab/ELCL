@@ -1,26 +1,49 @@
 <UserControl
     x:Class="ErhioLab.Craft.Launcher.Controls.ModIdentityText"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    x:Name="Root"
+    xmlns:icons="clr-namespace:ErhioLab.Craft.Launcher.Icons"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <StackPanel>
-        <TextBlock
-            x:Name="Heading"
-            FontSize="{DynamicResource LabelFontSize}"
-            TextTrimming="CharacterEllipsis"
-            ToolTip="{Binding HeadingToolTip}">
-            <Run
-                Text="{Binding Name, Mode=OneWay}"
-                Foreground="{DynamicResource TextBrush}"
-                FontWeight="SemiBold" />
-            <Run
-                Text="{Binding OriginalNameLabel, Mode=OneWay}"
-                Foreground="{DynamicResource TextMutedBrush}"
-                FontSize="{DynamicResource SmallFontSize}" />
-            <Run
-                Text="{Binding VersionLabel, Mode=OneWay}"
-                Foreground="{DynamicResource TextMutedBrush}"
-                FontSize="{DynamicResource SmallFontSize}" />
-        </TextBlock>
+        <Grid
+            HorizontalAlignment="Left">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition
+                    Width="*" />
+                <ColumnDefinition
+                    Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock
+                x:Name="Heading"
+                FontSize="{DynamicResource LabelFontSize}"
+                TextTrimming="CharacterEllipsis"
+                ToolTip="{Binding HeadingToolTip}">
+                <Run
+                    Text="{Binding Name, Mode=OneWay}"
+                    Foreground="{DynamicResource TextBrush}"
+                    FontWeight="SemiBold" />
+                <Run
+                    Text="{Binding OriginalNameLabel, Mode=OneWay}"
+                    Foreground="{DynamicResource TextMutedBrush}"
+                    FontSize="{DynamicResource SmallFontSize}" />
+                <Run
+                    Text="{Binding VersionLabel, Mode=OneWay}"
+                    Foreground="{DynamicResource TextMutedBrush}"
+                    FontSize="{DynamicResource SmallFontSize}" />
+            </TextBlock>
+            <Path
+                Grid.Column="1"
+                Width="13"
+                Height="13"
+                Margin="5,0,0,0"
+                VerticalAlignment="Center"
+                Data="{x:Static icons:LauncherIcons.ArrowUp}"
+                Stretch="Uniform"
+                Stroke="{DynamicResource AccentBrush}"
+                StrokeThickness="1.6"
+                Visibility="{Binding UpdateVisibility, ElementName=Root}"
+                ToolTip="{Binding UpdateHint, ElementName=Root}" />
+        </Grid>
         <Grid
             x:Name="SummaryLine"
             Margin="0,3,0,3">

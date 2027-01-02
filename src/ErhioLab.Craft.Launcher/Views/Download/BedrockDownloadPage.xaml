@@ -9,45 +9,6 @@
     Background="{DynamicResource PageSurfaceBrush}"
     Loaded="Page_Loaded"
     Unloaded="Page_Unloaded">
-    <UserControl.Resources>
-        <Style
-            x:Key="BedrockGroupHeaderStyle"
-            TargetType="ToggleButton"
-            BasedOn="{StaticResource CardExpanderHeaderStyle}">
-            <Setter
-                Property="Height"
-                Value="44" />
-            <Setter
-                Property="Padding"
-                Value="12,0" />
-            <Setter
-                Property="FontSize"
-                Value="{DynamicResource BodyFontSize}" />
-            <Style.Triggers>
-                <DataTrigger
-                    Binding="{Binding IsSearching, RelativeSource={RelativeSource AncestorType=local:BedrockDownloadPage}}"
-                    Value="True">
-                    <Setter
-                        Property="IsChecked"
-                        Value="True" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-        <Style
-            x:Key="BedrockVersionRowStyle"
-            TargetType="Border"
-            BasedOn="{StaticResource VersionListRowStyle}">
-            <Style.Triggers>
-                <DataTrigger
-                    Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
-                    Value="True">
-                    <Setter
-                        Property="Background"
-                        Value="{DynamicResource AccentMutedBrush}" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-    </UserControl.Resources>
     <Grid
         Margin="{StaticResource FormPageContentMargin}">
         <Grid.RowDefinitions>
@@ -147,17 +108,19 @@
         <TextBlock
             x:Name="StatusText"
             Grid.Row="1"
-            Margin="2,10,2,8"
+            Margin="2,10,2,0"
+            Visibility="Collapsed"
             AutomationProperties.LiveSetting="Polite"
             Foreground="{DynamicResource TextMutedBrush}"
             TextWrapping="Wrap" />
         <ListBox
             x:Name="VersionsList"
             Grid.Row="2"
+            Margin="{StaticResource FormSectionSpacing}"
             Background="Transparent"
             BorderThickness="0"
             Padding="0"
-            ItemContainerStyle="{StaticResource PlainListBoxItemStyle}"
+            ItemContainerStyle="{StaticResource SelectableListRowStyle}"
             ScrollViewer.CanContentScroll="False"
             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
             SelectionChanged="Version_Changed">
@@ -208,49 +171,40 @@
             <ListBox.ItemTemplate>
                 <DataTemplate
                     DataType="{x:Type local:BedrockDownloadRow}">
-                    <Border
-                        Style="{StaticResource BedrockVersionRowStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition
-                                    Width="34" />
-                                <ColumnDefinition
-                                    Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Border
-                                Grid.ColumnSpan="2"
-                                Margin="-8,0"
-                                Background="{DynamicResource AccentMutedBrush}"
-                                CornerRadius="6"
-                                Style="{StaticResource VersionListHoverStyle}" />
-                            <Path
-                                Grid.Column="0"
-                                Width="20"
-                                Height="20"
-                                VerticalAlignment="Center"
-                                Data="{Binding Icon}"
-                                Stroke="{DynamicResource AccentTextBrush}"
-                                StrokeEndLineCap="Round"
-                                StrokeLineJoin="Round"
-                                StrokeStartLineCap="Round"
-                                StrokeThickness="1.6"
-                                Stretch="Uniform" />
-                            <StackPanel
-                                Grid.Column="1"
-                                VerticalAlignment="Center">
-                                <TextBlock
-                                    FontSize="{DynamicResource BodyFontSize}"
-                                    FontWeight="Medium"
-                                    Foreground="{DynamicResource TextBrush}"
-                                    Text="{Binding VersionName}" />
-                                <TextBlock
-                                    Margin="0,2,0,0"
-                                    FontSize="{DynamicResource SmallFontSize}"
-                                    Foreground="{DynamicResource TextMutedBrush}"
-                                    Text="{Binding Description}" />
-                            </StackPanel>
-                        </Grid>
-                    </Border>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition
+                                Width="34" />
+                            <ColumnDefinition
+                                Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Path
+                            Grid.Column="0"
+                            Width="20"
+                            Height="20"
+                            VerticalAlignment="Center"
+                            Data="{Binding Icon}"
+                            Stroke="{DynamicResource AccentTextBrush}"
+                            StrokeEndLineCap="Round"
+                            StrokeLineJoin="Round"
+                            StrokeStartLineCap="Round"
+                            StrokeThickness="1.6"
+                            Stretch="Uniform" />
+                        <StackPanel
+                            Grid.Column="1"
+                            VerticalAlignment="Center">
+                            <TextBlock
+                                FontSize="{DynamicResource BodyFontSize}"
+                                FontWeight="Medium"
+                                Foreground="{DynamicResource TextBrush}"
+                                Text="{Binding VersionName}" />
+                            <TextBlock
+                                Margin="0,2,0,0"
+                                FontSize="{DynamicResource SmallFontSize}"
+                                Foreground="{DynamicResource TextMutedBrush}"
+                                Text="{Binding Description}" />
+                        </StackPanel>
+                    </Grid>
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>

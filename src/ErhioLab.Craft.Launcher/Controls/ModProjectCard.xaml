@@ -5,61 +5,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:ErhioLab.Craft.Launcher.Controls"
     xmlns:icons="clr-namespace:ErhioLab.Craft.Launcher.Icons">
-    <UserControl.Resources>
-        <Style
-            x:Key="ProjectMetadataStyle"
-            TargetType="ItemsControl">
-            <Setter
-                Property="ItemsPanel">
-                <Setter.Value>
-                    <ItemsPanelTemplate>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition
-                                    Width="1.25*" />
-                                <ColumnDefinition
-                                    Width="*" />
-                                <ColumnDefinition
-                                    Width="*" />
-                                <ColumnDefinition
-                                    Width="*" />
-                            </Grid.ColumnDefinitions>
-                        </Grid>
-                    </ItemsPanelTemplate>
-                </Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <DataTrigger
-                    Binding="{Binding IsDetailHeader, ElementName=Card}"
-                    Value="True">
-                    <Setter
-                        Property="ItemsPanel">
-                        <Setter.Value>
-                            <ItemsPanelTemplate>
-                                <WrapPanel />
-                            </ItemsPanelTemplate>
-                        </Setter.Value>
-                    </Setter>
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-        <Style
-            x:Key="ProjectMetadataItemStyle"
-            TargetType="Grid">
-            <Setter
-                Property="Margin"
-                Value="0,0,8,0" />
-            <Style.Triggers>
-                <DataTrigger
-                    Binding="{Binding IsDetailHeader, ElementName=Card}"
-                    Value="True">
-                    <Setter
-                        Property="Margin"
-                        Value="0,2,16,2" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-    </UserControl.Resources>
     <Grid
         Margin="0,6">
         <Grid.ColumnDefinitions>

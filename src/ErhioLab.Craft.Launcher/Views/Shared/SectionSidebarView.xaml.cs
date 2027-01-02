@@ -1,9 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
+using ErhioLab.Craft.Launcher.Localization;
 using ErhioLab.Craft.Launcher.Navigation;
 using ErhioLab.Craft.Launcher.Settings;
 
@@ -16,6 +16,7 @@ public partial class SectionSidebarView
     private SectionSidebarEntry? _selection;
     private RadioButton? _selectedButton;
     private bool _indicatorReady;
+    private string _language = App.Settings.Language;
 
     /// <summary>用户点击侧栏条目的悬浮操作按钮.</summary>
     internal event Action<SectionSidebarItem>? ActionRequested;
@@ -34,6 +35,11 @@ public partial class SectionSidebarView
         _entries = navigationItems.Select((item, index) => new SectionSidebarEntry(item, index == 0, groupName)).ToArray();
         _selection = _entries.FirstOrDefault();
         NavigationItems.ItemsSource = _entries;
+        Unloaded += (_, _) =>
+        {
+            _indicatorReady = false;
+            LocalizationManager.Changed -= LanguageChanged;
+        };
     }
 
     internal bool ApplyFeatureVisibility(LauncherFeatureVisibility features)
@@ -57,16 +63,26 @@ public partial class SectionSidebarView
 
     private void ActionButton_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: SectionSidebarItem item })
+        if (sender is Button { DataContext: SectionSidebarEntry entry } && entry.TryRequestAction())
         {
-            ActionRequested?.Invoke(item);
+            ActionRequested?.Invoke(entry.Item);
         }
     }
 
     private void Sidebar_Loaded(object sender, RoutedEventArgs e)
     {
+        // 每次打开版本设置都会重新生成侧栏, 避免静态事件保留旧条目.
+        LocalizationManager.Changed += LanguageChanged;
+        if (_language != App.Settings.Language) LanguageChanged(this, EventArgs.Empty);
         _indicatorReady = true;
         UpdateSelectionIndicator(animate: false);
+    }
+
+    private void LanguageChanged(object? sender, EventArgs e)
+    {
+        _language = App.Settings.Language;
+        foreach (var entry in _entries) entry.RefreshLanguage();
+        _ = Dispatcher.InvokeAsync(() => UpdateSelectionIndicator(animate: false), DispatcherPriority.Loaded);
     }
 
     private void NavigationItem_Loaded(object sender, RoutedEventArgs e)
@@ -120,7 +136,7 @@ public partial class SectionSidebarView
         double itemTop = button.TransformToAncestor(NavigationItems).Transform(new Point(0, 0)).Y;
         double indicatorY = itemTop + (button.ActualHeight - SidebarIndicator.Height) / 2;
 
-        if (!animate)
+        if (!animate || !Motion.Enabled)
         {
             SelectionHighlightOffset.BeginAnimation(TranslateTransform.YProperty, null);
             SidebarIndicatorOffset.BeginAnimation(TranslateTransform.YProperty, null);
@@ -132,31 +148,9 @@ public partial class SectionSidebarView
             return;
         }
 
-        AnimateOffset(SelectionHighlightOffset, itemTop);
-        AnimateOffset(SidebarIndicatorOffset, indicatorY);
-        SelectionHighlight.BeginAnimation(OpacityProperty, new DoubleAnimationUsingKeyFrames
-        {
-            KeyFrames =
-            {
-                new LinearDoubleKeyFrame(0.2, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(150))),
-                new LinearDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(320)))
-            },
-            FillBehavior = FillBehavior.Stop
-        });
-    }
-
-    private static void AnimateOffset(TranslateTransform offset, double targetY)
-    {
-        double currentY = offset.Y;
-        offset.BeginAnimation(TranslateTransform.YProperty, null);
-        offset.Y = targetY;
-        offset.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation
-        {
-            From = currentY,
-            To = targetY,
-            Duration = TimeSpan.FromMilliseconds(320),
-            EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.45 },
-            FillBehavior = FillBehavior.Stop
-        });
+        Motion.Select(SelectionHighlightOffset, TranslateTransform.YProperty, itemTop);
+        Motion.Select(SidebarIndicatorOffset, TranslateTransform.YProperty, indicatorY);
+        SelectionHighlight.Opacity = 1;
+        SidebarIndicator.Opacity = 1;
     }
 }

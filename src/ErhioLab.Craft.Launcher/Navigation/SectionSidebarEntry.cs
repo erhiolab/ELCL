@@ -11,18 +11,30 @@ internal sealed class SectionSidebarEntry : INotifyPropertyChanged
 {
     private Visibility _visibility = Visibility.Visible;
     private bool _isSelected;
+    private long? _lastRefreshClick;
+
+    internal bool TryRequestAction()
+    {
+        if (!Item.CanRefresh) return true;
+        long now = Environment.TickCount64;
+        long? previous = _lastRefreshClick;
+        _lastRefreshClick = now;
+        // 首次立即响应, 连点停止半秒后才允许再次刷新同一栏.
+        return previous is null || now - previous.Value >= 500;
+    }
 
     public SectionSidebarEntry(SectionSidebarItem item, bool isSelected, string groupName)
     {
         Item = item;
         _isSelected = isSelected;
         GroupName = groupName;
-        LocalizationManager.Changed += (_, _) =>
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Title)));
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(GroupTitle)));
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ActionToolTip)));
-        };
+    }
+
+    internal void RefreshLanguage()
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Title)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(GroupTitle)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ActionToolTip)));
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

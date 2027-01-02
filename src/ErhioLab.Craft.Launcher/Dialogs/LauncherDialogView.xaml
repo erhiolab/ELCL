@@ -7,28 +7,6 @@
     FontSize="{DynamicResource BodyFontSize}"
     Foreground="{DynamicResource TextBrush}"
     PreviewKeyDown="DialogView_PreviewKeyDown">
-    <UserControl.Resources>
-        <Style
-            x:Key="DialogButtonStyle"
-            TargetType="Button"
-            BasedOn="{StaticResource SecondaryActionStyle}">
-            <Setter
-                Property="MinWidth"
-                Value="86" />
-            <Setter
-                Property="Height"
-                Value="38" />
-            <Setter
-                Property="Padding"
-                Value="15,0" />
-            <Setter
-                Property="Margin"
-                Value="10,0,0,0" />
-            <Setter
-                Property="FontSize"
-                Value="{DynamicResource BodyFontSize}" />
-        </Style>
-    </UserControl.Resources>
 
     <Grid>
         <!-- 灰色暗层与等级色层共同覆盖主窗口. -->
@@ -50,10 +28,11 @@
             Background="Transparent" />
         <Border
             x:Name="DialogCard"
-            Width="480"
+            MaxWidth="580"
+            Margin="24,0"
             MaxHeight="420"
             Padding="26,23,26,24"
-            HorizontalAlignment="Center"
+            HorizontalAlignment="Stretch"
             VerticalAlignment="Center"
             Background="{DynamicResource PanelBrush}"
             BorderBrush="{DynamicResource LineBrush}"
@@ -110,6 +89,9 @@
                             FontSize="15"
                             Foreground="{DynamicResource TextMutedBrush}"
                             TextWrapping="Wrap" />
+                        <ContentControl
+                            x:Name="CustomBody"
+                            HorizontalContentAlignment="Stretch" />
                         <StackPanel
                             x:Name="InputPanel"
                             Margin="0,12,0,0"
@@ -128,6 +110,11 @@
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
+                <ContentControl
+                    x:Name="CustomList"
+                    Grid.Row="2"
+                    HorizontalContentAlignment="Stretch"
+                    VerticalContentAlignment="Stretch" />
                 <StackPanel
                     x:Name="AgreementReadingPanel"
                     Grid.Row="3"

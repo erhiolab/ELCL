@@ -2,7 +2,6 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -335,11 +334,7 @@ public sealed partial class LauncherBackgroundPresenter : Grid
         MediaReady?.Invoke(file);
         BackgroundChanged?.Invoke();
         Opacity = 1;
-        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-            FillBehavior = FillBehavior.Stop
-        });
+        Motion.Play(this, OpacityProperty, 0, 1, 220);
     }
 
     private void RestartSlideTimer()

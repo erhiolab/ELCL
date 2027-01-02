@@ -53,12 +53,20 @@ public partial class LauncherSettingsPage
 
     private async void CheckLauncherUpdate_Click(object sender, RoutedEventArgs e) => await App.CheckLauncherUpdatesAsync(manual: true);
 
+    private CheckBox Notice(string key) => Notices.Options.OfType<CheckBox>().Single(box => Equals(box.Tag, key));
+
+    private CheckBox JavaReleaseNoticeBox => Notice(nameof(JavaReleaseNoticeBox));
+    private CheckBox JavaSnapshotNoticeBox => Notice(nameof(JavaSnapshotNoticeBox));
+    private CheckBox BedrockReleaseNoticeBox => Notice(nameof(BedrockReleaseNoticeBox));
+    private CheckBox BedrockPreviewNoticeBox => Notice(nameof(BedrockPreviewNoticeBox));
+
     private void RefreshOptions()
     {
         JavaReleaseNoticeBox.IsChecked = App.Settings.NotifyGameReleases;
         JavaSnapshotNoticeBox.IsChecked = App.Settings.NotifyGamePreviews;
         BedrockReleaseNoticeBox.IsChecked = App.Settings.NotifyBedrockReleases;
         BedrockPreviewNoticeBox.IsChecked = App.Settings.NotifyBedrockPreviews;
+        Notices.RefreshSummary();
     }
 
     private void UpdateNotice_Click(object sender, RoutedEventArgs e)

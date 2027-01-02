@@ -28,15 +28,15 @@ public partial class VersionSettingsView
     internal LocalMinecraftVersion? Version { get; private set; }
     private string _gameDirectory = "";
     private int _generation;
-    private readonly LaunchSettingsPage _launchSettingsPage;
-    private readonly VersionLogsPage _logsPage;
-    private readonly VersionModsPage _modsPage;
-    private readonly VersionPacksPage _resourcePacksPage;
-    private readonly VersionPacksPage _shaderPacksPage;
-    private readonly VersionWorldsPage _worldsPage;
-    private readonly VersionServersPage _serversPage;
-    private readonly VersionPacksPage _dataPacksPage;
-    private readonly VersionExportPage _exportPage;
+    private readonly Lazy<LaunchSettingsPage> _launchSettingsPage;
+    private readonly Lazy<VersionLogsPage> _logsPage;
+    private readonly Lazy<VersionModsPage> _modsPage;
+    private readonly Lazy<VersionPacksPage> _resourcePacksPage;
+    private readonly Lazy<VersionPacksPage> _shaderPacksPage;
+    private readonly Lazy<VersionWorldsPage> _worldsPage;
+    private readonly Lazy<VersionServersPage> _serversPage;
+    private readonly Lazy<VersionPacksPage> _dataPacksPage;
+    private readonly Lazy<VersionExportPage> _exportPage;
     private readonly AnimatedPageHost _pageHost;
     private readonly Stack<FrameworkElement> _modHistory = new();
     private CancellationTokenSource? _loaderEditPending;
@@ -47,51 +47,90 @@ public partial class VersionSettingsView
     {
         InitializeComponent();
         ViewLayout.Children.Remove(SidebarHost);
-        _launchSettingsPage = new LaunchSettingsPage();
-        _logsPage = new VersionLogsPage();
         PageHost.Content = null;
         _pageHost = new AnimatedPageHost(OverviewPage);
         PageHost.Content = _pageHost;
-        _modsPage = new VersionModsPage();
-        _resourcePacksPage = new VersionPacksPage(MinecraftPackKind.ResourcePack);
-        _shaderPacksPage = new VersionPacksPage(MinecraftPackKind.ShaderPack);
-        _worldsPage = new VersionWorldsPage();
-        _serversPage = new VersionServersPage();
-        _dataPacksPage = new VersionPacksPage(MinecraftPackKind.DataPack);
-        _exportPage = new VersionExportPage();
-        _modsPage.BrowseRequested += context => OpenCommunityBrowser(ModProjectKind.Mod, context, _modsPage);
-        _modsPage.DetailsRequested += (row, context) => OpenModDetails(row, context, _modsPage);
-        ConnectPacksPage(_resourcePacksPage);
-        ConnectPacksPage(_shaderPacksPage);
-        ConnectPacksPage(_dataPacksPage);
-        _worldsPage.DataPacksRequested += world =>
+        _launchSettingsPage = new(() => new LaunchSettingsPage());
+        _logsPage = Deferred(() => new VersionLogsPage(), (page, version) => page.SetVersionDirectory(version.FolderPath));
+        _exportPage = Deferred(() => new VersionExportPage(), (page, version) => page.SetContext(_gameDirectory, version));
+        _modsPage = Deferred(() =>
         {
-            if (Version is not { } version) return;
-            _dataPacksPage.SetWorldContext(_gameDirectory, version, world);
-            _modHistory.Push(_worldsPage);
-            _pageHost.Navigate(_dataPacksPage);
-        };
-        _worldsPage.ChunkEditorRequested += world =>
+            var page = new VersionModsPage();
+            page.BrowseRequested += context => OpenCommunityBrowser(ModProjectKind.Mod, context, page);
+            page.DetailsRequested += (row, context) => OpenModDetails(row, context, page);
+            return page;
+        }, (page, version) => page.SetContext(new ModBrowserContext(version.GameVersion, CommunityMods.Loader(version.Loader), version.FolderPath)));
+        _resourcePacksPage = Packs(MinecraftPackKind.ResourcePack);
+        _shaderPacksPage = Packs(MinecraftPackKind.ShaderPack);
+        _dataPacksPage = new(() =>
         {
-            if (Version is not { } version) return;
-            var editor = new WorldChunkEditorPage(Path.Combine(version.FolderPath, "saves"), world,
-                (dimension, chunks) => _worldsPage.RemoveChunksAsync(version, world, dimension, chunks));
-            editor.BackRequested += () => CloseModPage();
-            _modHistory.Push(_worldsPage);
-            _pageHost.Navigate(editor);
-        };
-        _worldsPage.QuickPlayRequested += world => Version is { } version
-            ? App.GameLauncher.StartWorldAsync(_gameDirectory, version, world) : Task.CompletedTask;
-        _serversPage.JoinRequested += address => Version is { } version
-            ? App.GameLauncher.StartServerAsync(_gameDirectory, version, address) : Task.CompletedTask;
-        _dataPacksPage.BackRequested += () => CloseModPage();
+            var page = new VersionPacksPage(MinecraftPackKind.DataPack);
+            ConnectPacksPage(page);
+            page.BackRequested += () => CloseModPage();
+            return page;
+        });
+        _worldsPage = Deferred(() =>
+        {
+            var page = new VersionWorldsPage();
+            page.DataPacksRequested += world =>
+            {
+                if (Version is not { } version) return;
+                _dataPacksPage.Value.SetWorldContext(_gameDirectory, version, world);
+                _modHistory.Push(page);
+                _pageHost.Navigate(_dataPacksPage.Value);
+            };
+            page.ChunkEditorRequested += world =>
+            {
+                if (Version is not { } version) return;
+                var editor = new WorldChunkEditorPage(Path.Combine(version.FolderPath, "saves"), world,
+                    (dimension, chunks) => page.RemoveChunksAsync(version, world, dimension, chunks));
+                editor.BackRequested += () => CloseModPage();
+                _modHistory.Push(page);
+                _pageHost.Navigate(editor);
+            };
+            page.QuickPlayRequested += world => Version is { } version
+                ? App.GameLauncher.StartWorldAsync(_gameDirectory, version, world) : Task.CompletedTask;
+            return page;
+        }, (page, version) => page.SetVersion(version));
+        _serversPage = Deferred(() =>
+        {
+            var page = new VersionServersPage();
+            page.JoinRequested += address => Version is { } version
+                ? App.GameLauncher.StartServerAsync(_gameDirectory, version, address) : Task.CompletedTask;
+            return page;
+        }, (page, version) => page.SetVersion(version));
         Unloaded += (_, _) =>
         {
-            if (ReferenceEquals(_pageHost.CurrentPage, _launchSettingsPage)) _launchSettingsPage.FlushPendingChanges();
+            if (_pageHost.CurrentPage is LaunchSettingsPage launch) launch.FlushPendingChanges();
             CloseLoaderEdit();
         };
         LocalizationManager.Changed += (_, _) => RefreshSummary();
     }
+
+    private readonly List<Action<LocalMinecraftVersion>> _updates = [];
+
+    // 未打开的页面不创建控件, 首次访问读取最新上下文. 已打开的页面随版本同步.
+    private Lazy<T> Deferred<T>(Func<T> create, Action<T, LocalMinecraftVersion> update)
+    {
+        var lazy = new Lazy<T>(() =>
+        {
+            var page = create();
+            if (Version is { } version) update(page, version);
+            return page;
+        });
+        _updates.Add(version =>
+        {
+            if (lazy.IsValueCreated) update(lazy.Value, version);
+        });
+        return lazy;
+    }
+
+    private Lazy<VersionPacksPage> Packs(MinecraftPackKind kind) => Deferred(() =>
+    {
+        var page = new VersionPacksPage(kind);
+        ConnectPacksPage(page);
+        return page;
+    }, (page, version) => page.SetContext(_gameDirectory, version));
 
     private void ConnectPacksPage(VersionPacksPage page)
     {
@@ -119,27 +158,27 @@ public partial class VersionSettingsView
 
     private void RefreshSidebar()
     {
-        List<(SectionSidebarItem Item, FrameworkElement Page, Func<Task>? Action)> routes = [];
-        void Add(string key, System.Windows.Media.Geometry icon, FrameworkElement page, Func<Task>? refresh = null, string? tooltip = null) =>
+        List<(SectionSidebarItem Item, Func<FrameworkElement> Page, Func<Task>? Action)> routes = [];
+        void Add(string key, System.Windows.Media.Geometry icon, Func<FrameworkElement> page, Func<Task>? refresh = null, string? tooltip = null) =>
             routes.Add((new SectionSidebarItem(key, icon, CanRefresh: refresh is not null,
                 ActionToolTipKey: refresh is null ? null : tooltip ?? "versionSettings.refreshList"), page, refresh));
 
-        Add("versionSettings.overview", LauncherIcons.VersionRelease, OverviewPage);
+        Add("versionSettings.overview", LauncherIcons.VersionRelease, () => OverviewPage);
         routes.Add((new SectionSidebarItem("versionSettings.settings", LauncherIcons.Settings, CanReset: true,
-            ActionToolTipKey: "versionLaunch.reset"), _launchSettingsPage, ConfirmVersionResetAsync));
+            ActionToolTipKey: "versionLaunch.reset"), () => _launchSettingsPage.Value, ConfirmVersionResetAsync));
         if (Version is { } current && CommunityMods.HasLoader(current))
-            Add("mods.manage", LauncherIcons.ModsAndResources, _modsPage, _modsPage.RefreshAsync);
-        Add("community.resourcePacks", LauncherIcons.Image, _resourcePacksPage, _resourcePacksPage.RefreshAsync);
-        Add("community.shaderPacks", LauncherIcons.DayTheme, _shaderPacksPage, _shaderPacksPage.RefreshAsync);
-        Add("worlds.title", LauncherIcons.Globe, _worldsPage, () => _pageHost.CurrentPage switch
+            Add("mods.manage", LauncherIcons.ModsAndResources, () => _modsPage.Value, () => _modsPage.Value.RefreshAsync());
+        Add("community.resourcePacks", LauncherIcons.Image, () => _resourcePacksPage.Value, () => _resourcePacksPage.Value.RefreshAsync());
+        Add("community.shaderPacks", LauncherIcons.DayTheme, () => _shaderPacksPage.Value, () => _shaderPacksPage.Value.RefreshAsync());
+        Add("worlds.title", LauncherIcons.Globe, () => _worldsPage.Value, () => _pageHost.CurrentPage switch
         {
             WorldChunkEditorPage editor => editor.RefreshAsync(),
-            _ when ReferenceEquals(_pageHost.CurrentPage, _dataPacksPage) => _dataPacksPage.RefreshAsync(),
-            _ => _worldsPage.RefreshAsync()
+            VersionPacksPage packs when _dataPacksPage.IsValueCreated && ReferenceEquals(packs, _dataPacksPage.Value) => packs.RefreshAsync(),
+            _ => _worldsPage.Value.RefreshAsync()
         });
-        Add("servers.title", LauncherIcons.Server, _serversPage, _serversPage.RefreshAsync);
-        Add("versionLogs.title", LauncherIcons.Document, _logsPage, () => _logsPage.RefreshAsync(notify: true));
-        Add("packExport.title", LauncherIcons.Toolbox, _exportPage, _exportPage.RefreshAsync, "packExport.rescan");
+        Add("servers.title", LauncherIcons.Server, () => _serversPage.Value, () => _serversPage.Value.RefreshAsync());
+        Add("versionLogs.title", LauncherIcons.Document, () => _logsPage.Value, () => _logsPage.Value.RefreshAsync(notify: true));
+        Add("packExport.title", LauncherIcons.Toolbox, () => _exportPage.Value, () => _exportPage.Value.RefreshAsync(), "packExport.rescan");
 
         var byItem = routes.ToDictionary(route => route.Item);
         var sidebar = new SectionSidebarView(routes.Select(route => route.Item).ToArray());
@@ -147,12 +186,12 @@ public partial class VersionSettingsView
         sidebar.SelectionChanged += item =>
         {
             CloseLoaderEdit(backToOverview: false);
-            if (ReferenceEquals(_pageHost.CurrentPage, _launchSettingsPage)) _launchSettingsPage.FlushPendingChanges();
+            if (_pageHost.CurrentPage is LaunchSettingsPage launch) launch.FlushPendingChanges();
             _modHistory.Clear();
-            var route = byItem[item];
-            if (ReferenceEquals(route.Page, _launchSettingsPage) && Version is { } version)
-                _launchSettingsPage.SetVersionContext(_gameDirectory, version);
-            _pageHost.Navigate(route.Page, back: ReferenceEquals(route.Page, OverviewPage));
+            var page = byItem[item].Page();
+            if (page is LaunchSettingsPage && Version is { } version)
+                _launchSettingsPage.Value.SetVersionContext(_gameDirectory, version);
+            _pageHost.Navigate(page, back: ReferenceEquals(page, OverviewPage));
         };
         sidebar.ActionRequested += async item =>
         {
@@ -167,27 +206,21 @@ public partial class VersionSettingsView
         if (await LauncherDialogs.ConfirmAsync(L("versionLaunch.reset"), L("versionLaunch.resetPrompt"), confirmText: L("reset.button"))
             && ReferenceEquals(Version, version))
         {
-            if (!ReferenceEquals(_pageHost.CurrentPage, _launchSettingsPage))
-                _launchSettingsPage.SetVersionContext(_gameDirectory, version);
-            _launchSettingsPage.ResetVersionOptions();
+            if (!ReferenceEquals(_pageHost.CurrentPage, _launchSettingsPage.Value))
+                _launchSettingsPage.Value.SetVersionContext(_gameDirectory, version);
+            _launchSettingsPage.Value.ResetVersionOptions();
         }
     }
 
     internal void SetVersion(string gameDirectory, LocalMinecraftVersion version)
     {
         CloseLoaderEdit(backToOverview: false);
-        if (ReferenceEquals(_pageHost.CurrentPage, _launchSettingsPage)) _launchSettingsPage.FlushPendingChanges();
+        if (_pageHost.CurrentPage is LaunchSettingsPage launch) launch.FlushPendingChanges();
         _gameDirectory = Path.GetFullPath(gameDirectory);
         Version = version;
-        _exportPage.SetContext(_gameDirectory, version);
-        _modsPage.SetContext(new ModBrowserContext(version.GameVersion, CommunityMods.Loader(version.Loader), version.FolderPath));
-        _resourcePacksPage.SetContext(_gameDirectory, version);
-        _shaderPacksPage.SetContext(_gameDirectory, version);
-        _worldsPage.SetVersion(version);
-        _serversPage.SetVersion(version);
+        foreach (var update in _updates) update(version);
         _modHistory.Clear();
         RefreshSidebar();
-        _logsPage.SetVersionDirectory(version.FolderPath);
         _generation++;
         ActionsPanel.IsEnabled = true;
         SidebarHost.IsEnabled = true;
@@ -201,7 +234,7 @@ public partial class VersionSettingsView
         var page = _pageHost.CurrentPage;
         if (ReferenceEquals(page, OverviewPage))
             return CloseLoaderEdit() || BackNavigation.TryCollapse(RenameReveal) || BackNavigation.TryCollapse(DescriptionReveal);
-        if (ReferenceEquals(page, _logsPage)) return _logsPage.CloseLog();
+        if (page is VersionLogsPage logs) return logs.CloseLog();
         return BackNavigation.TryGoBack(page) || CloseModPage();
     }
 

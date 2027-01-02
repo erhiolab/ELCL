@@ -1,20 +1,20 @@
 using System.Windows;
 using System.Windows.Controls;
 
+using ErhioLab.Craft.Launcher.Controls;
 using ErhioLab.Craft.Launcher.Settings;
 
 namespace ErhioLab.Craft.Launcher.Views.Settings;
 
 public partial class FeatureVisibilityCard
 {
-    private readonly CheckBox[] _options;
+    private readonly MultiSelectBox[] _groups;
 
     public FeatureVisibilityCard()
     {
         InitializeComponent();
-        _options = OptionGroups.Children.OfType<Grid>()
-            .SelectMany(row => row.Children.OfType<WrapPanel>())
-            .SelectMany(panel => panel.Children.OfType<CheckBox>()).ToArray();
+        _groups = OptionGroups.Children.OfType<Grid>()
+            .SelectMany(row => row.Children.OfType<MultiSelectBox>()).ToArray();
     }
 
     private void Card_Loaded(object sender, RoutedEventArgs e)
@@ -28,11 +28,15 @@ public partial class FeatureVisibilityCard
     private void Refresh()
     {
         var features = App.FeatureVisibility;
-        foreach (CheckBox box in _options)
+        foreach (var group in _groups)
         {
-            if (box.Tag is not LauncherHiddenFeatures feature) continue;
-            box.IsChecked = features.IsConfiguredHidden(feature);
-            box.IsEnabled = !features.IsParentConfiguredHidden(feature);
+            foreach (CheckBox box in group.Options)
+            {
+                if (box.Tag is not LauncherHiddenFeatures feature) continue;
+                box.IsChecked = features.IsConfiguredHidden(feature);
+                box.IsEnabled = !features.IsParentConfiguredHidden(feature);
+            }
+            group.RefreshSummary();
         }
 
         Card.SetResourceReference(HeaderedContentControl.HeaderProperty, features.IsTemporarilyRevealed
@@ -43,9 +47,14 @@ public partial class FeatureVisibilityCard
 
     private void Option_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not CheckBox { IsEnabled: true, Tag: LauncherHiddenFeatures feature } box) return;
-        LauncherHiddenFeatures current = App.Settings.HiddenFeatures;
-        LauncherHiddenFeatures updated = box.IsChecked == true ? current | feature : current & ~feature;
+        if (sender is not MultiSelectBox group) return;
+        var current = App.Settings.HiddenFeatures;
+        var updated = current;
+        foreach (CheckBox box in group.Options)
+        {
+            if (!box.IsEnabled || box.Tag is not LauncherHiddenFeatures feature) continue;
+            updated = box.IsChecked == true ? updated | feature : updated & ~feature;
+        }
         if (updated != current && !App.UpdateSettings(App.Settings with { HiddenFeatures = updated })) Refresh();
     }
 }

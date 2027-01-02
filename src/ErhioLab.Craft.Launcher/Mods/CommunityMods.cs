@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
@@ -25,18 +24,18 @@ internal sealed record ModBrowserContext(string? GameVersion, string? Loader, st
 
     internal static ModBrowserContext Current()
     {
-        string? path = App.Settings.SelectedVersionPath;
+        string? path = App.Settings.IsBedrockSelected ? null : App.Settings.SelectedVersionPath;
         if (path is null || !Directory.Exists(path)) return new(null, null, null);
         try
         {
             string? versions = Path.GetDirectoryName(path), game = versions is null ? null : Path.GetDirectoryName(versions);
             var version = game is null ? null : LocalMinecraftVersionScanner.Scan(game).FirstOrDefault(item => string.Equals(item.FolderPath, path, StringComparison.OrdinalIgnoreCase));
-            return new(version?.GameVersion, CommunityMods.Loader(version?.Loader), path);
+            return version is { IsValid: true } ? new(version.GameVersion, CommunityMods.Loader(version.Loader), path) : new(null, null, null);
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
         {
             App.Logger.Error("Mods", "读取当前游戏版本失败.", error);
-            return new(null, null, path);
+            return new(null, null, null);
         }
     }
 }
@@ -46,11 +45,19 @@ internal static class CommunityMods
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(25) };
     private static readonly HttpClient IconHttp = new() { Timeout = Timeout.InfiniteTimeSpan };
     private static readonly SemaphoreSlim Enrichment = new(3);
-    private static readonly ConcurrentDictionary<string, Task<McModTranslation?>> Translations = new();
-    private static readonly ConcurrentDictionary<string, Task<ImageSource?>> Images = new();
-    private static readonly ConcurrentDictionary<string, Task<ModProject?>> LocalProjects = new();
+    private static readonly RecentRequests<McModTranslation> Translations = new(512);
+    private static readonly RecentRequests<ImageSource> Images = new(128);
+    private static readonly RecentRequests<ModProject> LocalProjects = new(512);
     private static readonly SemaphoreSlim LocalLookup = new(2);
     internal static event Action<string>? Installed;
+
+    internal static void TrimInactiveCache()
+    {
+        Images.Trim(16);
+        Translations.Trim(64);
+        LocalProjects.Trim(64);
+    }
+
     internal static string L(string key) => LocalizationManager.Get("mods." + key);
     internal static bool IsTranslationEnabled => ModLocalization.IsEnabled(App.Settings);
     internal static CommunitySource Source => App.Settings.CommunityDownloadSource == VersionListSource.MirrorFirst ? CommunitySource.MirrorFirst : CommunitySource.OfficialFirst;
@@ -62,8 +69,7 @@ internal static class CommunityMods
     internal static Task<ModProject?> IdentifyAsync(LocalModInfo mod)
     {
         if (mod.Sha1.Length != 40) return Task.FromResult<ModProject?>(null);
-        if (LocalProjects.TryGetValue(mod.Sha1, out var previous) && previous.IsCompletedSuccessfully && previous.Result is null) LocalProjects.TryRemove(mod.Sha1, out _);
-        return LocalProjects.GetOrAdd(mod.Sha1, _ => IdentifyCoreAsync(mod));
+        return LocalProjects.Get(mod.Sha1, () => IdentifyCoreAsync(mod));
     }
 
     private static async Task<ModProject?> IdentifyCoreAsync(LocalModInfo mod)
@@ -105,7 +111,7 @@ internal static class CommunityMods
 
     internal static async Task RememberProjectAsync(string sha1, ModProject project)
     {
-        LocalProjects[sha1] = Task.FromResult<ModProject?>(project);
+        LocalProjects.Set(sha1, project);
         try
         {
             string path = LauncherCache.Shared.Community("projects", sha1.ToLowerInvariant(), ".json");
@@ -131,8 +137,7 @@ internal static class CommunityMods
     {
         if (!IsTranslationEnabled || project is { Kind: not ModProjectKind.Mod }) return Task.FromResult<McModTranslation?>(null);
         string key = project is null ? "query:" + name : project.Platform + ":" + project.Id;
-        if (Translations.TryGetValue(key, out var previous) && previous.IsCompletedSuccessfully && previous.Result is null) Translations.TryRemove(key, out _);
-        return Translations.GetOrAdd(key, _ => TranslateAsync(name, project));
+        return Translations.Get(key, () => TranslateAsync(name, project));
     }
 
     private static async Task<McModTranslation?> TranslateAsync(string name, ModProject? project)
@@ -177,9 +182,8 @@ internal static class CommunityMods
     internal static Task<ImageSource?> ImageAsync(Uri? uri)
     {
         if (uri is null) return Task.FromResult<ImageSource?>(null);
-        if (Images.TryGetValue(uri.AbsoluteUri, out var previous) && previous.IsCompletedSuccessfully && previous.Result is null) Images.TryRemove(uri.AbsoluteUri, out _);
         // WIC 管线要求 MTA, 并将图片解码与缩放留在后台, 不占用界面线程.
-        return Images.GetOrAdd(uri.AbsoluteUri, _ => Task.Run(() => LoadImageAsync(uri)));
+        return Images.Get(uri.AbsoluteUri, () => Task.Run(() => LoadImageAsync(uri)));
     }
 
     private static async Task<ImageSource?> LoadImageAsync(Uri uri)
@@ -303,9 +307,13 @@ public sealed class ModProjectRow : INotifyPropertyChanged
     public string WikiHint => CommunityMods.L(Translation is null ? "searchWiki" : "openWiki");
     public System.Windows.Visibility WikiVisibility => Project.Kind == ModProjectKind.Mod && ModLocalization.SupportsLanguage(App.Settings.Language)
         ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
-    public IReadOnlyList<string> CategoryLabels => Project.Categories.Select(ModPresentation.CategoryName).Distinct().Take(3).ToArray();
+    public IReadOnlyList<string> CategoryLabels => Project.Kind == ModProjectKind.Map
+        ? Project.Categories.Select(CommunityResourceCatalog.MapTagName).Distinct().ToArray()
+        : Project.Categories.Select(ModPresentation.CategoryName).Distinct().Take(3).ToArray();
     public Geometry KindIcon => CommunityResourceCatalog.Icon(Project.Kind);
-    public string LoadersText => !CommunityResourceCatalog.HasLoaderFilter(Project.Kind)
+    public string LoadersText => Project.Kind == ModProjectKind.Map && Project.GameVersions.Count > 0
+        ? string.Join(" / ", Project.GameVersions.OrderDescending(ModPresentation.VersionOrder))
+        : !CommunityResourceCatalog.HasLoaderFilter(Project.Kind)
         ? LocalizationManager.Get(CommunityResourceCatalog.TitleKey(Project.Kind)) : Project.Loaders.Count == 0
         ? CommunityMods.L("anyLoader") : string.Join(" / ", Project.Loaders.OrderBy(ModPresentation.LoaderOrder).Select(ModPresentation.LoaderName));
     public string PlatformText => Project.Platform.ToString();
@@ -332,6 +340,30 @@ public sealed class ModProjectRow : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
     private Task? _iconEnrichment;
     private int _translationVersion;
+    public string QuickLabel { get; private set; } = CommunityResourceCatalog.L("install");
+    public bool CanQuickInstall { get; private set; } = true;
+    public Geometry QuickIcon => ActionKey switch
+    {
+        "update" => Icons.LauncherIcons.ArrowUp,
+        "installed" => Icons.LauncherIcons.Check,
+        "retry" => Icons.LauncherIcons.Refresh,
+        "checking" => Icons.LauncherIcons.Clock,
+        "details" => Icons.LauncherIcons.Info,
+        _ => Icons.LauncherIcons.Download
+    };
+    internal string ActionKey { get; private set; } = "install";
+    internal LocalModInfo? InstalledFile { get; set; }
+    internal ModFile? UpdateFile { get; set; }
+    internal void SetAction(string key, bool enabled = true)
+    {
+        ActionKey = key;
+        QuickLabel = CommunityResourceCatalog.L(key);
+        CanQuickInstall = enabled;
+        PropertyChanged?.Invoke(this, new(nameof(QuickIcon)));
+        PropertyChanged?.Invoke(this, new(nameof(QuickLabel)));
+        PropertyChanged?.Invoke(this, new(nameof(CanQuickInstall)));
+    }
+
     internal ModProjectRow(ModProject project) => Project = project;
     internal Task EnrichAsync() => Task.WhenAll(_iconEnrichment ??= LoadIconAsync(), LoadTranslationAsync());
 

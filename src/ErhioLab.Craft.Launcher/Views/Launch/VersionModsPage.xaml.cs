@@ -56,9 +56,66 @@ public partial class VersionModsPage : IBackNavigation
         };
     }
 
+    private sealed record SourceOption(string Label, AutoModpackGroup? Pack)
+    {
+        public override string ToString() => Label;
+    }
+
+    private AutoModpackGroup? _pack;
+    private bool IsPack => _pack is not null;
+    private bool _bindingSources;
+
+    private void BindSources(List<AutoModpackGroup> packs, AutoModpackGroup? selected)
+    {
+        List<SourceOption> options = [new(CommunityMods.L("localGroup"), null)];
+        var names = packs.CountBy(pack => pack.Name).ToDictionary();
+        foreach (var pack in packs)
+        {
+            string name = pack.Name.Length == 0 ? "AutoModpack" : pack.Name;
+            if (names[pack.Name] > 1) name += " · " + Path.GetFileName(pack.Key);
+            options.Add(new(pack.Current ? string.Format(CommunityMods.L("currentPack"), name) : name, pack));
+        }
+        _bindingSources = true;
+        try
+        {
+            ModSource.ItemsSource = options;
+            ModSource.SelectedItem = options.First(item => item.Pack == selected);
+            ModSource.Visibility = packs.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        }
+        finally
+        {
+            _bindingSources = false;
+        }
+        SetSource(selected);
+    }
+
+    private void Source_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_bindingSources || ModSource.SelectedItem is not SourceOption option) return;
+        SetSource(option.Pack);
+        _ = RefreshAsync();
+    }
+
+    private void SetSource(AutoModpackGroup? pack)
+    {
+        if (_pack == pack) return;
+        _pack = pack;
+        _lookup?.Cancel();
+        ResetUpdates();
+        DetailsReveal.IsExpanded = false;
+        DetailsReveal.DataContext = null;
+        _rows = [];
+        ModsList.ItemsSource = null;
+        ModsList.SelectionMode = IsPack ? SelectionMode.Single : SelectionMode.Extended;
+        Management.Visibility = IsPack ? Visibility.Collapsed : Visibility.Visible;
+        PackNotice.Visibility = IsPack ? Visibility.Visible : Visibility.Collapsed;
+        UpdateWindowsDropTarget();
+    }
+
     internal void SetContext(ModBrowserContext context)
     {
         _context = context;
+        BindSources([], null);
         ResetUpdates();
         _directory = Path.Combine(context.VersionDirectory!, "mods");
         _generation++;
@@ -68,6 +125,7 @@ public partial class VersionModsPage : IBackNavigation
         DetailsReveal.DataContext = null;
         _rows = [];
         ModsList.ItemsSource = null;
+        SearchBox.Clear();
         if (IsLoaded) _ = RefreshAsync();
     }
 
@@ -82,7 +140,7 @@ public partial class VersionModsPage : IBackNavigation
 
     private void UpdateWindowsDropTarget()
     {
-        if (!IsLoaded || !IsVisible || !IsHitTestVisible)
+        if (IsPack || !IsLoaded || !IsVisible || !IsHitTestVisible)
         {
             _windowsDrop?.Dispose();
             _windowsDrop = null;
@@ -106,23 +164,20 @@ public partial class VersionModsPage : IBackNavigation
 
     private void Installed(string directory)
     {
-        if (string.Equals(directory, _directory, StringComparison.OrdinalIgnoreCase)) _ = ReloadAsync(false);
+        if (string.Equals(directory, _directory, StringComparison.OrdinalIgnoreCase)) _ = RefreshAsync();
     }
 
-    internal Task RefreshAsync() => ReloadAsync(true);
-
-    private Task ReloadAsync(bool checkUpdates)
+    internal Task RefreshAsync()
     {
-        if (!_busy) return _scanWork = RefreshCoreAsync(checkUpdates);
+        if (!_busy) return _scanWork = RefreshCoreAsync();
         _refreshPending = true;
         return Task.CompletedTask;
     }
 
-    private async Task RefreshCoreAsync(bool checkUpdates)
+    private async Task RefreshCoreAsync()
     {
         if (string.IsNullOrEmpty(_directory)) return;
         CancelUpdateCheck();
-        CheckUpdatesButton.IsEnabled = false;
         _scan?.Cancel();
         var request = new CancellationTokenSource();
         _scan = request;
@@ -133,15 +188,37 @@ public partial class VersionModsPage : IBackNavigation
         App.Logger.Information("Mods", $"扫描本地 Mods: {directory}.");
         try
         {
-            var paths = await Task.Run(() => LocalModManager.EnumerateFiles(directory, request.Token), request.Token);
+            string? key = _pack?.Key;
+            var (groups, selectedPack, rows) = await Task.Run(() =>
+            {
+                string version = context.VersionDirectory!;
+                List<AutoModpackGroup> packs;
+                try
+                {
+                    packs = AutoModpackCatalog.Discover(version, request.Token);
+                }
+                catch (Exception error) when (Caching.CacheFileTree.IsFileSystemError(error))
+                {
+                    App.Logger.Error("Mods", "扫描 AutoModpack 整合包失败.", error);
+                    if (key is not null) throw;
+                    packs = [];
+                }
+                var selected = packs.Find(pack => pack.Key == key);
+                var items = selected is null
+                    ? LocalModManager.EnumerateFiles(directory, request.Token).Select(path => new LocalModRow(path)).ToArray()
+                    : AutoModpackCatalog.Files(version, selected, request.Token)
+                        .OrderBy(file => file.Name, StringComparer.CurrentCultureIgnoreCase)
+                        .Select(file => new LocalModRow(file.Path, file.Name)).ToArray();
+                return (packs, selected, items);
+            }, request.Token);
             if (!ReferenceEquals(_scan, request)) return;
-            var rows = paths.Select(path => new LocalModRow(path)).ToArray();
+            BindSources(groups, selectedPack);
             string? previousDetails = DetailsReveal.IsExpanded ? (DetailsReveal.DataContext as LocalModRow)?.Mod.Path : null;
             _rows = new(rows);
             ModsList.ItemsSource = _rows;
-            ApplyFilter();
+            RefreshUpdateFilter();
             if (previousDetails is not null && FindVisibleRow(previousDetails) is { } selected) OpenLocalInfo(selected);
-            App.Logger.Information("Mods", $"本地 Mods 文件已列出: {paths.Count} 项, 开始后台读取详情.");
+            App.Logger.Information("Mods", $"本地 Mods 文件已列出: {rows.Length} 项, 开始后台读取详情.");
             await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background, request.Token);
             var pending = Channel.CreateUnbounded<LocalModRow>();
             var enrichment = Task.WhenAll(EnrichRowsAsync(pending.Reader, request), EnrichRowsAsync(pending.Reader, request));
@@ -164,7 +241,7 @@ public partial class VersionModsPage : IBackNavigation
                         App.Logger.Error("Mods", $"读取 Mods 文件失败: {row.Mod.FileName}.", error);
                     }
 
-                    var cached = await ModUpdateCache.ReadAsync(context, metadata, token);
+                    var cached = selectedPack is not null ? null : await ModUpdateCache.ReadAsync(context, metadata, token);
                     await Dispatcher.InvokeAsync(() =>
                     {
                         if (!ReferenceEquals(_scan, request) || row.IsDeleted) return;
@@ -172,13 +249,12 @@ public partial class VersionModsPage : IBackNavigation
                         row.SetUpdate(cached);
                         if (cached is not null && ModsList.SelectedItems.Contains(row)) RefreshSelectionBar();
                         if (SearchBox.Text.Trim().Length > 0) ApplyFilter();
-                        pending.Writer.TryWrite(row);
+                        if (selectedPack is null) pending.Writer.TryWrite(row);
                     }, DispatcherPriority.Background, token);
                 });
                 request.Token.ThrowIfCancellationRequested();
                 RefreshUpdateFilter();
-                CheckUpdatesButton.IsEnabled = _rows.Count > 0;
-                if (checkUpdates) _ = CheckUpdatesAsync(automatic: true);
+                _ = CheckUpdatesAsync();
                 App.Logger.Information("Mods", $"本地 Mods 详情读取完成: {rows.Length} 项, 无法解析={rows.Count(row => row.Mod.Error is not null)}.");
             }
             finally
@@ -243,14 +319,18 @@ public partial class VersionModsPage : IBackNavigation
 
     private void UpdateEmptyState()
     {
-        EmptyText.Text = CommunityMods.L(_rows.Count == 0 ? "noLocalMods" : "noMatchingMods");
+        EmptyText.Text = CommunityMods.L(_rows.Count == 0 ? (IsPack ? "emptyPack" : "noLocalMods") : "noMatchingMods");
         EmptyText.Visibility = ModsList.Items.IsEmpty ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void Browse_Click(object sender, RoutedEventArgs e) => BrowseRequested?.Invoke(_context);
+    private void Browse_Click(object sender, RoutedEventArgs e)
+    {
+        if (!IsPack) BrowseRequested?.Invoke(_context);
+    }
 
     private void Folder_Click(object sender, RoutedEventArgs e)
     {
+        if (IsPack) return;
         try
         {
             Directory.CreateDirectory(_directory);
@@ -263,7 +343,10 @@ public partial class VersionModsPage : IBackNavigation
         }
     }
 
-    private void SelectAll_Click(object sender, RoutedEventArgs e) => ModsList.SelectAll();
+    private void SelectAll_Click(object sender, RoutedEventArgs e)
+    {
+        if (!IsPack) ModsList.SelectAll();
+    }
 
     private void Selection_Changed(object sender, SelectionChangedEventArgs e)
     {
@@ -276,11 +359,12 @@ public partial class VersionModsPage : IBackNavigation
     private void RefreshSelectionBar()
     {
         int count = ModsList.SelectedItems.Count;
-        SelectionBar?.UpdateSelection(count, string.Format(CommunityMods.L("selected"), count));
+        SelectionBar?.UpdateSelection(IsPack ? 0 : count, string.Format(CommunityMods.L("selected"), count));
     }
 
     private async void Import_Click(object sender, RoutedEventArgs e)
     {
+        if (IsPack) return;
         OpenFileDialog picker = new() { Title = CommunityMods.L("installFromFile"), Filter = CommunityMods.L("fileFilter"), Multiselect = true };
         if (picker.ShowDialog(Window.GetWindow(this)) == true) await ImportAsync(picker.FileNames);
     }
@@ -295,7 +379,7 @@ public partial class VersionModsPage : IBackNavigation
 
     private void FilesDropped(string[] files)
     {
-        if (_busy || string.IsNullOrEmpty(_directory))
+        if (IsPack || _busy || string.IsNullOrEmpty(_directory))
         {
             App.Logger.Warning("Mods", $"忽略 Mods 拖入: 正在处理={_busy}, 已选择目录={!string.IsNullOrEmpty(_directory)}, 文件数={files.Length}.");
             return;
@@ -331,6 +415,7 @@ public partial class VersionModsPage : IBackNavigation
 
     private void Reveal_Click(object sender, RoutedEventArgs e)
     {
+        if (IsPack) return;
         if (sender is Button { Tag: LocalModRow row }) CommunityMods.Open(row.Mod.Path, reveal: true);
     }
 
@@ -357,7 +442,13 @@ public partial class VersionModsPage : IBackNavigation
 
     private async Task DetailsAsync(LocalModRow row)
     {
-        if (_busy || _lookup is not null || row.IsParsing) return;
+        if (_busy || row.IsParsing || !_rows.Contains(row)) return;
+        if (IsPack)
+        {
+            OpenLocalInfo(row);
+            return;
+        }
+        if (_lookup is not null) return;
         using var request = new CancellationTokenSource();
         _lookup = request;
         var context = _context;
@@ -429,6 +520,8 @@ public partial class VersionModsPage : IBackNavigation
     private Task ChangeAsync(LocalModRow[] rows, bool enabled) => OperateAsync(enabled ? "enable" : "disable", (directory, errors) =>
     {
         foreach (var row in rows)
+        {
+            if (row.IsPackFile) continue;
             try
             {
                 LocalModManager.SetEnabled(directory, row.Mod.Path, enabled);
@@ -437,6 +530,7 @@ public partial class VersionModsPage : IBackNavigation
             {
                 errors.Add(error);
             }
+        }
 
         return Task.CompletedTask;
     });
@@ -444,7 +538,7 @@ public partial class VersionModsPage : IBackNavigation
     private async Task DeleteAsync(LocalModRow[] rows)
     {
         var source = _rows;
-        if (_busy || rows.Length == 0 || !await LauncherDialogs.ConfirmAsync(CommunityMods.L("delete"), string.Format(CommunityMods.L("deleteConfirm"), rows.Length))) return;
+        if (IsPack || _busy || rows.Any(row => row.IsPackFile) || rows.Length == 0 || !await LauncherDialogs.ConfirmAsync(CommunityMods.L("delete"), string.Format(CommunityMods.L("deleteConfirm"), rows.Length))) return;
         if (!IsLoaded || !ReferenceEquals(source, _rows)) return;
         await OperateAsync("delete", async (directory, errors) =>
         {
@@ -463,15 +557,15 @@ public partial class VersionModsPage : IBackNavigation
             foreach (var row in rows)
                 if (row.IsDeleted) source.Remove(row);
             RefreshUpdateFilter();
-            if (source.Count == 0) CheckUpdatesButton.IsEnabled = false;
         });
     }
 
     private async Task OperateAsync(string action, Func<string, List<Exception>, Task> operation,
         Func<string>? completionMessage = null, bool notifyProgress = true, Action? updateList = null)
     {
-        if (_busy || string.IsNullOrEmpty(_directory)) return;
+        if (IsPack || _busy || string.IsNullOrEmpty(_directory)) return;
         _busy = true;
+        ModSource.IsEnabled = false;
         _windowsDrop?.SetEnabled(false);
         if (updateList is null) IsEnabled = false;
         _lookup?.Cancel();
@@ -502,11 +596,12 @@ public partial class VersionModsPage : IBackNavigation
         finally
         {
             _busy = false;
+            ModSource.IsEnabled = true;
             if (updateList is null) IsEnabled = true;
             _windowsDrop?.SetEnabled(true);
             bool refresh = _refreshPending || (generation == _generation && updateList is null);
             _refreshPending = false;
-            if (IsLoaded && refresh) await ReloadAsync(generation != _generation);
+            if (IsLoaded && refresh) await RefreshAsync();
             else if (IsLoaded && generation == _generation) updateList?.Invoke();
         }
     }
@@ -524,7 +619,14 @@ public sealed class LocalModRow : INotifyPropertyChanged
         await _fileAccess.WaitAsync(token);
         try
         {
-            return _deleted ? null : await LocalModManager.ReadAsync(Mod.Path, token);
+            if (_deleted) return null;
+            var metadata = await LocalModManager.ReadAsync(Mod.Path, token);
+            if (_packFileName is null) return metadata;
+            return metadata with
+            {
+                FileName = _packFileName,
+                Name = metadata.Name == metadata.FileName ? _packFileName : metadata.Name
+            };
         }
         finally
         {
@@ -601,8 +703,17 @@ public sealed class LocalModRow : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
     internal LocalModRow(LocalModInfo mod) => Mod = mod;
 
-    internal LocalModRow(string path) : this(new LocalModInfo(path, Path.GetFileName(path), Path.GetFileName(path), null, "", [], [],
-        !path.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase) && !path.EndsWith(".disable", StringComparison.OrdinalIgnoreCase), "", 0)) => IsParsing = true;
+    private readonly string? _packFileName;
+    internal bool IsPackFile => _packFileName is not null;
+    public Visibility ManagementVisibility => IsPackFile ? Visibility.Collapsed : Visibility.Visible;
+
+    internal LocalModRow(string path, string? packFileName = null) : this(new LocalModInfo(path,
+        packFileName ?? Path.GetFileName(path), packFileName ?? Path.GetFileName(path), null, "", [], [],
+        !path.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase) && !path.EndsWith(".disable", StringComparison.OrdinalIgnoreCase), "", 0))
+    {
+        _packFileName = packFileName;
+        IsParsing = true;
+    }
 
     internal void SetMetadata(LocalModInfo metadata, ImageSource? icon = null)
     {

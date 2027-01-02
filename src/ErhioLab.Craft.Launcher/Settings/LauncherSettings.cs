@@ -9,6 +9,9 @@ namespace ErhioLab.Craft.Launcher.Settings;
 /// <summary>启动器的启动/外观和下载配置, 由客户端定义和校验.</summary>
 public sealed record LauncherSettings
 {
+    public const int DefaultAnimationDurationMs = 260;
+    public const int MaxAnimationDurationMs = DefaultAnimationDurationMs * 3;
+
     public const string DefaultJvmArguments = "-XX:-OmitStackTraceInFastThrow -Djdk.lang.Process.allowAmbiguousCommands=True -Dfml.ignoreInvalidMinecraftCertificates=True -Dfml.ignorePatchDiscrepancies=True";
     /// <summary>当前明暗主题.</summary>
     public LauncherTheme Theme { get; init; } = LauncherTheme.Day;
@@ -21,6 +24,9 @@ public sealed record LauncherSettings
 
     /// <summary>六位 RGB 主题色, 默认值为 #80CEFF.</summary>
     public string AccentColor { get; init; } = "#80CEFF";
+
+    /// <summary>切页动效基准时长, 单位为毫秒. 0 表示关闭.</summary>
+    public int AnimationDurationMs { get; init; } = DefaultAnimationDurationMs;
 
     /// <summary>窗口不透明度, 范围为 0.40 到 1.00.</summary>
     public double WindowOpacity { get; init; } = 1.0;
@@ -183,6 +189,7 @@ public sealed record LauncherSettings
             CustomMemoryPercent = Math.Clamp(CustomMemoryPercent, 0, 100),
             MemoryUnit = Enum.IsDefined(MemoryUnit) ? MemoryUnit : MemoryUnitSystem.Binary,
             AccentColor = validAccent ? accent.ToUpperInvariant() : "#80CEFF",
+            AnimationDurationMs = Math.Clamp(AnimationDurationMs, 0, MaxAnimationDurationMs),
             WindowOpacity = double.IsFinite(WindowOpacity) ? Math.Clamp(WindowOpacity, 0.40, 1.0) : 1.0,
             HiddenFeatures = HiddenFeatures & LauncherHiddenFeatures.All,
             GameFolders = gameFolders,

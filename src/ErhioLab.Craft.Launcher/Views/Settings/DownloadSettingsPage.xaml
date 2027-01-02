@@ -13,6 +13,7 @@
                 Header="{DynamicResource I18n.downloadSettings.sources}">
                 <StackPanel>
                     <Grid
+                        ToolTip="{DynamicResource I18n.downloadSettings.fallbackDescription}"
                         Style="{StaticResource FormSettingRowStyle}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition
@@ -38,6 +39,7 @@
                         </ComboBox>
                     </Grid>
                     <Grid
+                        ToolTip="{DynamicResource I18n.downloadSettings.fallbackDescription}"
                         Style="{StaticResource FormFollowingSettingRowStyle}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition
@@ -63,6 +65,7 @@
                         </ComboBox>
                     </Grid>
                     <Grid
+                        ToolTip="{DynamicResource I18n.downloadSettings.fallbackDescription}"
                         Style="{StaticResource FormFollowingSettingRowStyle}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition
@@ -94,6 +97,7 @@
                 Header="{DynamicResource I18n.downloadSettings.multithreadedDownload}">
                 <StackPanel>
                     <Grid
+                        ToolTip="{DynamicResource I18n.tip.ThreadCountSlider}"
                         Style="{StaticResource FormSettingRowStyle}"
                         MinHeight="38">
                         <Grid.ColumnDefinitions>
@@ -122,6 +126,8 @@
                                     Width="52" />
                             </Grid.ColumnDefinitions>
                             <Slider
+                                ToolTip="{DynamicResource I18n.tip.ThreadCountSlider}"
+                                ToolTipService.ShowOnDisabled="True"
                                 x:Name="ThreadCountSlider"
                                 Grid.Column="0"
                                 Margin="0,0,12,0"
@@ -145,6 +151,7 @@
                     </Grid>
 
                     <Grid
+                        ToolTip="{DynamicResource I18n.tip.SpeedLimitBox}"
                         Style="{StaticResource FormFollowingSettingRowStyle}"
                         MinHeight="38">
                         <Grid.ColumnDefinitions>
@@ -165,9 +172,10 @@
                                 Text="{DynamicResource I18n.downloadSettings.speedLimitHint}" />
                         </StackPanel>
                         <TextBox
+                            ToolTip="{DynamicResource I18n.tip.SpeedLimitBox}"
+                            ToolTipService.ShowOnDisabled="True"
                             x:Name="SpeedLimitBox"
                             Grid.Column="1"
-                            Height="34"
                             Style="{StaticResource FormTextBoxStyle}"
                             LostFocus="DownloadValueBox_LostFocus"
                             KeyDown="DownloadValueBox_KeyDown" />
@@ -179,6 +187,7 @@
                 Header="{DynamicResource I18n.downloadSettings.policy}">
                 <StackPanel>
                     <Grid
+                        ToolTip="{DynamicResource I18n.downloadSettings.retryLimitHint}"
                         Style="{StaticResource FormSettingRowStyle}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition
@@ -203,6 +212,7 @@
                             KeyDown="DownloadValueBox_KeyDown" />
                     </Grid>
                     <Grid
+                        ToolTip="{DynamicResource I18n.downloadSettings.httpTimeoutHint}"
                         Style="{StaticResource FormFollowingSettingRowStyle}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition
@@ -241,6 +251,7 @@
                 Header="{DynamicResource I18n.mods.fileNameSettings}">
                 <StackPanel>
                     <Grid
+                        ToolTip="{DynamicResource I18n.mods.fileFormatLanguageHint}"
                         Style="{StaticResource FormSettingRowStyle}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition

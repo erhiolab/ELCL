@@ -12,7 +12,7 @@ namespace ErhioLab.Craft.Launcher.Views.Settings;
 public partial class PersonalizationPage
 {
     private static readonly MemoryUnitSystem[] MemoryUnitChoices = [MemoryUnitSystem.Binary, MemoryUnitSystem.Decimal];
-    private readonly DispatcherTimer _opacitySaveTimer = new()
+    private readonly DispatcherTimer _sliderSaveTimer = new()
     {
         Interval = TimeSpan.FromMilliseconds(350)
     };
@@ -22,17 +22,21 @@ public partial class PersonalizationPage
     };
 
     private bool _initializing = true;
-    private bool _draggingOpacity;
+    private bool _draggingSlider;
     internal event Action? BackgroundManagementRequested;
 
     /// <summary>从当前配置初始化个性化控件.</summary>
     public PersonalizationPage()
     {
         InitializeComponent();
-        _opacitySaveTimer.Tick += (_, _) => CommitOpacity();
+        MotionSlider.Maximum = LauncherSettings.MaxAnimationDurationMs;
+        _sliderSaveTimer.Tick += (_, _) => CommitSliders();
         _titleTextSaveTimer.Tick += (_, _) => CommitTitleText();
-        OpacitySlider.AddHandler(Thumb.DragStartedEvent, new DragStartedEventHandler(OpacitySlider_DragStarted));
-        OpacitySlider.AddHandler(Thumb.DragCompletedEvent, new DragCompletedEventHandler(OpacitySlider_DragCompleted));
+        foreach (var slider in new[] { OpacitySlider, MotionSlider })
+        {
+            slider.AddHandler(Thumb.DragStartedEvent, new DragStartedEventHandler(Slider_DragStarted));
+            slider.AddHandler(Thumb.DragCompletedEvent, new DragCompletedEventHandler(Slider_DragCompleted));
+        }
         AccentPicker.ColorSelected += AccentPicker_ColorSelected;
         LanguageComboBox.ItemsSource = LocalizationManager.AvailableLanguages
             .Select(code => new KeyValuePair<string, string>(code, LocalizationManager.GetName(code)))
@@ -43,9 +47,9 @@ public partial class PersonalizationPage
     /// <summary>恢复全部个性化设置并立即更新页面和窗口.</summary>
     internal void ResetToDefaults()
     {
-        _opacitySaveTimer.Stop();
+        _sliderSaveTimer.Stop();
         _titleTextSaveTimer.Stop();
-        _draggingOpacity = false;
+        _draggingSlider = false;
         if (App.UpdateSettings(App.Settings with
             {
                 Theme = LauncherTheme.Day,
@@ -55,6 +59,7 @@ public partial class PersonalizationPage
                 ModTranslationEnabled = true,
                 AccentColor = "#80CEFF",
                 WindowOpacity = 1.0,
+                AnimationDurationMs = LauncherSettings.DefaultAnimationDurationMs,
                 HiddenFeatures = LauncherHiddenFeatures.Debug,
                 TitleBarMode = TitleBarMode.Default,
                 TitleBarText = "ELCL",
@@ -76,9 +81,11 @@ public partial class PersonalizationPage
 
     private void RefreshControls()
     {
-        _opacitySaveTimer.Stop();
+        _sliderSaveTimer.Stop();
         _titleTextSaveTimer.Stop();
         _initializing = true;
+        MotionSlider.Value = App.Settings.AnimationDurationMs;
+        UpdateMotionLabel();
         OpacitySlider.Value = App.Settings.WindowOpacity * 100;
         OpacityValueText.Text = $"{OpacitySlider.Value:0}%";
         DayThemeButton.IsChecked = App.Settings.Theme == LauncherTheme.Day;
@@ -111,6 +118,19 @@ public partial class PersonalizationPage
         if (options != App.BackgroundSettings && !App.UpdateBackgroundSettings(options)) RefreshControls();
     }
 
+    private void UpdateMotionLabel() =>
+        MotionValueText.Text = MotionSlider.Value == 0 ? LocalizationManager.Get("personalization.noMotion")
+            : string.Format(LocalizationManager.Get("personalization.milliseconds"), MotionSlider.Value);
+
+    private void MotionSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_initializing) return;
+        UpdateMotionLabel();
+        if (_draggingSlider) return;
+        _sliderSaveTimer.Stop();
+        _sliderSaveTimer.Start();
+    }
+
     private void OpacitySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (_initializing || OpacityValueText is null)
@@ -120,42 +140,42 @@ public partial class PersonalizationPage
 
         OpacityValueText.Text = $"{e.NewValue:0}%";
         App.PreviewWindowOpacity(e.NewValue / 100);
-        if (!_draggingOpacity)
+        if (!_draggingSlider)
         {
-            _opacitySaveTimer.Stop();
-            _opacitySaveTimer.Start();
+            _sliderSaveTimer.Stop();
+            _sliderSaveTimer.Start();
         }
     }
 
-    private void OpacitySlider_DragStarted(object sender, DragStartedEventArgs e)
+    private void Slider_DragStarted(object sender, DragStartedEventArgs e)
     {
-        _opacitySaveTimer.Stop();
-        _draggingOpacity = true;
+        _sliderSaveTimer.Stop();
+        _draggingSlider = true;
     }
 
-    private void OpacitySlider_DragCompleted(object sender, DragCompletedEventArgs e)
+    private void Slider_DragCompleted(object sender, DragCompletedEventArgs e)
     {
-        _draggingOpacity = false;
-        CommitOpacity();
+        _draggingSlider = false;
+        CommitSliders();
     }
 
     private void PersonalizationPage_Unloaded(object sender, RoutedEventArgs e)
     {
-        _draggingOpacity = false;
-        CommitOpacity();
+        _draggingSlider = false;
+        CommitSliders();
         CommitTitleText();
     }
 
-    private void CommitOpacity()
+    private void CommitSliders()
     {
-        _opacitySaveTimer.Stop();
+        _sliderSaveTimer.Stop();
         double opacity = OpacitySlider.Value / 100;
-        if (Math.Abs(opacity - App.Settings.WindowOpacity) < 0.001)
+        if (Math.Abs(opacity - App.Settings.WindowOpacity) < 0.001 && (int)MotionSlider.Value == App.Settings.AnimationDurationMs)
         {
             return;
         }
 
-        if (!App.UpdateSettings(App.Settings with { WindowOpacity = opacity }))
+        if (!App.UpdateSettings(App.Settings with { WindowOpacity = opacity, AnimationDurationMs = (int)MotionSlider.Value }))
         {
             RefreshControls();
         }
@@ -168,7 +188,7 @@ public partial class PersonalizationPage
             return;
         }
 
-        CommitOpacity();
+        CommitSliders();
         LauncherTheme theme = button == DayThemeButton ? LauncherTheme.Day : LauncherTheme.Night;
         if (!App.UpdateSettings(App.Settings with { Theme = theme }))
         {
@@ -241,7 +261,7 @@ public partial class PersonalizationPage
 
     private void AccentPicker_ColorSelected(string color)
     {
-        CommitOpacity();
+        CommitSliders();
         if (!string.Equals(color, App.Settings.AccentColor, StringComparison.OrdinalIgnoreCase))
         {
             App.UpdateSettings(App.Settings with { AccentColor = color });

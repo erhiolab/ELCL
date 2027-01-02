@@ -28,9 +28,7 @@ public partial class PerformancePage
     {
         InitializeComponent();
         RefreshLanguage();
-        IsVisibleChanged += (_, _) => UpdateSampling();
-        Loaded += (_, _) => UpdateSampling();
-        Unloaded += (_, _) => StopSampling();
+        PageSampling.Observe(this, UpdateSampling);
         LocalizationManager.Changed += (_, _) => RefreshLanguage();
     }
 
@@ -95,9 +93,9 @@ public partial class PerformancePage
         App.Logger.Information("Performance", $"性能采样间隔调整为 {milliseconds} ms.");
     }
 
-    private void UpdateSampling()
+    private void UpdateSampling(bool active)
     {
-        if (!IsVisible || !IsLoaded)
+        if (!active)
         {
             StopSampling();
             return;
@@ -137,7 +135,7 @@ public partial class PerformancePage
 
                 _usage = snapshot;
                 int milliseconds = App.Settings.PerformanceRefreshMilliseconds;
-                RefreshUsageText(TimeSpan.FromMilliseconds(Math.Min(600, milliseconds)));
+                RefreshUsageText(Motion.SampleTransition(milliseconds));
                 if (timer.Period == Timeout.InfiniteTimeSpan)
                     timer.Period = TimeSpan.FromMilliseconds(milliseconds);
             } while (await timer.WaitForNextTickAsync() && ReferenceEquals(_timer, timer));

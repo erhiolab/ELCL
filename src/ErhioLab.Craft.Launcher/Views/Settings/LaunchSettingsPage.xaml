@@ -19,7 +19,9 @@
                         x:Name="VersionJavaPanel"
                         Margin="0,0,0,14"
                         Visibility="Collapsed">
-                        <Grid>
+                        <Grid
+                            ToolTip="{DynamicResource I18n.tip.JavaModeBox}"
+                            Style="{StaticResource FormSettingRowStyle}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition
                                     Width="155" />
@@ -30,6 +32,8 @@
                                 VerticalAlignment="Center"
                                 Text="Java" />
                             <ComboBox
+                                ToolTip="{DynamicResource I18n.tip.JavaModeBox}"
+                                ToolTipService.ShowOnDisabled="True"
                                 x:Name="JavaModeBox"
                                 Grid.Column="1"
                                 SelectionChanged="JavaModeBox_SelectionChanged"
@@ -47,6 +51,8 @@
                                             Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <ComboBox
+                                        ToolTip="{DynamicResource I18n.versionLaunch.forcedJavaHint}"
+                                        ToolTipService.ShowOnDisabled="True"
                                         x:Name="SpecifiedJavaBox"
                                         SelectedValuePath="Path"
                                         SelectionChanged="SpecifiedJavaBox_SelectionChanged"
@@ -90,6 +96,7 @@
                         </controls:AnimatedReveal>
                     </StackPanel>
                     <Grid
+                        ToolTip="{DynamicResource I18n.tip.ProcessPriorityBox}"
                         Style="{StaticResource FormSettingRowStyle}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition
@@ -101,6 +108,8 @@
                             VerticalAlignment="Center"
                             Text="{DynamicResource I18n.launchSettings.processPriority}" />
                         <ComboBox
+                            ToolTip="{DynamicResource I18n.tip.ProcessPriorityBox}"
+                            ToolTipService.ShowOnDisabled="True"
                             x:Name="ProcessPriorityBox"
                             Grid.Column="1"
                             Height="Auto"
@@ -119,6 +128,7 @@
                         </ComboBox>
                     </Grid>
                     <Grid
+                        ToolTip="{DynamicResource I18n.tip.WindowModeBox}"
                         Style="{StaticResource FormFollowingSettingRowStyle}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition
@@ -130,6 +140,8 @@
                             VerticalAlignment="Center"
                             Text="{DynamicResource I18n.launchSettings.windowSize}" />
                         <ComboBox
+                            ToolTip="{DynamicResource I18n.tip.WindowModeBox}"
+                            ToolTipService.ShowOnDisabled="True"
                             x:Name="WindowModeBox"
                             Grid.Column="1"
                             SelectionChanged="WindowModeBox_SelectionChanged"
@@ -155,6 +167,8 @@
                                     Foreground="{DynamicResource TextMutedBrush}"
                                     Text="{DynamicResource I18n.launchSettings.windowWidth}" />
                                 <TextBox
+                                    ToolTip="{DynamicResource I18n.tip.GameWindowWidthBox}"
+                                    ToolTipService.ShowOnDisabled="True"
                                     x:Name="GameWindowWidthBox"
                                     MaxLength="5"
                                     TextChanged="WindowSizeBox_TextChanged"
@@ -170,6 +184,8 @@
                                     Foreground="{DynamicResource TextMutedBrush}"
                                     Text="{DynamicResource I18n.launchSettings.windowHeight}" />
                                 <TextBox
+                                    ToolTip="{DynamicResource I18n.tip.GameWindowWidthBox}"
+                                    ToolTipService.ShowOnDisabled="True"
                                     x:Name="GameWindowHeightBox"
                                     MaxLength="5"
                                     TextChanged="WindowSizeBox_TextChanged"
@@ -180,6 +196,7 @@
                         </Grid>
                     </controls:AnimatedReveal>
                     <Grid
+                        ToolTip="{DynamicResource I18n.launchSettings.gameWindowTitleHint}"
                         Style="{StaticResource FormFollowingSettingRowStyle}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition
@@ -236,6 +253,8 @@
                 </controls:LauncherCard.Header>
                 <StackPanel>
                     <RadioButton
+                        ToolTip="{DynamicResource I18n.tip.AutoMemoryButton}"
+                        ToolTipService.ShowOnDisabled="True"
                         x:Name="AutoMemoryButton"
                         GroupName="GameMemoryMode"
                         Content="{DynamicResource I18n.launchSettings.memoryAutomatic}"
@@ -251,12 +270,16 @@
                                 Width="52" />
                         </Grid.ColumnDefinitions>
                         <RadioButton
+                            ToolTip="{DynamicResource I18n.tip.CustomMemoryButton}"
+                            ToolTipService.ShowOnDisabled="True"
                             x:Name="CustomMemoryButton"
                             VerticalAlignment="Center"
                             GroupName="GameMemoryMode"
                             Content="{DynamicResource I18n.launchSettings.memoryCustom}"
                             Checked="MemoryMode_Checked" />
                         <Slider
+                            ToolTip="{DynamicResource I18n.tip.CustomMemoryButton}"
+                            ToolTipService.ShowOnDisabled="True"
                             x:Name="MemoryPercentSlider"
                             Grid.Column="1"
                             Margin="0,0,12,0"
@@ -362,6 +385,8 @@
                                 Foreground="{DynamicResource TextMutedBrush}" />
                         </StackPanel>
                         <Button
+                            ToolTip="{DynamicResource I18n.tip.RefreshButton}"
+                            ToolTipService.ShowOnDisabled="True"
                             x:Name="RefreshButton"
                             Grid.Column="1"
                             Width="96"
@@ -371,6 +396,8 @@
                             Content="{DynamicResource I18n.launchSettings.searchAgain}"
                             Style="{StaticResource SecondaryActionStyle}" />
                         <Button
+                            ToolTip="{DynamicResource I18n.tip.AddButton}"
+                            ToolTipService.ShowOnDisabled="True"
                             x:Name="AddButton"
                             Grid.Column="2"
                             Width="96"
@@ -516,6 +543,8 @@
                             x:Name="MoreJavaList" />
                     </Border>
                     <Button
+                        ToolTip="{DynamicResource I18n.launchSettings.javaPriorityHint}"
+                        ToolTipService.ShowOnDisabled="True"
                         x:Name="ExpandJavaButton"
                         Width="180"
                         Height="32"
@@ -525,6 +554,8 @@
                         Style="{StaticResource SecondaryActionStyle}"
                         Visibility="Collapsed" />
                     <ToggleButton
+                        ToolTip="{DynamicResource I18n.tip.IgnoredJavaToggle}"
+                        ToolTipService.ShowOnDisabled="True"
                         x:Name="IgnoredJavaToggle"
                         Height="48"
                         Margin="0,8,0,0"
@@ -552,6 +583,8 @@
                                     Text="{DynamicResource I18n.java.ignoredHint}"
                                     TextWrapping="Wrap" />
                                 <Button
+                                    ToolTip="{DynamicResource I18n.tip.RestoreAllIgnoredJavaButton}"
+                                    ToolTipService.ShowOnDisabled="True"
                                     x:Name="RestoreAllIgnoredJavaButton"
                                     Grid.Column="1"
                                     MinWidth="96"
@@ -625,6 +658,8 @@
                 Style="{StaticResource PanelCardStyle}">
                 <StackPanel>
                     <ToggleButton
+                        ToolTip="{DynamicResource I18n.tip.AdvancedOptionsToggle}"
+                        ToolTipService.ShowOnDisabled="True"
                         x:Name="AdvancedOptionsToggle"
                         Content="{DynamicResource I18n.launchSettings.advancedOptions}"
                         Style="{StaticResource CardExpanderHeaderStyle}" />
@@ -637,7 +672,9 @@
                                 Height="1"
                                 Margin="0,0,0,12"
                                 Background="{DynamicResource LineSoftBrush}" />
-                            <Grid>
+                            <Grid
+                                ToolTip="{DynamicResource I18n.launchSettings.jvmArgumentsHint}"
+                                Style="{StaticResource FormSettingRowStyle}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition
                                         Width="155" />
@@ -678,7 +715,8 @@
                                     ToolTip="{DynamicResource I18n.launchSettings.jvmArgumentsHint}" />
                             </Grid>
                             <Grid
-                                Margin="{StaticResource FormSectionSpacing}">
+                                ToolTip="{DynamicResource I18n.launchSettings.gameArgumentsHint}"
+                                Style="{StaticResource FormFollowingSettingRowStyle}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition
                                         Width="155" />
@@ -700,7 +738,8 @@
                                     ToolTip="{DynamicResource I18n.launchSettings.gameArgumentsHint}" />
                             </Grid>
                             <Grid
-                                Margin="{StaticResource FormSectionSpacing}">
+                                ToolTip="{DynamicResource I18n.launchSettings.preLaunchCommandHint}"
+                                Style="{StaticResource FormFollowingSettingRowStyle}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition
                                         Width="155" />
@@ -724,6 +763,8 @@
                             <controls:AnimatedReveal
                                 x:Name="WaitForCommandReveal">
                                 <CheckBox
+                                    ToolTip="{DynamicResource I18n.tip.WaitForCommandBox}"
+                                    ToolTipService.ShowOnDisabled="True"
                                     x:Name="WaitForCommandBox"
                                     Checked="AdvancedChoice_Changed"
                                     Unchecked="AdvancedChoice_Changed"
@@ -732,7 +773,8 @@
                                     Style="{StaticResource FormCheckBoxStyle}" />
                             </controls:AnimatedReveal>
                             <Grid
-                                Margin="{StaticResource FormSectionSpacing}">
+                                ToolTip="{DynamicResource I18n.launchSettings.garbageCollectorHint}"
+                                Style="{StaticResource FormFollowingSettingRowStyle}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition
                                         Width="155" />
@@ -798,6 +840,8 @@
                                         Foreground="{DynamicResource TextMutedBrush}"
                                         Text="{DynamicResource I18n.launchSettings.placeholderPreview}" />
                                     <TextBox
+                                        ToolTip="{DynamicResource I18n.tip.PlaceholderPreviewBox}"
+                                        ToolTipService.ShowOnDisabled="True"
                                         x:Name="PlaceholderPreviewBox"
                                         Height="Auto"
                                         MinHeight="36"

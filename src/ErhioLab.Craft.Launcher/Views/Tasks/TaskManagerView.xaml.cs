@@ -14,7 +14,9 @@ public partial class TaskManagerView
 {
     private readonly UIElement _overview;
     private readonly AnimatedPageHost _pageHost;
-    private readonly GameLogView _gameLog = new();
+    private GameLogView? _gameLog;
+    private bool _summaryQueued;
+    private bool? _gamesOnly;
     internal bool IsShowingGameLog { get; private set; }
     internal event Action? GameLogClosed;
 
@@ -25,11 +27,10 @@ public partial class TaskManagerView
         Content = null;
         _pageHost = new AnimatedPageHost(_overview);
         Content = _pageHost;
-        _gameLog.BackRequested += CloseGameLog;
-        TaskList.DataContext = App.Tasks;
-        IsVisibleChanged += (_, _) =>
+        _overview.IsVisibleChanged += (_, _) =>
         {
-            if (IsVisible) UpdateSummary();
+            TaskList.DataContext = _overview.IsVisible ? App.Tasks : null;
+            if (_overview.IsVisible) UpdateSummary();
         };
         App.Tasks.Tasks.CollectionChanged += Tasks_CollectionChanged;
         LocalizationManager.Changed += (_, _) =>
@@ -47,6 +48,15 @@ public partial class TaskManagerView
     private void GameLog_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { DataContext: LauncherTask { CanViewLog: true } task }) return;
+        if (_gameLog is null)
+        {
+            _gameLog = new GameLogView();
+            _gameLog.BackRequested += CloseGameLog;
+            _gameLog.Unloaded += (_, _) =>
+            {
+                if (!IsShowingGameLog) _gameLog.CloseFile();
+            };
+        }
         _gameLog.ShowTask(task);
         IsShowingGameLog = true;
         _pageHost.Navigate(_gameLog);
@@ -57,6 +67,8 @@ public partial class TaskManagerView
         if (!IsShowingGameLog) return;
         IsShowingGameLog = false;
         _pageHost.Navigate(_overview, back: true);
+        if (!_gameLog!.IsLoaded) _gameLog.CloseFile();
+        UpdateSummary();
         App.Logger.Information("GameLogs", "关闭实例日志并返回任务列表.");
         GameLogClosed?.Invoke();
     }
@@ -79,26 +91,50 @@ public partial class TaskManagerView
         if (e.PropertyName is nameof(LauncherTask.Progress) or nameof(LauncherTask.SpeedBytesPerSecond)
             or nameof(LauncherTask.RemainingFiles) or nameof(LauncherTask.Status))
         {
-            UpdateSummary();
+            if (_summaryQueued || !IsVisible || IsShowingGameLog) return;
+            _summaryQueued = true;
+            _ = Dispatcher.InvokeAsync(() =>
+            {
+                _summaryQueued = false;
+                UpdateSummary();
+            }, System.Windows.Threading.DispatcherPriority.Background);
         }
     }
 
     private void UpdateSummary()
     {
-        LauncherTask[] operations = App.Tasks.Tasks.Where(task => !task.IsRunningGame).ToArray();
-        LauncherTask[] active = operations.Where(task => task.IsActive).ToArray();
-        int runningGames = App.Tasks.Tasks.Count(task => task.IsRunningGame && task.IsActive);
-        bool gamesOnly = operations.Length == 0 && runningGames > 0;
-        double progress = active.Length > 0 ? active.Average(task => task.Progress)
-            : operations.Length > 0 ? operations.Average(task => task.Progress) : 0;
+        if (!IsVisible || IsShowingGameLog) return;
+        int operations = 0, active = 0, runningGames = 0, remaining = 0;
+        long speed = 0;
+        double total = 0, activeTotal = 0;
+        foreach (var task in App.Tasks.Tasks)
+        {
+            if (task.IsRunningGame)
+            {
+                if (task.IsActive) runningGames++;
+                continue;
+            }
+            operations++;
+            total += task.Progress;
+            if (!task.IsActive) continue;
+            active++;
+            activeTotal += task.Progress;
+            speed += task.SpeedBytesPerSecond;
+            remaining += task.RemainingFiles;
+        }
+        bool gamesOnly = operations == 0 && runningGames > 0;
+        double progress = active > 0 ? activeTotal / active : operations > 0 ? total / operations : 0;
         OverallProgressBar.Value = progress;
         OverallProgressBar.Visibility = gamesOnly ? Visibility.Collapsed : Visibility.Visible;
-        OverallProgressLabel.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty,
-            gamesOnly ? "I18n.gameTask.runningSummary" : "I18n.taskManager.overallProgress");
+        if (_gamesOnly != gamesOnly)
+        {
+            _gamesOnly = gamesOnly;
+            OverallProgressLabel.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty,
+                gamesOnly ? "I18n.gameTask.runningSummary" : "I18n.taskManager.overallProgress");
+        }
         OverallProgressText.Text = gamesOnly ? runningGames.ToString() : $"{progress:0.0}%";
-        long speed = active.Sum(task => task.SpeedBytesPerSecond);
         SpeedText.Text = DataSizeFormatter.Format(speed, App.Settings.MemoryUnit, "0.##", minimumPower: 1) + "/s";
-        RemainingFilesText.Text = active.Sum(task => task.RemainingFiles).ToString();
+        RemainingFilesText.Text = remaining.ToString();
         EmptyText.Visibility = App.Tasks.Tasks.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 

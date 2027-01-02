@@ -21,61 +21,68 @@
             <RowDefinition
                 Height="Auto" />
         </Grid.RowDefinitions>
-        <controls:LauncherCard
-            Header="{DynamicResource I18n.mods.manage}"
+        <StackPanel
             Margin="0,0,0,14">
-            <StackPanel>
-                <TextBlock
-                    Text="{DynamicResource I18n.mods.importHint}"
-                    Foreground="{DynamicResource TextMutedBrush}"
-                    TextWrapping="Wrap"
-                    Margin="0,0,0,12" />
-                <WrapPanel>
-                    <Button
-                        Content="{DynamicResource I18n.mods.downloadMods}"
-                        Style="{StaticResource CompactActionButtonStyle}"
-                        Click="Browse_Click"
-                        Margin="0,0,8,8" />
-                    <Button
-                        Content="{DynamicResource I18n.mods.installFromFile}"
-                        Style="{StaticResource CompactActionButtonStyle}"
-                        Click="Import_Click"
-                        Margin="0,0,8,8" />
-                    <Button
-                        x:Name="CheckUpdatesButton"
-                        Content="{DynamicResource I18n.mods.checkUpdates}"
-                        Style="{StaticResource CompactActionButtonStyle}"
-                        IsEnabled="False"
-                        Click="CheckUpdates_Click"
-                        Margin="0,0,8,8" />
-                    <Button
-                        Content="{DynamicResource I18n.mods.openFolder}"
-                        Style="{StaticResource CompactActionButtonStyle}"
-                        Click="Folder_Click"
-                        Margin="0,0,8,8" />
-                    <Button
-                        Content="{DynamicResource I18n.mods.selectAll}"
-                        Style="{StaticResource CompactActionButtonStyle}"
-                        Click="SelectAll_Click"
-                        Margin="0,0,0,8" />
-                </WrapPanel>
-                <DockPanel>
-                    <CheckBox
-                        x:Name="UpdatesOnly"
-                        DockPanel.Dock="Right"
-                        Margin="12,0,0,0"
-                        VerticalAlignment="Center"
-                        Visibility="Collapsed"
-                        Style="{StaticResource FormCheckBoxStyle}"
-                        Click="UpdatesOnly_Click" />
-                    <TextBox
-                        x:Name="SearchBox"
-                        Style="{StaticResource FormTextBoxStyle}"
-                        ToolTip="{DynamicResource I18n.mods.localSearch}"
-                        TextChanged="Search_Changed" />
-                </DockPanel>
-            </StackPanel>
-        </controls:LauncherCard>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition
+                        Width="Auto" />
+                    <ColumnDefinition
+                        Width="*" />
+                </Grid.ColumnDefinitions>
+                <ComboBox
+                    x:Name="ModSource"
+                    Width="224"
+                    Height="{Binding ActualHeight, ElementName=SearchBox}"
+                    Margin="0,0,10,0"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource FormComboBoxStyle}"
+                    Visibility="Collapsed"
+                    ToolTip="{DynamicResource I18n.mods.sourceHint}"
+                    SelectionChanged="Source_Changed" />
+                <controls:VersionSearchBox
+                    Grid.Column="1"
+                    x:Name="SearchBox"
+                    ToolTip="{DynamicResource I18n.mods.localSearch}"
+                    TextChanged="Search_Changed" />
+            </Grid>
+            <Border
+                Style="{StaticResource VersionActionsCardStyle}">
+                <StackPanel>
+                    <TextBlock
+                        x:Name="PackNotice"
+                        Text="{DynamicResource I18n.mods.packNotice}"
+                        TextWrapping="Wrap"
+                        Foreground="{DynamicResource TextMutedBrush}"
+                        Visibility="Collapsed" />
+                    <WrapPanel
+                        x:Name="Management"
+                        Margin="0,0,0,-8">
+                        <Button
+                            Content="{DynamicResource I18n.mods.downloadMods}"
+                            Style="{StaticResource CompactActionButtonStyle}"
+                            Click="Browse_Click"
+                            Margin="0,0,8,8" />
+                        <Button
+                            Content="{DynamicResource I18n.mods.installFromFile}"
+                            Style="{StaticResource CompactActionButtonStyle}"
+                            ToolTip="{DynamicResource I18n.mods.importHint}"
+                            Click="Import_Click"
+                            Margin="0,0,8,8" />
+                        <Button
+                            Content="{DynamicResource I18n.mods.openFolder}"
+                            Style="{StaticResource CompactActionButtonStyle}"
+                            Click="Folder_Click"
+                            Margin="0,0,8,8" />
+                        <Button
+                            Content="{DynamicResource I18n.mods.selectAll}"
+                            Style="{StaticResource CompactActionButtonStyle}"
+                            Click="SelectAll_Click"
+                            Margin="0,0,0,8" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
         <Border
             x:Name="ListCard"
             Grid.Row="1"
@@ -96,7 +103,34 @@
                 </Style>
             </Border.Style>
             <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition
+                        Height="Auto" />
+                    <RowDefinition
+                        Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel
+                    Orientation="Horizontal"
+                    Margin="0,0,0,10">
+                    <RadioButton
+                        x:Name="AllMods"
+                        IsChecked="True"
+                        Padding="12,5"
+                        Style="{StaticResource GalleryTabStyle}"
+                        Click="UpdateTab_Click" />
+                    <RadioButton
+                        x:Name="UpdatesOnly"
+                        Padding="12,5"
+                        Visibility="Collapsed"
+                        Style="{StaticResource GalleryTabStyle}"
+                        Click="UpdateTab_Click" />
+                    <TextBlock
+                        x:Name="UpdateProgress"
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource TextMutedBrush}" />
+                </StackPanel>
                 <ListBox
+                    Grid.Row="1"
                     x:Name="ModsList"
                     Style="{StaticResource PixelScrollingListStyle}"
                     SelectionMode="Extended"
@@ -162,6 +196,8 @@
                                             Opacity="{Binding IconOpacity}" />
                                     </Grid>
                                     <controls:ModIdentityText
+                                        UpdateVisibility="{Binding UpdateVisibility}"
+                                        UpdateHint="{Binding UpdateDescription}"
                                         Grid.Column="1"
                                         VerticalAlignment="Center"
                                         Margin="0,0,12,0"
@@ -175,7 +211,7 @@
                                         <controls:IconButton
                                             Visibility="{Binding UpdateVisibility}"
                                             Style="{StaticResource VersionListActionButtonStyle}"
-                                            Icon="{x:Static icons:LauncherIcons.Upgrade}"
+                                            Icon="{x:Static icons:LauncherIcons.ArrowUp}"
                                             AutomationProperties.Name="{Binding UpdateLabel}"
                                             ToolTip="{Binding UpdateDescription}"
                                             Tag="{Binding}"
@@ -189,18 +225,21 @@
                                             Click="Details_Click" />
                                         <controls:IconButton
                                             Style="{StaticResource VersionListActionButtonStyle}"
+                                            Visibility="{Binding ManagementVisibility}"
                                             Icon="{x:Static icons:LauncherIcons.Folder}"
                                             ToolTip="{DynamicResource I18n.mods.reveal}"
                                             Tag="{Binding}"
                                             Click="Reveal_Click" />
                                         <controls:IconButton
                                             Style="{StaticResource VersionListActionButtonStyle}"
+                                            Visibility="{Binding ManagementVisibility}"
                                             Icon="{Binding ToggleIcon}"
                                             ToolTip="{Binding ToggleLabel}"
                                             Tag="{Binding}"
                                             Click="Toggle_Click" />
                                         <controls:IconButton
                                             Style="{StaticResource VersionListActionButtonStyle}"
+                                            Visibility="{Binding ManagementVisibility}"
                                             Icon="{x:Static icons:LauncherIcons.Delete}"
                                             ToolTip="{DynamicResource I18n.mods.delete}"
                                             Tag="{Binding}"
@@ -213,6 +252,7 @@
                 </ListBox>
                 <TextBlock
                     x:Name="EmptyText"
+                    Grid.Row="1"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Foreground="{DynamicResource TextMutedBrush}"

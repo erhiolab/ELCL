@@ -146,7 +146,8 @@ public partial class BedrockDownloadPage
             : !_catalogs.TryGetValue(SelectedKind, out var entries) ? ""
             : entries.Count == 0 ? L("noCompatible")
             : VersionsList.Items.Count == 0 ? LocalizationManager.Get("versionCatalog.noMatches")
-            : string.Format(L("versionCount"), IsSearching ? VersionsList.Items.Count : entries.Count);
+            : "";
+        StatusText.Visibility = StatusText.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void GroupHeader_Loaded(object sender, RoutedEventArgs e)

@@ -14,7 +14,7 @@ public partial class MainWindow
     {
         if (DialogOverlay.Visibility == Visibility.Visible)
         {
-            DialogOverlay.Dismiss();
+            GetOverlay<Dialogs.LauncherDialogView>(DialogOverlay).Dismiss();
             return true;
         }
 
@@ -26,25 +26,25 @@ public partial class MainWindow
 
         if (AccountManagementPage.Visibility == Visibility.Visible)
         {
-            if (AccountManagementPage.IsHitTestVisible && !AccountManagementPage.TryCancelForm())
+            if (AccountManagementPage.IsHitTestVisible && !AccountsView.TryCancelForm())
                 CloseSecondaryPage(AccountManagementPage, AccountManagementTitle, "账户管理");
             return true;
         }
 
-        if (ReferenceEquals(_activeRoute, _versionSettingsRoute))
+        if (IsEditingVersion)
         {
             BackFromVersionSettings();
             return true;
         }
 
-        if (ReferenceEquals(_activeRoute, _versionSelectionRoute))
+        if (IsSelectingVersion)
         {
             CloseVersionSelection();
             return true;
         }
 
         if (BackNavigation.TryGoBack(_activeRoute?.Page)) return true;
-        if (_activeRoute is null || ReferenceEquals(_activeRoute, _routes[ShellSection.Launch])) return false;
+        if (_activeRoute is null || ReferenceEquals(_activeRoute, _routes[ShellSection.Launch].Value)) return false;
         LaunchNavigation.IsChecked = true;
         return true;
     }

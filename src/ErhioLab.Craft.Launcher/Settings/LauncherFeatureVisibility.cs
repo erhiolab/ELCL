@@ -17,6 +17,10 @@ internal sealed class LauncherFeatureVisibility
 
     internal bool IsParentConfiguredHidden(LauncherHiddenFeatures feature) => (App.Settings.HiddenFeatures & ParentOf(feature)) != 0;
 
+    // 顶部导航可见性也使用子项的归属关系, 无需预先创建整套侧栏.
+    internal bool HasVisibleChild(LauncherHiddenFeatures parent) =>
+        Enum.GetValues<LauncherHiddenFeatures>().Any(item => ParentOf(item) == parent && !IsHidden(item));
+
     private static LauncherHiddenFeatures ParentOf(LauncherHiddenFeatures feature) => feature switch
     {
         LauncherHiddenFeatures.LaunchSettings or LauncherHiddenFeatures.Personalization or LauncherHiddenFeatures.DownloadSettings

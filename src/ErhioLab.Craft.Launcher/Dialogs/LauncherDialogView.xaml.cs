@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 
 using ErhioLab.Craft.Launcher.Settings;
 using ErhioLab.Craft.Launcher.Localization;
@@ -25,13 +24,17 @@ public partial class LauncherDialogView
     public LauncherDialogView() => InitializeComponent();
 
     /// <summary>主窗口尚未创建时隐藏周围的遮罩.</summary>
-    internal void UseStandalonePresentation() => Backdrop.Visibility = Visibility.Collapsed;
+    internal void UseStandalonePresentation()
+    {
+        Backdrop.Visibility = Visibility.Collapsed;
+        DialogCard.Margin = new Thickness(10, 0, 10, 0);
+    }
 
     internal void ConfigureDecision(string declineText, bool requireReading)
     {
         CancelButton.Content = declineText;
         if (!requireReading) return;
-        DialogCard.Width = double.NaN;
+        DialogCard.MaxWidth = double.PositiveInfinity;
         DialogCard.MaxHeight = double.PositiveInfinity;
         DialogCard.Margin = new Thickness(10);
         DialogCard.HorizontalAlignment = HorizontalAlignment.Stretch;
@@ -55,6 +58,7 @@ public partial class LauncherDialogView
         ValidateInput();
         DialogTitle.Text = title;
         DialogMessage.Text = message;
+        DialogMessage.Visibility = message.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         ConfirmButton.Content = confirmText;
         ConfirmButton.IsDefault = inputText is not null || !requiresConfirmation;
         CancelButton.Visibility = requiresConfirmation ? Visibility.Visible : Visibility.Collapsed;
@@ -110,11 +114,11 @@ public partial class LauncherDialogView
         CardScale.ScaleX = 1;
         CardScale.ScaleY = 1;
         CardOffset.Y = 0;
-        Animate(Backdrop, OpacityProperty, 0, 1, 160);
-        Animate(DialogCard, OpacityProperty, 0, 1, 180);
-        Animate(CardScale, ScaleTransform.ScaleXProperty, 0.96, 1, 230);
-        Animate(CardScale, ScaleTransform.ScaleYProperty, 0.96, 1, 230);
-        Animate(CardOffset, TranslateTransform.YProperty, 12, 0, 230);
+        Motion.Play(Backdrop, OpacityProperty, 0, 1, 160);
+        Motion.Play(DialogCard, OpacityProperty, 0, 1, 180);
+        Motion.Play(CardScale, ScaleTransform.ScaleXProperty, 0.96, 1, 230);
+        Motion.Play(CardScale, ScaleTransform.ScaleYProperty, 0.96, 1, 230);
+        Motion.Play(CardOffset, TranslateTransform.YProperty, 12, 0, 230);
 
         Dispatcher.BeginInvoke(() =>
         {
@@ -150,35 +154,9 @@ public partial class LauncherDialogView
 
         _closing = true;
         StopAgreementWarnings();
-        double backdropOpacity = Backdrop.Opacity;
-        double cardOpacity = DialogCard.Opacity;
-        Backdrop.BeginAnimation(OpacityProperty, null);
-        DialogCard.BeginAnimation(OpacityProperty, null);
-        Backdrop.Opacity = 0;
-        DialogCard.Opacity = 0;
-        Animate(Backdrop, OpacityProperty, backdropOpacity, 0, 140);
-
-        DoubleAnimation closeAnimation = CreateAnimation(cardOpacity, 0, 140);
-        closeAnimation.Completed += (_, _) => Completed?.Invoke(confirmed);
-        DialogCard.BeginAnimation(OpacityProperty, closeAnimation);
+        Motion.Move(Backdrop, OpacityProperty, Backdrop.Opacity, 0, 140);
+        Motion.FadeOut(DialogCard, 140, () => Completed?.Invoke(confirmed));
     }
-
-    private static void Animate(Animatable target, DependencyProperty property,
-        double from, double to, int milliseconds) =>
-        target.BeginAnimation(property, CreateAnimation(from, to, milliseconds));
-
-    private static void Animate(UIElement target, DependencyProperty property,
-        double from, double to, int milliseconds) =>
-        target.BeginAnimation(property, CreateAnimation(from, to, milliseconds));
-
-    private static DoubleAnimation CreateAnimation(double from, double to, int milliseconds) => new()
-    {
-        From = from,
-        To = to,
-        Duration = TimeSpan.FromMilliseconds(milliseconds),
-        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-        FillBehavior = FillBehavior.Stop
-    };
 
     private void ConfirmButton_Click(object sender, RoutedEventArgs e) => Close(true);
 

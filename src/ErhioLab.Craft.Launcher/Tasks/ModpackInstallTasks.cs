@@ -126,6 +126,7 @@ internal static class ModpackInstallTasks
                 {
                     App.Logger.Error("Modpacks", "整合包已安装, 无法移除下载缓存.", error);
                 }
+                if (onlineFile is not null) CommunityInstallState.RecordPack(directory, onlineFile);
                 Imported?.Invoke(directory);
             });
         task.LocalizedTitle = () => string.Format(LocalizationManager.Get("modpack.task"), name);

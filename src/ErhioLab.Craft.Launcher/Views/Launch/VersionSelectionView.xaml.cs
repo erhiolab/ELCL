@@ -8,7 +8,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
 using ErhioLab.Craft.Launcher.Bedrock;
@@ -133,7 +132,7 @@ public partial class VersionSelectionView
         BedrockVersions.Visibility = bedrock ? Visibility.Visible : Visibility.Collapsed;
         BedrockFolderRefresh.Visibility = BedrockVersions.Visibility;
         FrameworkElement displayed = bedrock ? BedrockVersions : VersionScroll;
-        displayed.BeginAnimation(OpacityProperty, EaseOut(0, 1, 150));
+        Motion.Move(displayed, OpacityProperty, 0, 1, 150);
         EditionChanged?.Invoke();
         if (bedrock) MoveSelectedFolderHighlight(true);
         else VersionScroll.ScrollToVerticalOffset(_savedVersionOffset);
@@ -162,17 +161,16 @@ public partial class VersionSelectionView
 
     private async Task ReloadFoldersAnimatedAsync()
     {
-        FolderList.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(110)));
-        await Task.Delay(110);
+        Motion.Move(FolderList, OpacityProperty, 1, 0, 110);
+        await Task.Delay(Motion.Duration(110));
         FolderList.BeginAnimation(OpacityProperty, null);
         FolderList.Opacity = 0;
         SelectedFolderHighlight.BeginAnimation(OpacityProperty, null);
         SelectedFolderHighlight.Opacity = 0;
         ReloadFolders();
-        FolderListContainer.UpdateLayout();
         MoveSelectedFolderHighlight(false);
         FolderList.Opacity = 1;
-        FolderList.BeginAnimation(OpacityProperty, EaseOut(0, 1, 190));
+        Motion.Move(FolderList, OpacityProperty, 0, 1, 190);
     }
 
     private void MoveSelectedFolderHighlight(bool animate)
@@ -183,7 +181,7 @@ public partial class VersionSelectionView
         {
             if (_folders.FirstOrDefault(folder => folder.IsSelected) is not { } selected)
             {
-                SelectedFolderHighlight.BeginAnimation(OpacityProperty, EaseOut(SelectedFolderHighlight.Opacity, 0, 140));
+                Motion.Move(SelectedFolderHighlight, OpacityProperty, SelectedFolderHighlight.Opacity, 0, 140);
                 return;
             }
             if (FolderList.ItemContainerGenerator.ContainerFromItem(selected) is not { } item ||
@@ -199,11 +197,11 @@ public partial class VersionSelectionView
             offset.BeginAnimation(TranslateTransform.YProperty, null);
             offset.Y = targetY;
             SelectedFolderHighlight.Opacity = 1;
-            SelectedFolderHighlight.BeginAnimation(OpacityProperty, EaseOut(0, 1, 190));
+            Motion.Move(SelectedFolderHighlight, OpacityProperty, 0, 1, 190);
             return;
         }
 
-        offset.BeginAnimation(TranslateTransform.YProperty, EaseOut(offset.Y, targetY, 250));
+        Motion.Select(offset, TranslateTransform.YProperty, targetY);
     }
 
     private async Task SelectFolderAsync(FolderRow row, bool refreshSelected = false)
@@ -356,8 +354,8 @@ public partial class VersionSelectionView
             {
                 if (VersionList.Opacity != 0) return;
                 VersionList.Opacity = 1;
-                VersionList.BeginAnimation(OpacityProperty, EaseOut(0, 1, 230));
-                VersionList.RenderTransform.BeginAnimation(TranslateTransform.YProperty, EaseOut(7, 0, 230));
+                Motion.Move(VersionList, OpacityProperty, 0, 1, 230);
+                Motion.Move(VersionList.RenderTransform, TranslateTransform.YProperty, 7, 0, 230);
             }
             else if (version == _scanVersion) VersionScroll.ScrollToVerticalOffset(offset);
         }, DispatcherPriority.Loaded);
@@ -413,13 +411,8 @@ public partial class VersionSelectionView
     private void AnimateEmptyText()
     {
         EmptyVersionsText.Opacity = 1;
-        EmptyVersionsText.BeginAnimation(OpacityProperty, EaseOut(0, 1, 180));
+        Motion.Move(EmptyVersionsText, OpacityProperty, 0, 1, 180);
     }
-
-    private static DoubleAnimation EaseOut(double from, double to, int milliseconds) => new(from, to, TimeSpan.FromMilliseconds(milliseconds))
-    {
-        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-    };
 
     private async void Folder_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -458,7 +451,7 @@ public partial class VersionSelectionView
         if (sender is ContextMenu menu)
         {
             menu.DataContext = (menu.PlacementTarget as FrameworkElement)?.DataContext;
-            menu.BeginAnimation(OpacityProperty, EaseOut(0, 1, 140));
+            Motion.Move(menu, OpacityProperty, 0, 1, 140);
         }
     }
 

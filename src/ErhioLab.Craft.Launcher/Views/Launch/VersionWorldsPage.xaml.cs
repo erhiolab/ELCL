@@ -66,12 +66,20 @@ public partial class VersionWorldsPage : IBackNavigation
         SelectionBar.UpdateSelection(selected is null ? 0 : 1, selected is null ? "" : string.Format(L("selected"), selected.Name));
     }
 
+    private void Search_Changed(object sender, TextChangedEventArgs e) => ApplySearch();
+
+    private void ApplySearch() =>
+        SearchBox.Filter<WorldRow>(WorldList, ListStatus, (row, query) =>
+            row.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)
+            || row.FolderName.Contains(query, StringComparison.CurrentCultureIgnoreCase));
+
     internal void SetVersion(LocalMinecraftVersion version)
     {
         _revision++;
         _scan?.Cancel();
         _version = version;
         WorldList.ItemsSource = null;
+        SearchBox.Clear();
         CloseBackups();
         DetailsReveal.IsExpanded = false;
     }
@@ -124,10 +132,11 @@ public partial class VersionWorldsPage : IBackNavigation
             token.ThrowIfCancellationRequested();
             string? previous = selectFolder ?? (WorldList.SelectedItem as WorldRow)?.FolderName;
             WorldList.ItemsSource = rows;
-            WorldList.SelectedItem = rows.FirstOrDefault(row => string.Equals(previous, row.FolderName, StringComparison.OrdinalIgnoreCase));
+            ApplySearch();
+            WorldList.SelectedItem = WorldList.Items.OfType<WorldRow>().FirstOrDefault(row => string.Equals(previous, row.FolderName, StringComparison.OrdinalIgnoreCase));
             if (selectFolder is not null && WorldList.SelectedItem is { } selected) WorldList.ScrollIntoView(selected);
             if (rows.Length == 0) Status("empty");
-            else ListStatus.Visibility = Visibility.Collapsed;
+
             foreach (var world in worlds.Where(world => world.MetadataError is not null))
                 App.Logger.Warning("Worlds", $"无法读取世界元数据: {world.DirectoryPath}. {world.MetadataError}");
             App.Logger.Information("Worlds", $"世界扫描完成: {saves}, 数量={rows.Length}.");

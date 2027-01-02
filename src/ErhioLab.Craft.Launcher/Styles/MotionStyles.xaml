@@ -1,5 +1,6 @@
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:motion="clr-namespace:ErhioLab.Craft.Launcher"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Style
         x:Key="HoverLayerStyle"
@@ -17,25 +18,25 @@
                 <DataTrigger.EnterActions>
                     <BeginStoryboard>
                         <Storyboard>
-                            <DoubleAnimation
+                            <motion:MotionAnimation
                                 Storyboard.TargetProperty="Opacity"
                                 To="1"
-                                Duration="0:0:0.16">
-                                <DoubleAnimation.EasingFunction>
+                                Milliseconds="160">
+                                <motion:MotionAnimation.EasingFunction>
                                     <CubicEase
                                         EasingMode="EaseOut" />
-                                </DoubleAnimation.EasingFunction>
-                            </DoubleAnimation>
+                                </motion:MotionAnimation.EasingFunction>
+                            </motion:MotionAnimation>
                         </Storyboard>
                     </BeginStoryboard>
                 </DataTrigger.EnterActions>
                 <DataTrigger.ExitActions>
                     <BeginStoryboard>
                         <Storyboard>
-                            <DoubleAnimation
+                            <motion:MotionAnimation
                                 Storyboard.TargetProperty="Opacity"
                                 To="0"
-                                Duration="0:0:0.14" />
+                                Milliseconds="140" />
                         </Storyboard>
                     </BeginStoryboard>
                 </DataTrigger.ExitActions>

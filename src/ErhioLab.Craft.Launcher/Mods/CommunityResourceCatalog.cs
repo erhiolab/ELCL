@@ -13,6 +13,7 @@ internal static class CommunityResourceCatalog
         ModProjectKind.DataPack => "community.dataPacks",
         ModProjectKind.ResourcePack => "community.resourcePacks",
         ModProjectKind.ShaderPack => "community.shaderPacks",
+        ModProjectKind.Map => "community.maps",
         _ => "mods.title"
     };
 
@@ -26,6 +27,7 @@ internal static class CommunityResourceCatalog
         ModProjectKind.DataPack => LauncherIcons.Clover,
         ModProjectKind.ResourcePack => LauncherIcons.Image,
         ModProjectKind.ShaderPack => LauncherIcons.DayTheme,
+        ModProjectKind.Map => LauncherIcons.Map,
         _ => LauncherIcons.ModsAndResources
     };
 
@@ -66,9 +68,22 @@ internal static class CommunityResourceCatalog
                 Category("realistic", "realistic", 6553), Category("fantasy", "fantasy", 6554),
                 Category("vanillaLike", "vanilla-like", 6555)
             },
+            ModProjectKind.Map => new[]
+            {
+                MapTag("adventure", 248), MapTag("creation", 249), MapTag("game-map", 250),
+                MapTag("parkour", 251), MapTag("puzzle", 252), MapTag("survival", 253), MapTag("modded-world", 4464)
+            },
             _ => []
         }
     ];
+
+    internal static string MapTagName(string slug)
+    {
+        string label = L("mapTag." + slug);
+        return label.StartsWith("community.mapTag.", StringComparison.Ordinal) ? slug : label;
+    }
+
+    private static CategoryOption MapTag(string slug, int id) => new(new ModCategory(slug, "", id), MapTagName(slug));
 
     private static CategoryOption Category(string key, string modrinth, int curseForge) => new(new ModCategory(key, modrinth, curseForge), ModPresentation.CategoryName(key));
 }

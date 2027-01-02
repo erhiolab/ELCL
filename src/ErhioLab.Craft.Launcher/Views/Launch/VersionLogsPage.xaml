@@ -2,6 +2,7 @@
     x:Class="ErhioLab.Craft.Launcher.Views.Launch.VersionLogsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:ErhioLab.Craft.Launcher.Controls"
     xmlns:icons="clr-namespace:ErhioLab.Craft.Launcher.Icons"
     xmlns:local="clr-namespace:ErhioLab.Craft.Launcher.Views.Launch"
     Background="{DynamicResource PageSurfaceBrush}">
@@ -14,36 +15,32 @@
             <RowDefinition
                 Height="*" />
         </Grid.RowDefinitions>
-        <Border
-            Margin="0,0,0,14"
-            Padding="20,16"
-            Style="{StaticResource PanelCardStyle}">
-            <StackPanel>
-                <TextBlock
-                    FontSize="18"
-                    FontWeight="SemiBold"
-                    Foreground="{DynamicResource TextBrush}"
-                    Text="{DynamicResource I18n.versionLogs.title}" />
-                <TextBlock
-                    x:Name="DirectoryText"
-                    Margin="0,6,0,12"
-                    Foreground="{DynamicResource TextMutedBrush}"
-                    TextTrimming="CharacterEllipsis" />
-                <WrapPanel>
-                    <Button
-                        Margin="0,0,8,0"
-                        Click="OpenFolder_Click"
-                        Content="{DynamicResource I18n.versionLogs.openFolder}"
-                        Style="{StaticResource CompactActionButtonStyle}" />
-                    <Button
-                        x:Name="OpenButton"
-                        Click="Open_Click"
-                        Content="{DynamicResource I18n.versionLogs.open}"
-                        IsEnabled="False"
-                        Style="{StaticResource CompactActionButtonStyle}" />
-                </WrapPanel>
-            </StackPanel>
-        </Border>
+        <StackPanel
+            Margin="0,0,0,14">
+            <controls:VersionSearchBox
+                x:Name="SearchBox"
+                ToolTip="{DynamicResource I18n.versionLogs.search}"
+                TextChanged="Search_Changed" />
+            <Border
+                Style="{StaticResource VersionActionsCardStyle}">
+                <StackPanel>
+                    <WrapPanel>
+                        <Button
+                            Margin="0,0,8,0"
+                            x:Name="FolderButton"
+                            Click="OpenFolder_Click"
+                            Content="{DynamicResource I18n.versionLogs.openFolder}"
+                            Style="{StaticResource CompactActionButtonStyle}" />
+                        <Button
+                            x:Name="OpenButton"
+                            Click="Open_Click"
+                            Content="{DynamicResource I18n.versionLogs.open}"
+                            IsEnabled="False"
+                            Style="{StaticResource CompactActionButtonStyle}" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
         <Border
             Grid.Row="1"
             Padding="12"

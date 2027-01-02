@@ -17,7 +17,7 @@ internal static class ModInstallTasks
     internal static LauncherTask Start(ModProject project, ModFile file, ModBrowserContext context, string directory) =>
         StartBatch([new(new(project, file))], context, directory);
 
-    internal static LauncherTask StartBatch(Request[] requests, ModBrowserContext context, string directory)
+    internal static LauncherTask StartBatch(Request[] requests, ModBrowserContext context, string directory, bool dependenciesResolved = false)
     {
         string subject = requests.Length == 1 ? requests[0].Item.Project.Name : string.Format(CommunityMods.L("updateCount"), requests.Length);
         string title = string.Format(CommunityMods.L(requests[0].Original is null ? "installTask" : "updateTask"), subject);
@@ -27,7 +27,7 @@ internal static class ModInstallTasks
             throw new InvalidOperationException(CommunityMods.L("installBusy"));
         if (CacheFileTree.IsLinked(directory)) throw new IOException(CommunityMods.L("linkedDownloadDirectory"));
         string work = LauncherCache.Shared.Workspace("mod-download");
-        bool includeDependencies = App.Settings.AutoDownloadModDependencies;
+        bool includeDependencies = !dependenciesResolved && App.Settings.AutoDownloadModDependencies;
         List<ModDownloadItem> plan = [];
         List<DownloadFileRequest> files = [];
         Dictionary<string, ModFile> downloads = new(StringComparer.OrdinalIgnoreCase);

@@ -20,28 +20,30 @@
             <RowDefinition
                 Height="Auto" />
         </Grid.RowDefinitions>
-        <controls:LauncherCard
-            Margin="0,0,0,14"
-            Header="{DynamicResource I18n.worlds.title}">
-            <StackPanel>
-                <TextBlock
-                    Text="{DynamicResource I18n.worlds.importHint}"
-                    Foreground="{DynamicResource TextMutedBrush}"
-                    TextWrapping="Wrap"
-                    Margin="0,0,0,12" />
-                <WrapPanel>
-                    <Button
-                        Margin="0,0,8,0"
-                        Click="ImportWorld_Click"
-                        Content="{DynamicResource I18n.worlds.import}"
-                        Style="{StaticResource CompactActionButtonStyle}" />
-                    <Button
-                        Click="OpenSaves_Click"
-                        Content="{DynamicResource I18n.worlds.openSaves}"
-                        Style="{StaticResource CompactActionButtonStyle}" />
-                </WrapPanel>
-            </StackPanel>
-        </controls:LauncherCard>
+        <StackPanel
+            Margin="0,0,0,14">
+            <controls:VersionSearchBox
+                x:Name="SearchBox"
+                ToolTip="{DynamicResource I18n.worlds.search}"
+                TextChanged="Search_Changed" />
+            <Border
+                Style="{StaticResource VersionActionsCardStyle}">
+                <StackPanel>
+                    <WrapPanel>
+                        <Button
+                            Margin="0,0,8,0"
+                            ToolTip="{DynamicResource I18n.worlds.importHint}"
+                            Click="ImportWorld_Click"
+                            Content="{DynamicResource I18n.worlds.import}"
+                            Style="{StaticResource CompactActionButtonStyle}" />
+                        <Button
+                            Click="OpenSaves_Click"
+                            Content="{DynamicResource I18n.worlds.openSaves}"
+                            Style="{StaticResource CompactActionButtonStyle}" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
         <Border
             x:Name="WorldListCard"
             Grid.Row="1"

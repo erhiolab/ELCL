@@ -1,7 +1,7 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
 namespace ErhioLab.Craft.Launcher.Notifications;
@@ -15,23 +15,45 @@ public partial class ToastHostView
     private static readonly Brush ErrorBrush = CreateBrush(218, 65, 78);
     private static readonly Brush TextBrush = CreateBrush(255, 255, 255);
 
-    /// <summary>初始化通知条容器.</summary>
-    public ToastHostView() => InitializeComponent();
+    private readonly Queue<(Border View, long Started)> _pending = [];
+    private readonly DispatcherTimer _expiration = new(DispatcherPriority.Background);
 
-    /// <summary>独立触发一条通知, 并为它启动专属的到期计时器.</summary>
+    public ToastHostView()
+    {
+        InitializeComponent();
+        _expiration.Tick += (_, _) => Expire();
+        Unloaded += (_, _) =>
+        {
+            _expiration.Stop();
+            _pending.Clear();
+            NotificationStack.Children.Clear();
+        };
+    }
+
     internal void Show(ToastNotification notification)
     {
         Border view = CreateView(notification);
         NotificationStack.Children.Add(view);
+        _pending.Enqueue((view, Stopwatch.GetTimestamp()));
         AnimateEntrance(view);
+        if (!_expiration.IsEnabled) Expire();
+    }
 
-        DispatcherTimer expirationTimer = new() { Interval = Lifetime };
-        expirationTimer.Tick += (_, _) =>
+    // 所有通知共用一个计时器, 按各自的显示时刻到期.
+    private void Expire()
+    {
+        _expiration.Stop();
+        while (_pending.TryPeek(out var head))
         {
-            expirationTimer.Stop();
-            AnimateExit(view);
-        };
-        expirationTimer.Start();
+            var remaining = Lifetime - Stopwatch.GetElapsedTime(head.Started);
+            if (remaining > TimeSpan.Zero)
+            {
+                _expiration.Interval = remaining;
+                _expiration.Start();
+                return;
+            }
+            AnimateExit(_pending.Dequeue().View);
+        }
     }
 
     private static Border CreateView(ToastNotification notification)
@@ -69,29 +91,14 @@ public partial class ToastHostView
         TranslateTransform offset = (TranslateTransform)view.RenderTransform;
         view.Opacity = 1;
         offset.Y = 0;
-        view.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(190))
-        {
-            FillBehavior = FillBehavior.Stop
-        });
-        offset.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(18, 0,
-            TimeSpan.FromMilliseconds(240))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-            FillBehavior = FillBehavior.Stop
-        });
+        Motion.Play(view, OpacityProperty, 0, 1, 190);
+        Motion.Play(offset, TranslateTransform.YProperty, 18, 0, 240);
     }
 
     private void AnimateExit(Border view)
     {
-        DoubleAnimation fade = new(1, 0, TimeSpan.FromMilliseconds(180));
-        fade.Completed += (_, _) => NotificationStack.Children.Remove(view);
-        view.BeginAnimation(OpacityProperty, fade);
-        ((TranslateTransform)view.RenderTransform).BeginAnimation(
-            TranslateTransform.XProperty,
-            new DoubleAnimation(0, -24, TimeSpan.FromMilliseconds(180))
-            {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
-            });
+        Motion.Play(view.RenderTransform, TranslateTransform.XProperty, 0, -24, 180);
+        Motion.FadeOut(view, 180, () => NotificationStack.Children.Remove(view));
     }
 
     private static Brush CreateBrush(byte red, byte green, byte blue)

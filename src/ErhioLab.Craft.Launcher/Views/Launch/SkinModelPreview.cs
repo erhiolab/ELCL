@@ -126,16 +126,11 @@ public sealed class SkinModelPreview : Grid
         _camera.Position = new Point3D(0, -8, DefaultDistance);
         _camera.LookDirection = new Vector3D(0, 0, -DefaultDistance);
 
-        Duration duration = TimeSpan.FromMilliseconds(250);
+        if (!Motion.Enabled) return;
+        Duration duration = Motion.Duration(250);
         CubicEase easing = new() { EasingMode = EasingMode.EaseOut };
-        _yaw.BeginAnimation(AxisAngleRotation3D.AngleProperty, new DoubleAnimation(yaw, DefaultYaw, duration)
-        {
-            EasingFunction = easing, FillBehavior = FillBehavior.Stop
-        });
-        _pitch.BeginAnimation(AxisAngleRotation3D.AngleProperty, new DoubleAnimation(pitch, DefaultPitch, duration)
-        {
-            EasingFunction = easing, FillBehavior = FillBehavior.Stop
-        });
+        Motion.Play(_yaw, AxisAngleRotation3D.AngleProperty, yaw, DefaultYaw, 250);
+        Motion.Play(_pitch, AxisAngleRotation3D.AngleProperty, pitch, DefaultPitch, 250);
         _camera.BeginAnimation(ProjectionCamera.PositionProperty, new Point3DAnimation(position, _camera.Position, duration)
         {
             EasingFunction = easing, FillBehavior = FillBehavior.Stop
@@ -149,7 +144,7 @@ public sealed class SkinModelPreview : Grid
     private void RestartIdleRotation()
     {
         PauseAutoRotation();
-        if (IsLoaded && IsVisible && _scene.Children.Count > 0 && _dragStart is null)
+        if (Motion.Enabled && IsLoaded && IsVisible && _scene.Children.Count > 0 && _dragStart is null)
             _idleRotationTimer.Start();
     }
 
@@ -191,7 +186,7 @@ public sealed class SkinModelPreview : Grid
     private void StartAutoRotation()
     {
         _idleRotationTimer.Stop();
-        if (_autoRotating || !IsLoaded || !IsVisible || _scene.Children.Count == 0 || _dragStart is not null) return;
+        if (!Motion.Enabled || _autoRotating || !IsLoaded || !IsVisible || _scene.Children.Count == 0 || _dragStart is not null) return;
         _lastRotationTimestamp = Stopwatch.GetTimestamp();
         _autoRotationSpeed = 0;
         _autoRotating = true;
@@ -200,7 +195,7 @@ public sealed class SkinModelPreview : Grid
 
     private void AutoRotation_Rendering(object? sender, EventArgs e)
     {
-        if (!IsLoaded || !IsVisible || _dragStart is not null)
+        if (!Motion.Enabled || !IsLoaded || !IsVisible || _dragStart is not null)
         {
             PauseAutoRotation();
             return;
@@ -210,7 +205,7 @@ public sealed class SkinModelPreview : Grid
         // 页面或窗口暂停绘制后, 不补算暂停期间的角度, 避免恢复时突然跳动. 
         double elapsed = Math.Clamp(Stopwatch.GetElapsedTime(_lastRotationTimestamp, timestamp).TotalSeconds, 0, 0.1);
         _lastRotationTimestamp = timestamp;
-        _autoRotationSpeed += (12 - _autoRotationSpeed) * (1 - Math.Exp(-6 * elapsed));
+        _autoRotationSpeed += (12 / Math.Max(0.25, Motion.Scale) - _autoRotationSpeed) * (1 - Math.Exp(-6 * elapsed));
         _yaw.Angle = (_yaw.Angle + _autoRotationSpeed * elapsed) % 360;
     }
 

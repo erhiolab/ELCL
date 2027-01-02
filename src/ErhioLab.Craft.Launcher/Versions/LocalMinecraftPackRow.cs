@@ -1,5 +1,8 @@
 using System.ComponentModel;
+using System.Windows;
 using System.Windows.Media;
+
+using ErhioLab.Craft.Launcher.Mods;
 
 using ErhioLab.Craft.Launcher.Core.Minecraft;
 using ErhioLab.Craft.Launcher.Icons;
@@ -17,6 +20,19 @@ public sealed class LocalMinecraftPackRow(string path, MinecraftPackKind kind, b
     public bool CanToggle => Enabled.HasValue || canChangeSelection;
     public bool IsShaderPack => kind == MinecraftPackKind.ShaderPack;
     public bool IsDataPack => kind == MinecraftPackKind.DataPack;
+    internal CommunityInstallState.PackUpdate? Update { get; private set; }
+    public Visibility UpdateVisibility => Update is null ? Visibility.Collapsed : Visibility.Visible;
+    public string UpdateDescription => Update is not { } update ? "" : string.Format(L("updateDescription"),
+        update.Current.Name, update.Next.Name, update.Project.Platform, update.Next.Published);
+
+    internal void SetUpdate(CommunityInstallState.PackUpdate? update)
+    {
+        if (Update == update) return;
+        Update = update;
+        PropertyChanged?.Invoke(this, new(nameof(UpdateVisibility)));
+        PropertyChanged?.Invoke(this, new(nameof(UpdateDescription)));
+    }
+
     public bool HasShaderConfig { get; private set; }
 
     internal void SetHasShaderConfig(bool hasConfig)
