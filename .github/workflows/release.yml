@@ -15,8 +15,6 @@ concurrency:
 jobs:
     build:
         if: ${{ !github.event.deleted }}
-        outputs:
-            commit: ${{ steps.source.outputs.commit }}
         runs-on: windows-2025
         permissions:
             contents: read
@@ -25,10 +23,6 @@ jobs:
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   persist-credentials: false
-            - name: Resolve the commit behind the release tag
-              id: source
-              shell: bash
-              run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
             - name: Set up .NET 10
               uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
               with:
@@ -77,31 +71,3 @@ jobs:
                   gh release create "$GITHUB_REF_NAME" "${assets[@]}" SHA256SUMS.txt \
                     --repo "$GITHUB_REPOSITORY" --verify-tag --latest="$latest" \
                     --title "$GITHUB_REF_NAME" --notes-file release-notes.md
-
-    # 旧版只识别 v 开头的 Release. 仅为 0.0.4 提供同一构建的兼容入口.
-    legacy-update:
-        if: github.ref_name == 'ELCL-v0.0.4'
-        needs: [build, publish]
-        runs-on: ubuntu-latest
-        permissions:
-            contents: write
-        steps:
-            - name: Download the same launcher binaries
-              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-              with:
-                  name: release-${{ github.ref_name }}
-                  path: release
-            - name: Publish the one-time update for legacy launchers
-              working-directory: release
-              shell: bash
-              env:
-                  GH_TOKEN: ${{ github.token }}
-                  COMMIT: ${{ needs.build.outputs.commit }}
-              run: |
-                  sha256sum --check --strict SHA256SUMS.txt
-                  sed 's|/download/ELCL-v0\.0\.4/|/download/v0.0.4/|g' release-notes.md > legacy-notes.md
-                  gh release create v0.0.4 \
-                    ELCL-0.0.4-win-x64-framework-dependent.exe \
-                    ELCL-0.0.4-win-x64-self-contained.exe SHA256SUMS.txt \
-                    --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --latest=false \
-                    --title "v0.0.4 · 旧版启动器兼容更新" --notes-file legacy-notes.md
